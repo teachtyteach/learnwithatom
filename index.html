@@ -281,7 +281,75 @@
 .sheet .xcard .xrar[data-r=uncommon]{color:#46d17f}.sheet .xcard .xrar[data-r=rare]{color:#4aa3ff}.sheet .xcard .xrar[data-r=epic]{color:#b86bff}.sheet .xcard .xrar[data-r=legendary]{color:#ffbf45}.sheet .xcard .xrar[data-r=limited]{color:#ff5fa8}
 </style>
 <style id="lookCss"></style>
-<meta name="atom-build" content="c966c24f09"></head>
+<meta name="atom-build" content="bf626ab268"><!--ATOM-GEAR--><script>/* ===================== Atom's gear, drawn to match him =====================
+   Every hat, pair of glasses and neck item gets the same navy outline Atom has, and a soft shadow where it
+   touches him. Hats that cover the top of his head hide his antenna. Used by Reading, Math and the main page. */
+window.AtomGear = (function () {
+  var INK = '#1b2550', cache = {}, dp = null;
+  // his head (a rounded square, tilted), and everything except his antenna
+  var HEAD = '<clipPath id="agHead"><rect x="-37" y="-37" width="74" height="74" rx="22" transform="translate(184 105.6) rotate(42)"/></clipPath>';
+  var GLASS = {"gq-glow":1,"gq-lens":1};   // see-through fills
+  var KEEP = { halo: 1, headph: 1, earmuffs: 1, space: 1, flowers: 1, leafcrown: 1, e_hearts: 1, h_u1: 1, sc_proto: 1, h_u7_5: 1, h_u2: 1, sgc2: 1 };
+  // small repairs to a few drawings, and sizes for the ones that stuck out of the picture
+  var FIX = {
+    chef: function (v) { return '<circle cx="0" cy="-32" r="15" fill="url(#gq-wht)"/>' + v; },
+    viking: function (v) { return v.replace('<path d="M-30 -24', '<path transform="translate(8 3)" d="M-30 -24').replace('<path d="M30 -24', '<path transform="translate(-8 3)" d="M30 -24'); }
+  }, SIZE = { sgh3: .84, bdayhat: .9, viking: .9 };
+  function base(id) { return String(id || '').replace(/^[rm]_/, ''); }
+  function num(v, d) { v = parseFloat(v); return isNaN(v) ? d : v; }
+  // a copy of the art as one flat color, a little bigger all around
+  function flat(svg, col, grow) {
+    dp = dp || new DOMParser();
+    var doc = dp.parseFromString('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">' + svg + '</svg>', 'image/svg+xml'), out = [];
+    if (doc.getElementsByTagName('parsererror').length) return '';
+    (function walk(n, inh) {
+      for (var c = n.firstElementChild; c; c = c.nextElementSibling) {
+        var t = c.tagName; if (/^(defs|linearGradient|radialGradient|clipPath|mask|filter|text|animate|animateTransform|style|title)$/.test(t)) continue;
+        var g = function (a, d) { return c.getAttribute(a) !== null ? c.getAttribute(a) : d; };
+        var s = { f: g('fill', inh.f), k: g('stroke', inh.k), w: g('stroke-width', inh.w), o: inh.o * num(g('opacity', 1), 1), fo: num(g('fill-opacity', inh.fo), 1), so: num(g('stroke-opacity', inh.so), 1), x: inh.x + (c.getAttribute('transform') ? ' ' + c.getAttribute('transform') : ''), sc: inh.sc };
+        var m = /scale\(\s*(-?[\d.]+)/.exec(c.getAttribute('transform') || ''); if (m) s.sc = inh.sc * Math.abs(+m[1]);
+        if (t === 'g') { walk(c, s); continue; }
+        if (!/^(path|rect|circle|ellipse|polygon|polyline|line)$/.test(t)) continue;
+        if (c.querySelector('animate')) continue;
+        var al = function (v) { var q = /rgba\([^)]*,\s*([\d.]+)\s*\)/.exec(v || ''); return q ? +q[1] : 1; };
+        var gl = /url\(#([^)]+)\)/.exec(s.f || ''), hasF = !(gl && GLASS[gl[1]]) && s.f !== 'none' && s.o * s.fo * al(s.f) > .45, hasK = s.k && s.k !== 'none' && s.o * s.so * al(s.k) > .45;
+        if (!hasF && !hasK) continue;
+        var e = c.cloneNode(false); ['fill', 'stroke', 'stroke-width', 'opacity', 'fill-opacity', 'stroke-opacity', 'filter', 'id', 'class', 'style', 'transform', 'stroke-dasharray', 'clip-path'].forEach(function (a) { e.removeAttribute(a); });
+        e.setAttribute('fill', hasF ? col : 'none'); e.setAttribute('stroke', col);
+        e.setAttribute('stroke-width', ((hasK ? num(s.w, 1) : 0) + 2 * grow / s.sc).toFixed(2)); e.setAttribute('stroke-linejoin', 'round');
+        if (!e.getAttribute('stroke-linecap')) e.setAttribute('stroke-linecap', 'round');
+        var h = new XMLSerializer().serializeToString(e).replace(/ xmlns(:\w+)?="[^"]*"/g, '');
+        out.push(s.x ? '<g transform="' + s.x.trim() + '">' + h + '</g>' : h);
+      }
+    })(doc.documentElement, { f: '#000', k: 'none', w: 1, o: 1, fo: 1, so: 1, x: '', sc: 1 });
+    return out.join('');
+  }
+  // kind: hat, face or neck. tx: where it sits. Returns the finished art.
+  function art(kind, id, tx, svg) {
+    if (!svg) return ''; var b0 = base(id); if (kind === 'hat' && FIX[b0]) svg = FIX[b0](svg); if (kind === 'hat' && SIZE[b0]) svg = '<g transform="scale(' + SIZE[b0] + ')">' + svg + '</g>'; var key = kind + id + tx + svg.length; if (cache[key]) return cache[key];
+    var m = /scale\(([\d.]+)\)/.exec(tx), sc = m ? +m[1] : 1, w = kind === 'face' ? 1.5 : 1.9, r = '';
+    try {
+      var o = flat(svg, INK, w / sc);
+      var glass = base(id) === 'space', d = kind === 'hat' ? '-2.4 3.4' : kind === 'face' ? '-1 2.6' : '-1.4 3';
+      if (!glass) r += '<g clip-path="url(#agHead)" opacity=".28"><g transform="translate(' + d + ')"><g transform="' + tx + '">' + o + '</g></g></g>';
+      r += '<g transform="' + tx + '">' + o + '</g>';
+    } catch (e) { r = ''; }
+    return (cache[key] = r + '<g transform="' + tx + '">' + svg + '</g>');
+  }
+  function hidesAntenna(hat) { return !!hat && hat !== 'none' && !KEEP[base(hat)]; }
+  // cut line: just above the top edge of his head
+  var DEFS = HEAD + '<clipPath id="agNoAnt"><path d="M162.6-50V38.4L251.8 118.6L266 131V260H-10V-50Z"/></clipPath>';
+  // CSS version of the same cut, for a plain picture of him
+  var CUT = 'polygon(63.5% -20%,63.5% 15.6%,98.4% 48.2%,104% 53.3%,104% 106%,-4% 106%,-4% -20%)';
+  function clip(hat) { return hidesAntenna(hat) ? ' clip-path="url(#agNoAnt)"' : ''; }
+  // color tile: his head, with the color on the metal only
+  function head(css) { return '<span class="aghd"><img src="/atom-head-c.webp" alt=""><img src="/atom-head-b.webp" alt="" style="filter:' + css + '"></span>'; }
+  var st = document.createElement('style'); st.textContent = '.aghd{position:relative;display:inline-block;height:50px;aspect-ratio:220/212}.aghd img{position:absolute!important;inset:0;width:100%!important;height:100%!important;margin:0!important;scale:none!important}'; document.head.appendChild(st);
+  // the shared shapes, once per page
+  function mount(defs) { if (document.getElementById('agDefs')) return; var add = function () { document.body.insertAdjacentHTML('afterbegin', '<svg id="agDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' + (defs || '') + DEFS + '</defs></svg>'); }; if (document.body) add(); else document.addEventListener('DOMContentLoaded', add); }
+  return { art: art, defs: DEFS, hidesAntenna: hidesAntenna, clip: clip, cut: function (hat) { return hidesAntenna(hat) ? 'clip-path:' + CUT : ''; }, head: head, mount: mount };
+})();
+</script><!--/ATOM-GEAR--></head>
 <body>
 <style>
 #hsplash{position:fixed;inset:0;z-index:300;display:grid;place-items:center;align-content:center;gap:10px;background:var(--bg);animation:hsout .4s ease-out 1.1s forwards}
@@ -510,13 +578,15 @@
     return null;
   }
   function readLocal() { try { return JSON.parse(localStorage.getItem(LOCAL)); } catch (e) { return null; } }
-  function keepLocal(w) { try { localStorage.setItem(LOCAL, JSON.stringify(w)); } catch (e) {} }
+  // only save when something changed (saving is slow on Chromebooks)
+  function keepLocal(w) { try { var j = JSON.stringify(w); if (localStorage.getItem(LOCAL) !== j) localStorage.setItem(LOCAL, j); } catch (e) {} }
 
   var listeners = [], lastSeen = -1;
   function fire(w) { listeners.forEach(function (fn) { try { fn(w); } catch (e) {} }); }
 
   function write(w) {
     w.rev = (w.rev || 0) + 1;
+    memo = null;
     var c = NAME + '=' + encodeURIComponent(JSON.stringify(w)) + '; Path=/; Max-Age=' + MAX_AGE + '; SameSite=Lax';
     if (shared) c += '; Domain=learnwithatom.org';
     if (location.protocol === 'https:') c += '; Secure';
@@ -540,13 +610,23 @@
     return c;
   }
 
-  function check() { var w = get(); if (w.rev !== lastSeen) { lastSeen = w.rev; fire(w); } }
+  // Quick look for questions like "is this unlocked?". Screens ask thousands of times in a row,
+  // so the answer is kept for a moment instead of re-reading the cookie each time. Never edit what this returns.
+  var memo = null, memoAt = 0, memoBits = {};
+  function peek() { var t = Date.now(); if (!memo || t - memoAt > 300 || t < memoAt) { var w = get(); memo = w; memoAt = Date.now(); memoBits = {}; } return memo; }
+  function peekBits(app) { var w = peek(); return memoBits[app] || (memoBits[app] = dec(w.b[app])); }
+  var keyAt = {};
+  function check() { memo = null; var w = get(); if (w.rev !== lastSeen) { lastSeen = w.rev; fire(w); } }
   // The other app may have unlocked something; recheck when we come back.
   window.addEventListener('focus', check);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
   setInterval(check, 4000);
 
-  function idx(app, key) { return APPS.indexOf(app) > -1 ? KEYS[app].indexOf(String(key)) : -1; }
+  function idx(app, key) {
+    if (APPS.indexOf(app) < 0) return -1;
+    var m = keyAt[app]; if (!m) { m = keyAt[app] = new Map(); KEYS[app].forEach(function (k, i) { if (!m.has(k)) m.set(k, i); }); }
+    var i = m.get(String(key)); return i === undefined ? -1 : i;
+  }
   function canUnlock(app) { return APPS.indexOf(app) > -1 && (!shared || hereApp === app); }
 
   /* Settings both apps have in their own versions: [Reading id, Math id]. Picking one in either app picks its partner in the other. */
@@ -590,11 +670,11 @@
     },
     unlock: function (app, key) { return this.unlockMany(app, [key]) > 0; },
 
-    has: function (app, key) { var i = idx(app, key); return i > -1 && !!dec(get().b[app])[i]; },
-    owned: function (app) { var bits = dec(get().b[app]); return (KEYS[app] || []).filter(function (k, i) { return !!bits[i]; }); },
+    has: function (app, key) { var i = idx(app, key); return i > -1 && !!peekBits(app)[i]; },
+    owned: function (app) { var bits = peekBits(app); return (KEYS[app] || []).filter(function (k, i) { return !!bits[i]; }); },
     count: function (app) {
-      var w = get(), n = 0;
-      (app ? [app] : APPS).forEach(function (a) { var bits = dec(w.b[a]); for (var i = 0; i < KEYS[a].length; i++) if (bits[i]) n++; });
+      var n = 0;
+      (app ? [app] : APPS).forEach(function (a) { var bits = peekBits(a); for (var i = 0; i < KEYS[a].length; i++) if (bits[i]) n++; });
       return n;
     },
     total: function (app) { return app ? KEYS[app].length : KEYS.read.length + KEYS.math.length; },
@@ -609,7 +689,7 @@
     },
 
     // The home screen icon the student picked (shared by every site)
-    icon: function () { return get().ic || 'classic'; },
+    icon: function () { return peek().ic || 'classic'; },
     setIcon: function (id) { if (!ICONS[id]) return false; var w = get(); if (w.ic === id) return true; w.ic = id; write(w); return true; },
     iconURL: function (id) { var f = ICONS[id] || ICONS.classic; return (hereApp === 'read' ? '' : ICON_BASE) + f; },
     applyIcon: function () {
@@ -623,7 +703,7 @@
     },
 
     /* ---------- one profile ---------- */
-    profile: function () { return get().p; },
+    profile: function () { return Object.assign({}, peek().p); },
     pairOut: pairOut, pairIn: pairIn, PAIRS: PAIRS,
     // Merge changed fields in; anyone can change the profile.
     setProfile: function (part) {
@@ -633,7 +713,7 @@
     },
 
     /* ---------- one teacher mode (lasts 2 hours, like Atom Math) ---------- */
-    teacher: function () { var w = get(); return w.t > Date.now() || (w.p && w.p.ro) === 't'; },   // a teacher who signed on as Teacher stays a teacher on this device
+    teacher: function () { var w = peek(); return w.t > Date.now() || (w.p && w.p.ro) === 't'; },   // a teacher who signed on as Teacher stays a teacher on this device
     setTeacher: function (on) { var w = get(), t = on ? Date.now() + TEACH_MS : 0; if (!on && w.p && w.p.ro === 't') { w.p.ro = ''; w.t = 0; write(w); return; } if (!on && !w.t) return; w.t = t; write(w); },
 
     /* ---------- Atom streak: a school day counts when the streak is kept in BOTH apps ---------- */
@@ -650,14 +730,14 @@
       return grew ? w.k.n : null;
     },
     streak: function () {
-      var w = get(), t = today(), alive = w.k.l && (w.k.l === t || w.k.l === prevSchool(t));
+      var w = peek(), t = today(), alive = w.k.l && (w.k.l === t || w.k.l === prevSchool(t));
       var a = w.a.d === t ? w.a : { r: 0, m: 0 };
       return { n: alive ? w.k.n : 0, best: Math.max(w.k.b, w.k.n), today: w.k.l === t, read: !!a.r, math: !!a.m };
     },
 
     /* ---------- daily missions: 3 a day, mixed Reading + Math, same everywhere ---------- */
     missions: function () {
-      var w = get(), t = today(), x = w.q.d === t ? w.q.x : 0;
+      var w = peek(), t = today(), x = w.q.d === t ? w.q.x : 0;
       return missionsFor(t).map(function (m) { m.done = !!(x & (1 << m.slot)); return m; });
     },
     // Mark one of this app's missions done. Returns {all, box} so the app can celebrate.
@@ -678,8 +758,8 @@
     },
 
     /* ---------- one mystery box track ---------- */
-    boxes: function () { return get().bx.n; },
-    boxRun: function () { var w = get(), t = today(); return w.bx.l && (w.bx.l === t || w.bx.l === prevSchool(t)) ? w.bx.run % 5 : 0; },
+    boxes: function () { return peek().bx.n; },
+    boxRun: function () { var w = peek(), t = today(); return w.bx.l && (w.bx.l === t || w.bx.l === prevSchool(t)) ? w.bx.run % 5 : 0; },
     useBox: function () { var w = get(); if (w.bx.n < 1) return false; w.bx.n--; write(w); return true; },
     addBoxes: function (n) { n = num(n, 99); if (!n) return; var w = get(); w.bx.n = Math.min(99, w.bx.n + n); write(w); },
 
@@ -692,8 +772,8 @@
       if (w.sp[f] >= raw) return;
       w.sp[f] = raw; write(w);
     },
-    seasonOther: function (app, n) { var w = get(); if (w.sp.n !== n) return 0; return app === 'read' ? w.sp.m : w.sp.r; },
-    seasonLevel: function (n) { var w = get(); if (w.sp.n !== n) return 1; return Math.min(100, 1 + Math.floor((w.sp.r + w.sp.m * SEASON_RATE) / 3000)); },
+    seasonOther: function (app, n) { var w = peek(); if (w.sp.n !== n) return 0; return app === 'read' ? w.sp.m : w.sp.r; },
+    seasonLevel: function (n) { var w = peek(); if (w.sp.n !== n) return 1; return Math.min(100, 1 + Math.floor((w.sp.r + w.sp.m * SEASON_RATE) / 3000)); },
 
     /* ---------- the Reading / Math switch shown in both apps ---------- */
     switcher: function (cur) {
@@ -1013,14 +1093,14 @@ window.AtomFX = (function () {
    Whichever app draws Atom in your outfit saves one finished picture of him. Every fly-in (Home, Reading, Math)
    shows that same picture from the first frame, so he looks the same everywhere and his gear can't come loose. */
 window.AtomFly = (function () {
-  try { localStorage.removeItem('atom:fly'); } catch (e) {}
-  var K = 'atom:fly2', W = 396, H = 429, busy = '';
+  try { localStorage.removeItem('atom:fly'); localStorage.removeItem('atom:fly2'); } catch (e) {}
+  var K = 'atom:fly3', W = 396, H = 429, busy = '';
   function key() { try { var p = window.AtomLocker.profile(); return [p.hat || '', p.fc || '', p.nk || '', p.co || ''].join('|'); } catch (e) { return null; } }
   function get() { try { var o = JSON.parse(localStorage.getItem(K) || 'null'), k = key(); return o && k !== null && o.k === k ? o.u : ''; } catch (e) { return ''; } }
   function store(k, u) { try { localStorage.setItem(K, JSON.stringify({ k: k, u: u })); } catch (e) {} }
   // src is a picture of Atom drawn in the shared box (viewBox -4 -40 264 286)
   function save(src, svgText) {
-    var k = key(); if (k === null || !src || busy === src) return; busy = src;
+    var k = key(); if (k === null || !src || busy === src || get()) return; busy = src;   // already saved for this outfit
     var im = new Image();
     im.onload = function () {
       try { var c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(im, 0, 0, W, H);
@@ -1124,7 +1204,9 @@ window.AtomPolish = (function () {
     while (bad() && n++ < 24 && fs > (min || 8)) { fs -= .5; ls = ls > 0 ? ls * (fs / (fs + .5)) : ls; ttx.style.fontSize = fs + "px"; if (ls) ttx.style.letterSpacing = ls + "px"; }
   }
   function titles(root) {
+    const end = performance.now() + 7;
     root.querySelectorAll(".xth .mttl:not([data-pl]), .xth .ttl:not([data-pl])").forEach(el => {
+      if (performance.now() > end) { if (!q) q = requestAnimationFrame(run); return; }
       el.dataset.pl = "1";
       const t = el.querySelector(".ttx") || el, L = inkLums(t), cream = .78;
       if (L.length && worst(L, cream) < 2.6) el.classList.add("dk");
@@ -1352,21 +1434,21 @@ window.AtomRank = (function () {
   var L = window.AtomLocker, H = window.ATOM_HOME_LOOK; if (!L || !H) return;
   var $ = function (id) { return document.getElementById(id); };
   document.getElementById('lookCss').textContent = H.css;
-  document.getElementById('gearDefs').innerHTML = H.defs;
+  document.getElementById('gearDefs').innerHTML = H.defs + AtomGear.defs;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var teach = function () { return L.teacher(); };
   function owned(keys, free) { if (free || teach()) return true; return (keys || []).some(function (k) { return L.has(k.charAt(0) === 'r' ? 'read' : 'math', k.slice(2)); }); }
   function from(keys, cid) { var r = (keys || []).some(function (k) { return k.charAt(0) === 'r'; }), m = (keys || []).some(function (k) { return k.charAt(0) === 'm'; });
     if (r && m) return 'Earn it in Reading or Math'; if (m || /^m_/.test(cid || '')) return 'Earn it in Atom Math'; return 'Earn it in Atom Reading'; }
   var byId = function (list, id) { for (var i = 0; i < list.length; i++) if (list[i][0] === id) return list[i]; return null; };
-  function gear(list, id) { var g = byId(list, id); return g ? '<g transform="' + g[3] + '" filter="url(#gfx)">' + g[2] + '</g>' : ''; }
-  function atomSVG(p, only, vb) {
+  function gear(list, id) { var g = byId(list, id); return g ? AtomGear.art(list === H.hat ? 'hat' : list === H.face ? 'face' : 'neck', id, g[3], g[2]) : ''; }
+  function atomSVG(p, only, vb, hat) {
     var layers = only ? only : gear(H.neck, p.nk) + gear(H.face, p.fc) + gear(H.hat, p.hat);
-    return '<svg class="g" viewBox="' + (vb || '0 0 256 246') + '" aria-hidden="true">' + (vb ? '<image href="' + H.mascot + '" width="256" height="246"/>' : '') + layers + '</svg>';
+    return '<svg class="g" viewBox="' + (vb || '0 0 256 246') + '" aria-hidden="true">' + (vb ? '<g' + AtomGear.clip(hat) + '><image href="' + H.mascot + '" width="256" height="246"/></g>' : '') + layers + '</svg>';
   }
   function tint(id) { var c = byId(H.co, id); return c ? c[2] : ''; }
   /* Atom wearing the student's gear. The box has room above for tall hats. */
-  function figure(p) { return '<img src="' + H.mascot + '" alt="">' + (tint(p.co) ? '<img src="atom-rocket-body.webp" alt="" style="filter:' + tint(p.co) + '">' : '') + '<svg viewBox="-10 -34 276 296" aria-hidden="true">' + gear(H.neck, p.nk) + gear(H.face, p.fc) + gear(H.hat, p.hat) + '</svg>'; }
+  function figure(p) { var cut = AtomGear.cut(p.hat); return '<img src="' + H.mascot + '" alt="" style="' + cut + '">' + (tint(p.co) ? '<img src="atom-rocket-body.webp" alt="" style="' + cut + ';filter:' + tint(p.co) + '">' : '') + '<svg viewBox="-10 -34 276 296" aria-hidden="true">' + gear(H.neck, p.nk) + gear(H.face, p.fc) + gear(H.hat, p.hat) + '</svg>'; }
   if (H.stampDefs && !document.getElementById('atomStampDefs')) document.body.insertAdjacentHTML('afterbegin', H.stampDefs);
   function tflair(tf, inner) { tf = String(tf || '').replace(/^r_/, ''); return '<span class="tfx"' + (tf ? ' data-tf="' + esc(tf) + '"' : '') + '>' + inner + '</span>'; }
   function titleHTML(p) {
@@ -1406,13 +1488,13 @@ window.AtomRank = (function () {
     ic: { label: 'Home screen icon', items: function () { return H.icon.map(function (i) { return { id: i[0], name: i[1], keys: i[2], free: i[3] }; }); },
       thumb: function (it) { return '<img class="ic" src="' + L.iconURL(it.id) + '" alt="" loading="lazy">'; } },
     hat: { label: 'Hat', none: 1, items: function () { return H.hat.map(function (g) { return { id: g[0], name: g[1], keys: g[4], free: g[5] }; }); },
-      thumb: function (it) { return atomSVG({}, gear(H.hat, it.id), VB.hat); } },
+      thumb: function (it) { return atomSVG({}, gear(H.hat, it.id), VB.hat, it.id); } },
     fc: { label: 'Glasses', none: 1, items: function () { return H.face.map(function (g) { return { id: g[0], name: g[1], keys: g[4], free: g[5] }; }); },
       thumb: function (it) { return atomSVG({}, gear(H.face, it.id), VB.fc); } },
     nk: { label: 'Neckwear', none: 1, items: function () { return H.neck.map(function (g) { return { id: g[0], name: g[1], keys: g[4], free: g[5] }; }); },
       thumb: function (it) { return atomSVG({}, gear(H.neck, it.id), VB.nk); } },
     co: { label: 'Atom color', none: 1, items: function () { return H.co.map(function (c) { return { id: c[0], name: c[1], keys: c[3], free: c[4], css: c[2] }; }); },
-      thumb: function (it) { return '<img class="m" src="atom-head.webp" alt="" style="filter:' + it.css + '">'; } },
+      thumb: function (it) { return AtomGear.head(it.css); } },
     tl: { label: 'Title', wide: 1, items: function () { return H.tl.map(function (t) { return { id: t[0], name: t[1], keys: t[2], free: t[3] }; }); },
       thumb: function (it) { return '<span class="mttl"><span class="ttx" data-fx="' + esc(it.id) + '">' + esc(it.name) + '</span></span>'; }, noname: 1 },
     nf: { label: 'Name style', none: 1, items: function () { return H.nf.map(function (n) { return { id: n[0], name: n[1], keys: n[2], free: n[3] }; }); },
@@ -1683,14 +1765,19 @@ window.AtomRank = (function () {
     if (busy) return 'busy';
     if (!navigator.onLine) { if (loud) say("You're offline. Atom still works."); return 'offline'; }
     var any = false, err = false; last = Date.now();
+    // version.json is tiny; a whole page is only downloaded when its version looks different
+    var vs = null; try { var vr = await fetch('/version.json?fresh=' + Date.now(), { cache: 'no-store' }); if (vr.ok) vs = await vr.json(); } catch (e) {}
     for (var k in APPS) {
       try {
+        var mine = k === ME ? BUILD : got(k), seen = vs && vs[k]; if (!mine) continue;
+        if (seen && (seen === mine || got('no:' + k) === seen + '|' + mine)) continue;
+        if (!vs && !loud) { err = true; continue; }
         var res = await fetch(APPS[k] + '?fresh=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) { err = true; continue; }
         var t = await res.text(); if (t.indexOf('name="atom-app"') < 0 && k === 'read') { err = true; continue; }
         var b = buildOf(t); if (!b) continue;
         var have = k === ME ? BUILD : got(k);
-        if (have && b !== have) { stale[k] = b; any = true; }
+        if (have && b !== have) { stale[k] = b; any = true; } else if (seen) rec('no:' + k, seen + '|' + mine);
       } catch (e) { err = true; }
     }
     if (any) { show(); return 'new'; }
@@ -1707,7 +1794,7 @@ window.AtomRank = (function () {
         if (r) {
           await r.update();
           var w = r.active;
-          if (w && k === 'read') await new Promise(function (ok) { var ch = new MessageChannel(), t = setTimeout(ok, 10000); ch.port1.onmessage = function () { clearTimeout(t); ok(); }; w.postMessage({ type: 'atom-refresh' }, [ch.port2]); });
+          if (w) await new Promise(function (ok) { var ch = new MessageChannel(), t = setTimeout(ok, k === 'read' ? 10000 : 6000); ch.port1.onmessage = function () { clearTimeout(t); ok(); }; w.postMessage({ type: 'atom-refresh' }, [ch.port2]); });
         }
       } catch (e) {}
       if (k !== ME && stale[k]) rec(k, stale[k]);
@@ -1721,6 +1808,7 @@ window.AtomRank = (function () {
     addEventListener('touchend', function () { if (pulled && window.scrollY <= 0) check(true); y0 = null; pulled = false; }, { passive: true });
   }
   window.AtomUpd = { check: check, show: show, apply: apply, me: ME };
+  if (ME !== 'read' && 'serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'atom-update') { stale[ME] = 'new'; show(); } });
   setTimeout(function () { check(false); }, 4000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - last > 120000) check(false); });
   setInterval(function () { check(false); }, 600000);

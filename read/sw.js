@@ -1,6 +1,6 @@
-const CACHE = "atom-v129-k9d16cb", STATIC = "atom-static-2";
+const CACHE = "atom-v130-ke28260", STATIC = "atom-static-2";
 const DATA = ["manifest.json", "classlib.json", "storylib.json"];
-const ASSETS = ["icon-atom-192.png", "icon-atom-512.png", "Lexend-Regular.woff2", "Lexend-Bold.woff2", "OpenDyslexic-Regular.woff2", "OpenDyslexic-Bold.woff2", "pdf_min.js", "pdf_worker_min.js", "dictionary.json", "atom-rocket.png", "atom-head.webp", "ico-atom.png",
+const ASSETS = ["icon-atom-192.png", "icon-atom-512.png", "Lexend-Regular.woff2", "Lexend-Bold.woff2", "OpenDyslexic-Regular.woff2", "OpenDyslexic-Bold.woff2", "pdf_min.js", "pdf_worker_min.js", "dictionary.json", "atom-rocket.png", "/atom-head-c.webp", "/atom-head-b.webp", "ico-atom.png",
   "ico-cream.png", "ico-coral.png", "ico-atom-light.png", "ico-gold.png", "ico-diamond.png", "ico-a-blue.png", "ico-a-green.png", "ico-a-orange.png", "ico-a-purple.png", "ico-a-pink.png", "ico-a-teal.png", "ico-fern.png", "ico-hat.png", "ico-moth.png", "ico-stag.png", "ico-flame.png", "ico-owl.png", "ico-ghost.png"];
 const SHELL = "index.html";
 
@@ -18,7 +18,7 @@ async function realJson(res) {
 function fetchSoon(req, ms) {
   return new Promise((ok, bad) => {
     const t = setTimeout(() => bad(new Error("slow")), ms);
-    fetch(req, { cache: "no-store" }).then(r => { clearTimeout(t); ok(r); }, e => { clearTimeout(t); bad(e); });
+    fetch(req, { cache: "no-cache" }).then(r => { clearTimeout(t); ok(r); }, e => { clearTimeout(t); bad(e); });
   });
 }
 
@@ -26,7 +26,7 @@ self.addEventListener("install", e => {
   e.waitUntil((async () => {
     const pc = await caches.open(CACHE);
     // if the page we get isn't Atom (blocked or offline), stop here and keep the old version
-    const page = await fetch(SHELL, { cache: "reload" });
+    const page = await fetch(SHELL, { cache: "no-cache" });
     if (!(await realPage(page))) throw new Error("not Atom");
     await pc.put(SHELL, page);
     for (const f of DATA) { try { const r = await fetch(f, { cache: "reload" }); if (await realJson(r)) await pc.put(f, r); } catch (err) {} }
@@ -69,7 +69,7 @@ self.addEventListener("fetch", e => {
   if (url.origin !== self.location.origin) return;
   const name = url.pathname.split("/").pop();
   // the app checking for an update: always ask the server
-  if (url.searchParams.has("fresh")) return;
+  if (url.searchParams.has("fresh") || url.pathname === "/version.json") return;
   // other pages (like privacy.html) load as themselves, not as the app
   const isShell = name === SHELL || url.pathname.endsWith("/") || (req.mode === "navigate" && !/\.html$/.test(name));
 
