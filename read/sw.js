@@ -1,7 +1,7 @@
-const CACHE = "atom-v125-k5e4501", STATIC = "atom-static-2";
+const CACHE = "atom-v126-k12bed6", STATIC = "atom-static-2";
 const DATA = ["manifest.json", "classlib.json", "storylib.json"];
-const ASSETS = ["icon-192.png", "icon-512.png", "apple-touch-icon.png", "Lexend-Regular.woff2", "Lexend-Bold.woff2", "OpenDyslexic-Regular.woff2", "OpenDyslexic-Bold.woff2", "pdf_min.js", "pdf_worker_min.js", "dictionary.json", "mascot.png",
-  "ico-cream.png", "ico-coral.png", "ico-robot.png", "ico-gold.png", "ico-diamond.png", "ico-a-blue.png", "ico-a-green.png", "ico-a-orange.png", "ico-a-purple.png", "ico-a-pink.png", "ico-a-teal.png", "ico-fern.png", "ico-hat.png", "ico-moth.png", "ico-stag.png", "ico-flame.png", "ico-owl.png", "ico-ghost.png"];
+const ASSETS = ["icon-atom-192.png", "icon-atom-512.png", "Lexend-Regular.woff2", "Lexend-Bold.woff2", "OpenDyslexic-Regular.woff2", "OpenDyslexic-Bold.woff2", "pdf_min.js", "pdf_worker_min.js", "dictionary.json", "atom-rocket.png", "atom-head.webp", "ico-atom.png",
+  "ico-cream.png", "ico-coral.png", "ico-atom-light.png", "ico-gold.png", "ico-diamond.png", "ico-a-blue.png", "ico-a-green.png", "ico-a-orange.png", "ico-a-purple.png", "ico-a-pink.png", "ico-a-teal.png", "ico-fern.png", "ico-hat.png", "ico-moth.png", "ico-stag.png", "ico-flame.png", "ico-owl.png", "ico-ghost.png"];
 const SHELL = "index.html";
 
 // A school filter can send back its own "blocked" page. Only keep responses that are really Atom.

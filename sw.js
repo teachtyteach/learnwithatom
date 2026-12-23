@@ -1,7 +1,7 @@
 /* learnwithatom.org main page offline helper.
    Only handles the main page. Atom Reading (/read/) and Atom Math (/math/) have their own. */
-const CACHE = "atom-home-fc411c0f";
-const FILES = ["/", "/atom.png", "/mascot.png", "/atom-hi.webp", "/manifest.json"];
+const CACHE = "atom-home-1f32f033";
+const FILES = ["/", "/atom-rocket.png", "/atom-rocket.webp", "/atom-rocket-body.webp", "/atom-head.webp", "/manifest.json"];
 self.addEventListener("install", e => { e.waitUntil((async () => { const c = await caches.open(CACHE); for (const f of FILES) { try { await c.add(new Request(f, { cache: "reload" })); } catch (x) {} } await self.skipWaiting(); })()); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("atom-home-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
