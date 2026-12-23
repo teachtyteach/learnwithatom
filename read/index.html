@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="atom-app" content="1">
-<meta name="atom-build" content="atom-v128-k79d202"><!-- keep the same as CACHE in sw.js -->
+<meta name="atom-build" content="atom-v129-k9d16cb"><!-- keep the same as CACHE in sw.js -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atom</title>
 <meta name="description" content="Atom is a free speed reader. Words show up one at a time so your eyes stay still. No account, no ads, works offline. Made for STEM Launch.">
@@ -6178,7 +6178,10 @@ let seasonOv = null;
 function seasonN(n) { const first = qStart(n), last = qEnd(n); return { n, idx: (n - 1) % 4, name: SEASON_NAMES[(n - 1) % 4], a: todayKey(first), b: todayKey(last), last }; }
 function seasonAt(d) { return seasonN(qNum(d)); }
 const seasonNow = () => seasonAt(seasonOv || new Date());
-function seasonWords(se) { let t = 0; for (const k in stats.days) if (k >= se.a && k <= se.b) t += stats.days[k].w || 0; return t + (typeof qBonus === "function" ? qBonus(se.n) : 0); }
+function seasonWords(se) { let t = 0; for (const k in stats.days) if (k >= se.a && k <= se.b) t += dayPts(stats.days[k]); return Math.round(t) + (typeof qBonus === "function" ? qBonus(se.n) : 0); }
+/*SEASON-MIN*/const S_PER_MIN = 400;/*END-SEASON-MIN*/ // season points for a minute of reading
+function dayPts(d) { return d.ms > 0 ? d.ms / 60000 * S_PER_MIN : (d.w || 0) * 2; }
+function seasonMins(se) { let t = 0; for (const k in stats.days) if (k >= se.a && k <= se.b) t += dayPts(stats.days[k]) / S_PER_MIN; return Math.round(t); }
 const S_MAX = 100, S_STEP = 3000, sWords = L => (L - 1) * S_STEP;
 function ribbon(i, col, size) {
   const n = String(i), fs = n.length > 2 ? 7 : 9;
@@ -6216,8 +6219,7 @@ function updateSeasonCard(se, w, r) {
 function openSeason() {
   const se = seasonNow(), w = seasonWords(se), r = seasonRank(w), box = $("#seasonRewards"), col = SEASON_COL[se.idx]; box.replaceChildren();
   $("#seasonTitle").style.cssText = "display:flex;align-items:center;gap:8px"; $("#seasonTitle").innerHTML = ribbon(r.i, col, 22) + " Season " + se.n + ": " + se.name;
-  const own = w - (window.AtomLocker ? AtomLocker.seasonOther("read", se.n) * AtomLocker.seasonRate : 0);
-  $("#seasonInfo").textContent = `${SZ[se.idx].name} season. Level ${r.i}. You read ${fmt(own)} words. Math practice counts too.` + (r.next ? ` ${fmt(r.need)} more words to ${r.next}.` : " Top season rank!");
+  { const rm = seasonMins(se), nm = Math.max(1, Math.ceil(r.need / S_PER_MIN)); $("#seasonInfo").textContent = `${SZ[se.idx].name} season. Level ${r.i}. You read ${fmt(rm)} ${rm === 1 ? "minute" : "minutes"}. Math practice counts too.` + (r.next ? ` ${nm} more ${nm === 1 ? "minute" : "minutes"} of reading to ${r.next}.` : " Top season rank!"); }
   { const nr = S_ITEMS.filter(x => x[1] > r.i).sort((p, q) => p[1] - q[1])[0]; if (nr) $("#seasonInfo").textContent += ` Next reward: ${S_NAMES[nr[2][se.idx]]}${typeof SKIND !== "undefined" && SKIND[nr[0]] ? " " + SKIND[nr[0]] : ""} at level ${nr[1]}.`; }
   const peak = Math.max(srStore()[se.n] || 0, r.i), kn = { bar: "Progress bar", bd: "Backdrop", conf: "Confetti", stamp: "Stamp", title: "Title", theme: "Theme", bm: "Bookmark", nflair: "Name flair", pframe: "Frame", stat: "Stats look", atomc: "Atom color", greet: "Greeting", cov: "Covers", chime: "Sound", plate: "Bookplate", ghat: "Atom hat", gface: "Atom face", gneck: "Atom neck" };
   box.className = "bp"; box.style.setProperty("--sc", col);
@@ -7228,7 +7230,7 @@ function openEvent() {
   });
   if (!dlg.open) dlg.showModal();
 }
-/* ---------- daily quests: small tasks that give bonus season words ---------- */
+/* ---------- daily quests: small tasks that give bonus season points ---------- */
 var Q_REWARD = 500, Q_ALL = 500;
 var QUESTS = {
   min10: { txt: "Read for 10 minutes", chip: "10 min", need: 10, get: () => Math.floor(((stats.days[todayKey()] || {}).ms || 0) / 60000) },
@@ -7266,9 +7268,9 @@ function questCheck(announce) {
   if (!qOn()) return; const q = questDay(); let got = 0;
   q.ids.forEach(id => {
     const Q = QUESTS[id]; if (!Q || q.done[id]) return;
-    if (Q.get(q) >= Q.need) { q.done[id] = Date.now(); got += Q_REWARD; if (announce) toastLater(`Quest done: ${Q.txt}. +${fmt(Q_REWARD)} season words`); }
+    if (Q.get(q) >= Q.need) { q.done[id] = Date.now(); got += Q_REWARD; if (announce) toastLater(`Quest done: ${Q.txt}. +${fmt(Q_REWARD)} season points`); }
   });
-  if (got && q.ids.every(id => q.done[id]) && !q.all) { q.all = 1; got += Q_ALL; setTimeout(() => boxQuestDay(q), 0); if (announce) toastLater(`All 3 quests done! Bonus +${fmt(Q_ALL)} season words`); }
+  if (got && q.ids.every(id => q.done[id]) && !q.all) { q.all = 1; got += Q_ALL; setTimeout(() => boxQuestDay(q), 0); if (announce) toastLater(`All 3 quests done! Bonus +${fmt(Q_ALL)} season points`); }
   if (got) { store.set("pace:q", q); const se = seasonNow(), b = store.get("pace:qb", {}); b[se.n] = (b[se.n] || 0) + got; store.set("pace:qb", b); seasonSync(!announce); }
   renderQuestRow();
 }
@@ -7291,7 +7293,7 @@ function renderQuestRow() {
     const bar = el("span", "bar"), f = el("i"); f.style.width = Math.min(100, v / c.goal * 100) + "%"; bar.append(f);
     w.append(top, el("span", "fine", c.desc + (done ? "" : ` · ${cnt(Math.min(v, c.goal))} / ${fmt(c.goal)}${c.unit ? " " + c.unit : ""}`)), bar);
     box.after(w); }
-  $("#rwqNote").textContent = n === 3 ? "Nice work. New missions tomorrow." : `Each Reading mission gives +${fmt(Q_REWARD)} season words. Finish all 3 for +${fmt(Q_ALL)} more.`;
+  $("#rwqNote").textContent = n === 3 ? "Nice work. New missions tomorrow." : `Each Reading mission gives +${fmt(Q_REWARD)} season points. Finish all 3 for +${fmt(Q_ALL)} more.`;
   const dot = document.querySelector('#tabbar [data-go=rewards]'); if (dot) dot.classList.toggle("dot", boxState().n > 0);
 }
 function openQuests() {
@@ -7432,7 +7434,7 @@ function boxOpen() {
   setTimeout(() => {
     st.className = "boxstage open"; $("#boxIt").innerHTML = gearThumb(k, id).replace('width="44" height="42"', 'width="150" height="144"');
     $("#boxTxt").textContent = `${BOX_RARE[tier][0]}: ${name}`;
-    $("#boxSub").textContent = dupe ? `You already have this one, so it turned into +${fmt(pts)} season words.` : "New gear for Atom! Pick it in Rewards, Atom gear.";
+    $("#boxSub").textContent = dupe ? `You already have this one, so it turned into +${fmt(pts)} season points.` : "New gear for Atom! Pick it in Rewards, Atom gear.";
     $("#boxGo").hidden = false; $("#boxGo").textContent = b.n ? `Open next box (${b.n} left)` : "Done";
     if (tier === "legendary") { sfx("legend"); confetti(); } buzz(); renderBoxTile(); applyExtras();
   }, 1300);
@@ -10623,10 +10625,10 @@ window.AtomStatLooks = (function () {
     if (!qOn()) return; const q = questDay(); let got = 0;
     SLOT().forEach(m => {
       if (m.app !== "read") return; const Q = QUESTS[m.id]; if (!Q) return;
-      if (!q.done[m.id] && Q.get(q) >= Q.need) { q.done[m.id] = Date.now(); got += Q_REWARD; if (announce) toastLater(`Mission done: ${Q.txt}. +${fmt(Q_REWARD)} season words`); }
+      if (!q.done[m.id] && Q.get(q) >= Q.need) { q.done[m.id] = Date.now(); got += Q_REWARD; if (announce) toastLater(`Mission done: ${Q.txt}. +${fmt(Q_REWARD)} season points`); }
       if (q.done[m.id] && !m.done) { const r = L.missionDone("read", m.slot); if (r && r.box) toastLater("Mystery box earned! Open it in Rewards."); }
     });
-    if (SLOT().every(m => m.done) && !q.all) { q.all = 1; got += Q_ALL; if (announce) toastLater(`All 3 missions done! Bonus +${fmt(Q_ALL)} season words`); }
+    if (SLOT().every(m => m.done) && !q.all) { q.all = 1; got += Q_ALL; if (announce) toastLater(`All 3 missions done! Bonus +${fmt(Q_ALL)} season points`); }
     if (got) { store.set("pace:q", q); const se = seasonNow(), b = store.get("pace:qb", {}); b[se.n] = (b[se.n] || 0) + got; store.set("pace:qb", b); seasonSync(!announce); }
     else store.set("pace:q", q);
     renderQuestRow();
