@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="atom-app" content="1">
-<meta name="atom-build" content="atom-v127-ka3d122"><!-- keep the same as CACHE in sw.js -->
+<meta name="atom-build" content="atom-v128-k79d202"><!-- keep the same as CACHE in sw.js -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atom</title>
 <meta name="description" content="Atom is a free speed reader. Words show up one at a time so your eyes stay still. No account, no ads, works offline. Made for STEM Launch.">
@@ -1774,7 +1774,7 @@ button[data-theme="m_tangram"] .sw{background:var(--sc-m_tangram) center bottom/
   var ICONS = {"classic":"ico-atom.png","cream":"ico-cream.png","coral":"ico-coral.png","robot":"ico-atom-light.png","gold":"ico-gold.png","diamond":"ico-diamond.png","a-blue":"ico-a-blue.png","a-green":"ico-a-green.png","a-orange":"ico-a-orange.png","a-purple":"ico-a-purple.png","a-pink":"ico-a-pink.png","a-teal":"ico-a-teal.png","fern":"ico-fern.png","hat":"ico-hat.png","moth":"ico-moth.png","stag":"ico-stag.png","flame":"ico-flame.png","owl":"ico-owl.png","ghost":"ico-ghost.png"}, ICON_BASE = 'https://learnwithatom.org/read/';
   var MPOOL = {"read":{"min10":"Read for 10 minutes","min20":"Read for 20 minutes","w1500":"Read 1,500 words","goal":"Hit your daily reading goal","chap":"Finish a chapter","run3":"Read 3 minutes without pausing","define":"Look up a word with Define","two":"Read from 2 different books","bm":"Bookmark a spot in a book","hear":"Hear how a word sounds"},"math":{"major":"Get 10 right on core skills","correct":"Get 15 answers right","streak":"Hit a 5-answer streak","rapid":"Score 6+ in one Quick Play","surv":"Reach 8 in one Tower Run run","units":"Practice in 2 different units","clean":"Get 8 right with no hints"}};   // daily mission text for each app: {read:{id:text}, math:{id:text}}
   var BREAKS = [['2026-11-23', '2026-11-27'], ['2026-12-21', '2027-01-01'], ['2027-03-22', '2027-03-26']]; // no-school weeks
-  var SEASON_RATE = 200;   // 1 right answer in Math counts the same as 200 words in Reading
+  var SEASON_RATE = 1000;   // 1 right answer in Math counts the same as 1000 words in Reading
   var TEACH_MS = 2 * 3600 * 1000;
   var NAME = 'atom_locker', LOCAL = 'atom_locker_copy';
   var MAX_AGE = 60 * 60 * 24 * 400; // 400 days (browser max); refreshed on every save
@@ -6207,7 +6207,7 @@ function updateSeasonCard(se, w, r) {
   const card = $("#seasonCard"); if (!card) return;
   se = se || seasonNow(); w = w ?? seasonWords(se); r = r || seasonRank(w);
   const left = Math.max(0, Math.round((se.last - keyToDate(seasonOv ? todayKey(seasonOv) : todayKey())) / 864e5));
-  card.hidden = false; card.style.setProperty("--sc", SEASON_COL[se.idx]); card.setAttribute("aria-label", `Season ${se.n}, ${se.name}. Level ${r.i} of 100. ${fmt(w)} words. ${left === 0 ? "Last day" : left + " days left"}.`);
+  card.hidden = false; card.style.setProperty("--sc", SEASON_COL[se.idx]); card.setAttribute("aria-label", `Season ${se.n}, ${se.name}. Level ${r.i} of 100. ${left === 0 ? "Last day" : left + " days left"}.`);
   $("#seasonIc").innerHTML = ribbon(r.i, SEASON_COL[se.idx], 20);
   $("#seasonName").textContent = "Season";
   $("#seasonSub").textContent = `Level ${r.i}` + (left <= 7 ? ` · ${left === 0 ? "last day" : left + "d left"}` : "");
@@ -6216,7 +6216,8 @@ function updateSeasonCard(se, w, r) {
 function openSeason() {
   const se = seasonNow(), w = seasonWords(se), r = seasonRank(w), box = $("#seasonRewards"), col = SEASON_COL[se.idx]; box.replaceChildren();
   $("#seasonTitle").style.cssText = "display:flex;align-items:center;gap:8px"; $("#seasonTitle").innerHTML = ribbon(r.i, col, 22) + " Season " + se.n + ": " + se.name;
-  $("#seasonInfo").textContent = `${SZ[se.idx].name} season. Level ${r.i}. You read ${fmt(w)} words.` + (r.next ? ` ${fmt(r.need)} more to ${r.next}.` : " Top season rank!");
+  const own = w - (window.AtomLocker ? AtomLocker.seasonOther("read", se.n) * AtomLocker.seasonRate : 0);
+  $("#seasonInfo").textContent = `${SZ[se.idx].name} season. Level ${r.i}. You read ${fmt(own)} words. Math practice counts too.` + (r.next ? ` ${fmt(r.need)} more words to ${r.next}.` : " Top season rank!");
   { const nr = S_ITEMS.filter(x => x[1] > r.i).sort((p, q) => p[1] - q[1])[0]; if (nr) $("#seasonInfo").textContent += ` Next reward: ${S_NAMES[nr[2][se.idx]]}${typeof SKIND !== "undefined" && SKIND[nr[0]] ? " " + SKIND[nr[0]] : ""} at level ${nr[1]}.`; }
   const peak = Math.max(srStore()[se.n] || 0, r.i), kn = { bar: "Progress bar", bd: "Backdrop", conf: "Confetti", stamp: "Stamp", title: "Title", theme: "Theme", bm: "Bookmark", nflair: "Name flair", pframe: "Frame", stat: "Stats look", atomc: "Atom color", greet: "Greeting", cov: "Covers", chime: "Sound", plate: "Bookplate", ghat: "Atom hat", gface: "Atom face", gneck: "Atom neck" };
   box.className = "bp"; box.style.setProperty("--sc", col);
