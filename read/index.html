@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="atom-app" content="1">
-<meta name="atom-build" content="atom-v124-k5e4501"><!-- keep the same as CACHE in sw.js -->
+<meta name="atom-build" content="atom-v125-k5e4501"><!-- keep the same as CACHE in sw.js -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atom</title>
 <meta name="description" content="Atom is a free speed reader. Words show up one at a time so your eyes stay still. No account, no ads, works offline. Made for STEM Launch.">
@@ -1861,13 +1861,15 @@ button[data-theme="m_tangram"] .sw{background:var(--sc-m_tangram) center bottom/
     return null;
   }
   function readLocal() { try { return JSON.parse(localStorage.getItem(LOCAL)); } catch (e) { return null; } }
-  function keepLocal(w) { try { localStorage.setItem(LOCAL, JSON.stringify(w)); } catch (e) {} }
+  // only save when something changed (saving is slow on Chromebooks)
+  function keepLocal(w) { try { var j = JSON.stringify(w); if (localStorage.getItem(LOCAL) !== j) localStorage.setItem(LOCAL, j); } catch (e) {} }
 
   var listeners = [], lastSeen = -1;
   function fire(w) { listeners.forEach(function (fn) { try { fn(w); } catch (e) {} }); }
 
   function write(w) {
     w.rev = (w.rev || 0) + 1;
+    memo = null;
     var c = NAME + '=' + encodeURIComponent(JSON.stringify(w)) + '; Path=/; Max-Age=' + MAX_AGE + '; SameSite=Lax';
     if (shared) c += '; Domain=learnwithatom.org';
     if (location.protocol === 'https:') c += '; Secure';
@@ -1891,13 +1893,23 @@ button[data-theme="m_tangram"] .sw{background:var(--sc-m_tangram) center bottom/
     return c;
   }
 
-  function check() { var w = get(); if (w.rev !== lastSeen) { lastSeen = w.rev; fire(w); } }
+  // Quick look for questions like "is this unlocked?". Screens ask thousands of times in a row,
+  // so the answer is kept for a moment instead of re-reading the cookie each time. Never edit what this returns.
+  var memo = null, memoAt = 0, memoBits = {};
+  function peek() { var t = Date.now(); if (!memo || t - memoAt > 300 || t < memoAt) { var w = get(); memo = w; memoAt = Date.now(); memoBits = {}; } return memo; }
+  function peekBits(app) { var w = peek(); return memoBits[app] || (memoBits[app] = dec(w.b[app])); }
+  var keyAt = {};
+  function check() { memo = null; var w = get(); if (w.rev !== lastSeen) { lastSeen = w.rev; fire(w); } }
   // The other app may have unlocked something; recheck when we come back.
   window.addEventListener('focus', check);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
   setInterval(check, 4000);
 
-  function idx(app, key) { return APPS.indexOf(app) > -1 ? KEYS[app].indexOf(String(key)) : -1; }
+  function idx(app, key) {
+    if (APPS.indexOf(app) < 0) return -1;
+    var m = keyAt[app]; if (!m) { m = keyAt[app] = new Map(); KEYS[app].forEach(function (k, i) { if (!m.has(k)) m.set(k, i); }); }
+    var i = m.get(String(key)); return i === undefined ? -1 : i;
+  }
   function canUnlock(app) { return APPS.indexOf(app) > -1 && (!shared || hereApp === app); }
 
   /* Settings both apps have in their own versions: [Reading id, Math id]. Picking one in either app picks its partner in the other. */
@@ -1941,11 +1953,11 @@ button[data-theme="m_tangram"] .sw{background:var(--sc-m_tangram) center bottom/
     },
     unlock: function (app, key) { return this.unlockMany(app, [key]) > 0; },
 
-    has: function (app, key) { var i = idx(app, key); return i > -1 && !!dec(get().b[app])[i]; },
-    owned: function (app) { var bits = dec(get().b[app]); return (KEYS[app] || []).filter(function (k, i) { return !!bits[i]; }); },
+    has: function (app, key) { var i = idx(app, key); return i > -1 && !!peekBits(app)[i]; },
+    owned: function (app) { var bits = peekBits(app); return (KEYS[app] || []).filter(function (k, i) { return !!bits[i]; }); },
     count: function (app) {
-      var w = get(), n = 0;
-      (app ? [app] : APPS).forEach(function (a) { var bits = dec(w.b[a]); for (var i = 0; i < KEYS[a].length; i++) if (bits[i]) n++; });
+      var n = 0;
+      (app ? [app] : APPS).forEach(function (a) { var bits = peekBits(a); for (var i = 0; i < KEYS[a].length; i++) if (bits[i]) n++; });
       return n;
     },
     total: function (app) { return app ? KEYS[app].length : KEYS.read.length + KEYS.math.length; },
@@ -1960,7 +1972,7 @@ button[data-theme="m_tangram"] .sw{background:var(--sc-m_tangram) center bottom/
     },
 
     // The home screen icon the student picked (shared by every site)
-    icon: function () { return get().ic || 'classic'; },
+    icon: function () { return peek().ic || 'classic'; },
     setIcon: function (id) { if (!ICONS[id]) return false; var w = get(); if (w.ic === id) return true; w.ic = id; write(w); return true; },
     iconURL: function (id) { var f = ICONS[id] || ICONS.classic; return (hereApp === 'read' ? '' : ICON_BASE) + f; },
     applyIcon: function () {
@@ -1974,7 +1986,7 @@ button[data-theme="m_tangram"] .sw{background:var(--sc-m_tangram) center bottom/
     },
 
     /* ---------- one profile ---------- */
-    profile: function () { return get().p; },
+    profile: function () { return Object.assign({}, peek().p); },
     pairOut: pairOut, pairIn: pairIn, PAIRS: PAIRS,
     // Merge changed fields in; anyone can change the profile.
     setProfile: function (part) {
@@ -1984,7 +1996,7 @@ button[data-theme="m_tangram"] .sw{background:var(--sc-m_tangram) center bottom/
     },
 
     /* ---------- one teacher mode (lasts 2 hours, like Atom Math) ---------- */
-    teacher: function () { var w = get(); return w.t > Date.now() || (w.p && w.p.ro) === 't'; },   // a teacher who signed on as Teacher stays a teacher on this device
+    teacher: function () { var w = peek(); return w.t > Date.now() || (w.p && w.p.ro) === 't'; },   // a teacher who signed on as Teacher stays a teacher on this device
     setTeacher: function (on) { var w = get(), t = on ? Date.now() + TEACH_MS : 0; if (!on && w.p && w.p.ro === 't') { w.p.ro = ''; w.t = 0; write(w); return; } if (!on && !w.t) return; w.t = t; write(w); },
 
     /* ---------- Atom streak: a school day counts when the streak is kept in BOTH apps ---------- */
@@ -2001,14 +2013,14 @@ button[data-theme="m_tangram"] .sw{background:var(--sc-m_tangram) center bottom/
       return grew ? w.k.n : null;
     },
     streak: function () {
-      var w = get(), t = today(), alive = w.k.l && (w.k.l === t || w.k.l === prevSchool(t));
+      var w = peek(), t = today(), alive = w.k.l && (w.k.l === t || w.k.l === prevSchool(t));
       var a = w.a.d === t ? w.a : { r: 0, m: 0 };
       return { n: alive ? w.k.n : 0, best: Math.max(w.k.b, w.k.n), today: w.k.l === t, read: !!a.r, math: !!a.m };
     },
 
     /* ---------- daily missions: 3 a day, mixed Reading + Math, same everywhere ---------- */
     missions: function () {
-      var w = get(), t = today(), x = w.q.d === t ? w.q.x : 0;
+      var w = peek(), t = today(), x = w.q.d === t ? w.q.x : 0;
       return missionsFor(t).map(function (m) { m.done = !!(x & (1 << m.slot)); return m; });
     },
     // Mark one of this app's missions done. Returns {all, box} so the app can celebrate.
@@ -2029,8 +2041,8 @@ button[data-theme="m_tangram"] .sw{background:var(--sc-m_tangram) center bottom/
     },
 
     /* ---------- one mystery box track ---------- */
-    boxes: function () { return get().bx.n; },
-    boxRun: function () { var w = get(), t = today(); return w.bx.l && (w.bx.l === t || w.bx.l === prevSchool(t)) ? w.bx.run % 5 : 0; },
+    boxes: function () { return peek().bx.n; },
+    boxRun: function () { var w = peek(), t = today(); return w.bx.l && (w.bx.l === t || w.bx.l === prevSchool(t)) ? w.bx.run % 5 : 0; },
     useBox: function () { var w = get(); if (w.bx.n < 1) return false; w.bx.n--; write(w); return true; },
     addBoxes: function (n) { n = num(n, 99); if (!n) return; var w = get(); w.bx.n = Math.min(99, w.bx.n + n); write(w); },
 
@@ -2043,8 +2055,8 @@ button[data-theme="m_tangram"] .sw{background:var(--sc-m_tangram) center bottom/
       if (w.sp[f] >= raw) return;
       w.sp[f] = raw; write(w);
     },
-    seasonOther: function (app, n) { var w = get(); if (w.sp.n !== n) return 0; return app === 'read' ? w.sp.m : w.sp.r; },
-    seasonLevel: function (n) { var w = get(); if (w.sp.n !== n) return 1; return Math.min(100, 1 + Math.floor((w.sp.r + w.sp.m * SEASON_RATE) / 3000)); },
+    seasonOther: function (app, n) { var w = peek(); if (w.sp.n !== n) return 0; return app === 'read' ? w.sp.m : w.sp.r; },
+    seasonLevel: function (n) { var w = peek(); if (w.sp.n !== n) return 1; return Math.min(100, 1 + Math.floor((w.sp.r + w.sp.m * SEASON_RATE) / 3000)); },
 
     /* ---------- the Reading / Math switch shown in both apps ---------- */
     switcher: function (cur) {
@@ -8272,8 +8284,8 @@ let pdfLoad = null;
 function loadPdfJs() {
   if (window.pdfjsLib) return Promise.resolve();
   return pdfLoad || (pdfLoad = new Promise((res, rej) => {
-    const sc = document.createElement("script"); sc.src = "pdf.min.js";
-    sc.onload = () => { try { pdfjsLib.GlobalWorkerOptions.workerSrc = "pdf.worker.min.js"; res(); } catch (e) { rej(e); } };
+    const sc = document.createElement("script"); sc.src = "pdf_min.js";
+    sc.onload = () => { try { pdfjsLib.GlobalWorkerOptions.workerSrc = "pdf_worker_min.js"; res(); } catch (e) { rej(e); } };
     sc.onerror = () => { pdfLoad = null; rej(new Error("PDF reader files are missing")); };
     document.head.append(sc);
   }));
@@ -8487,7 +8499,10 @@ async function openClass() {
 $("#pgGo").onclick = pgSearch; $("#pgQ").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); pgSearch(); } }); $("#pgQ").addEventListener("input", () => { if (!$("#pgQ").value.trim()) pgReset(); });
 $("#classBtn").onclick = openClass; $("#classCard").onclick = openClass; $("#classCard2").onclick = openClass; $("#classBtn2").onclick = openClass;
 
-const WHATS_VER = "2026-10-20c"/*ATOM-SHARED:V*/+".atom5"/*/ATOM-SHARED:V*/, WHATS = [
+const WHATS_VER = "2026-12-23"/*ATOM-SHARED:V*/+".atom5"/*/ATOM-SHARED:V*/, WHATS = [
+  ["Atom opens faster", "Atom now starts up much quicker, most of all on Chromebooks."],
+  ["PDFs work again", "Adding a PDF opens it like it should."],
+  ["Easier to read", "Clearer text on bright themes, a tidier chapter list, and your recent books fit on Chromebook screens."],
 /*ATOM-SHARED:W*/
   ["New stats looks", "Every stats look got a full makeover: new backgrounds, cards, lettering and a little picture by the title. Plus 7 new ones to earn: Library card, Comic book, Neon arcade, Stained glass, Deep sea, Constellations and Pixel quest."],
   ["Smoother scrolling", "No scroll bars, no side-to-side wiggle, and popups never scroll the page behind them. Same in Atom Math and on learnwithatom.org."],
@@ -11716,6 +11731,30 @@ try { if (typeof themeSwatch === "function") { const SC = new Set(["aurora", "bx
 </script>
 <script>if("serviceWorker"in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="atom-update"){if(window.atomUpdate)window.atomUpdate();else{document.getElementById("updBar").hidden=false;document.getElementById("updBtn").onclick=()=>location.reload();}}});}</script>
+<style id="polish125">
+/* Contents: line everything up on the left, full-width bars */
+#tocList .toc-go{display:grid;justify-items:stretch;justify-content:stretch;align-content:center;text-align:left}
+#tocList .toc-go>*{justify-self:stretch;text-align:left}
+/* section labels get room above their cards */
+#library #continue>.sect,#library .recenthead{margin-bottom:8px}
+/* settings tabs all fit on a phone */
+@media (max-width:480px){#setTabs{gap:0;-webkit-mask-image:none;mask-image:none}#setTabs button{flex:1 1 auto;padding-left:7px;padding-right:7px;font-size:14px;min-width:0}}
+/* My library filters stay on one row on phones */
+@media (max-width:480px){#shelf .shelfbar{flex-wrap:wrap}#shelfSeg{flex:1 0 100%;flex-wrap:nowrap;gap:6px}#shelfSeg button{flex:1 1 auto;padding-left:6px;padding-right:6px;white-space:nowrap}#shelfSort{margin-left:auto}}
+/* the passage fades out instead of cutting a line in half */
+#reader .ctx{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 20px),transparent)}
+/* text you can read on every theme */
+#rdNewBar button{color:var(--ink)!important}
+html:is([data-theme=sunflower],[data-theme=bubblegum],[data-theme=morning],[data-theme=reef],[data-theme=m_planes],[data-theme=beach],[data-theme=m_spiral],[data-theme=bx_bubble],[data-theme=falls],[data-theme=frontier],[data-theme=m_snow],[data-theme=cider],[data-theme=balloons]) :is(#rankName,.seeall,#tabbar .on,.qgo,.xtile .xcount){color:color-mix(in srgb,var(--accent) 62%,var(--ink))!important}
+/* Chromebooks: the book you are on and your recent books sit side by side, so nothing hides under the tabs */
+@media (min-width:800px){
+  #library:has(#recentBox:not([hidden])){flex-direction:row;flex-wrap:wrap;align-content:flex-start}
+  #library:has(#recentBox:not([hidden]))>*{flex:0 0 100%;max-width:100%;box-sizing:border-box}
+  #library:has(#recentBox:not([hidden]))>:is(.passpill,.actmenu){flex:none}
+  #library>#continue:has(~ #recentBox:not([hidden])),#library>#recentBox{flex:0 0 calc(50% - 8px)!important;max-width:calc(50% - 8px)!important;min-width:0}
+  #library>#recentBox .hgrid{width:100%;grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+</style>
 <!--ATOM-SHARED:SCROLL--><style id="atomScroll">
 /* Atom Kit: one scrolling feel in Atom Reading and Atom Math.
    - no scroll bars anywhere (scrolling still works)
