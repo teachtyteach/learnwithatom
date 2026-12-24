@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><link rel="preload" as="image" href="/atom-fly.webp"><script>try{document.documentElement.style.background=localStorage.getItem('atom:load:read').split('|')[0]}catch(e){}</script>
 <meta name="atom-app" content="1">
-<meta name="atom-build" content="atom-v163-kd6a67a"><!-- keep the same as CACHE in sw.js -->
+<meta name="atom-build" content="atom-v166-k4aa4d4"><!-- keep the same as CACHE in sw.js -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atom</title>
 <meta name="description" content="Atom is a free speed reader. Words show up one at a time so your eyes stay still. No account, no ads, works offline. Made for STEM Launch.">
@@ -2402,6 +2402,8 @@ body.focus .stage{height:100%!important;flex:1!important}body.focus .rdpage{disp
 #menuDlg #bmList{max-height:34vh;overflow:auto}
 /* notes sit under the top bar while a book is open, never over the buttons */
 body[data-screen="reader"] #toast{bottom:auto;top:calc(74px + env(safe-area-inset-top));transform:translate(-50%,-14px)}body[data-screen="reader"] #toast.on{transform:translate(-50%,0)}
+/* picture themes: a soft veil behind the words, so they are always easy to read */
+#reader{isolation:isolate}#reader::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--bg);opacity:.7;pointer-events:none}
 </style>
 <style id="breakcss">
 /* Break room (Dec 24 2026) */
@@ -5228,6 +5230,7 @@ function cleanBook(list) {
   const law = s => { const t = s.ps.slice(0, 40).join(" "); return s.n < 1500 && (/all rights reserved/i.test(t) ? 1 : 0) + (/\bISBN\b|library of congress|cataloging/i.test(t) ? 1 : 0) + (/copyright\s*(?:©|\(c\)|\d{4})|©\s*(?:\d{4}|by)/i.test(t) ? 1 : 0) >= 2; };
   const toc = s => s.ps.length >= 8 && s.n / s.ps.length < 4.5 && s.ps.filter(p => bkNumber(bare(p)) > 0 || /^\u0002?(?:chapter|part)\b/i.test(p)).length >= 5;
   let keep = segs.filter(s => s.n > 0 && !(BK_SKIP.test(s.title) && s.n < 4000) && !law(s) && !toc(s)); if (!keep.length) keep = segs.filter(s => s.n > 0);
+  { let k = keep.findIndex(s => s.title); if (k > 0) keep = keep.filter((s, i) => i >= k || s.n >= 15); }   // a bare title page
   /* a chapter cut into several files is one chapter */
   const out = []; keep.forEach(s => { const l = out[out.length - 1]; if (s.loose && l && !BK_MAIN.test(s.title)) { l.ps = l.ps.concat(s.title ? ["\u0002" + s.title] : [], s.ps); l.n += s.n; } else out.push(s); });
   let at = out.findIndex(s => BK_MAIN.test(s.title) && s.n > 30); if (at < 0) at = out.findIndex(s => !BK_INTRO.test(s.title) && s.n >= 250);
@@ -7952,7 +7955,7 @@ function curMeta() { return lib.find(x => x.id === bookId); }
 var cardAt = -1;   // the last spot that showed a chapter name
 function finishBook() {
   const m = curMeta();
-  if (m && !m.done && tokens.length >= 50 && readFrac(0, tokens.length) >= 0.75) { m.done = Date.now(); saveLib(); stats.finished = (stats.finished || 0) + 1; store.set("pace:stats", stats); checkBadges(); checkWeekly(); confetti(); }
+  if (m && !m.done && tokens.length >= 50 && readFrac(m.start || 0, tokens.length) >= 0.75) { m.done = Date.now(); saveLib(); stats.finished = (stats.finished || 0) + 1; store.set("pace:stats", stats); checkBadges(); checkWeekly(); confetti(); }
 }
 
 function step() {
