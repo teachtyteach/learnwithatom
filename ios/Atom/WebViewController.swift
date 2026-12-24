@@ -15,10 +15,7 @@ final class WebViewController: UIViewController {
     private let network = NWPathMonitor()
     private var themeWatch: NSKeyValueObservation?
     private var loaded = false
-<<<<<<< HEAD
-=======
     private var still: UIView?
->>>>>>> origin/main
     private var downloads: [ObjectIdentifier: URL] = [:]
     private var lightText = false { didSet { if oldValue != lightText { setNeedsStatusBarAppearanceUpdate() } } }
 
@@ -65,17 +62,11 @@ final class WebViewController: UIViewController {
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         webView.navigationDelegate = self
         webView.uiDelegate = self
-<<<<<<< HEAD
-        webView.allowsBackForwardNavigationGestures = true
-=======
         webView.allowsBackForwardNavigationGestures = false   // pages never slide left or right
->>>>>>> origin/main
         webView.allowsLinkPreview = false
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.contentInsetAdjustmentBehavior = .never   // the site already leaves room for the notch
-<<<<<<< HEAD
-=======
         // no web-page habits: no pinch zoom, no sideways drag, no scroll bars, no bounce on screens that already fit
         let scroll = webView.scrollView
         scroll.delegate = self
@@ -89,21 +80,17 @@ final class WebViewController: UIViewController {
         scroll.showsHorizontalScrollIndicator = false
         scroll.showsVerticalScrollIndicator = false
         scroll.isDirectionalLockEnabled = true
->>>>>>> origin/main
         #if DEBUG
         webView.isInspectable = true
         #endif
         view.addSubview(webView)
 
-<<<<<<< HEAD
-=======
         // a swipe from the left edge taps the screen's own back button
         let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe))
         edge.edges = .left
         webView.addGestureRecognizer(edge)
         scroll.panGestureRecognizer.require(toFail: edge)
 
->>>>>>> origin/main
         // the area behind the page and the clock follow the student's theme
         themeWatch = webView.observe(\.themeColor, options: [.new]) { [weak self] web, _ in
             guard let self, let color = web.themeColor else { return }
@@ -134,8 +121,6 @@ final class WebViewController: UIViewController {
     })();
     """
 
-<<<<<<< HEAD
-=======
     // MARK: Moving around
 
     @objc private func edgeSwipe(_ swipe: UIScreenEdgePanGestureRecognizer) {
@@ -161,7 +146,6 @@ final class WebViewController: UIViewController {
         UIView.animate(withDuration: 0.22, delay: 0.05, options: .curveEaseOut) { picture.alpha = 0 } completion: { _ in picture.removeFromSuperview() }
     }
 
->>>>>>> origin/main
     // MARK: Native helpers
 
     private func printPage() {
@@ -214,10 +198,7 @@ extension WebViewController: WKScriptMessageHandler {
         switch action {
         case "buzz": haptics.play(ms: (body["ms"] as? NSNumber)?.intValue ?? 0, count: (body["n"] as? NSNumber)?.intValue ?? 1)
         case "print": printPage()
-<<<<<<< HEAD
-=======
         case "ready": dropPicture()
->>>>>>> origin/main
         default: break
         }
     }
@@ -238,14 +219,10 @@ extension WebViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { return decisionHandler(.cancel) }
         if action.shouldPerformDownload { return decisionHandler(.download) }
-<<<<<<< HEAD
-        if ["about", "blob", "data"].contains(url.scheme ?? "") || Self.isOurs(url) { return decisionHandler(.allow) }
-=======
         if ["about", "blob", "data"].contains(url.scheme ?? "") || Self.isOurs(url) {
             if action.targetFrame?.isMainFrame == true, Self.isOurs(url), url.path() != webView.url?.path() { holdPicture() }
             return decisionHandler(.allow)
         }
->>>>>>> origin/main
         if action.targetFrame?.isMainFrame == false { return decisionHandler(.allow) }
         decisionHandler(.cancel)
         openOutside(url)
@@ -258,10 +235,7 @@ extension WebViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         loaded = true
         cover.hide()
-<<<<<<< HEAD
-=======
         dropPicture()
->>>>>>> origin/main
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { failed(error) }
@@ -273,10 +247,7 @@ extension WebViewController: WKNavigationDelegate {
         if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled { return }
         if error.domain == "WebKitErrorDomain" && error.code == 102 { return }
         if let url = error.userInfo[NSURLErrorFailingURLErrorKey] as? URL, Self.isOurs(url) { startPath = url.path().isEmpty ? "/" : url.path() }
-<<<<<<< HEAD
-=======
         dropPicture()
->>>>>>> origin/main
         cover.showProblem(firstTime: !loaded)
     }
 
@@ -313,8 +284,6 @@ extension WebViewController: WKDownloadDelegate {
     }
 }
 
-<<<<<<< HEAD
-=======
 // MARK: - Never sideways, never zoomed
 
 extension WebViewController: UIScrollViewDelegate {
@@ -325,7 +294,6 @@ extension WebViewController: UIScrollViewDelegate {
     func scrollViewWillBeginZooming(_ scroll: UIScrollView, with view: UIView?) { scroll.pinchGestureRecognizer?.isEnabled = false }
 }
 
->>>>>>> origin/main
 // MARK: - Pop-ups and new windows
 
 extension WebViewController: WKUIDelegate {
