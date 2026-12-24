@@ -1,0 +1,565 @@
+import SwiftUI
+
+/// Runs a whole practice session: questions, lessons, tests, games and their results.
+struct SessionScreen: View {
+    @EnvironmentObject private var model: AppModel
+    var body: some View {
+        ZStack {
+            ThemeBackground()
+            if let s = model.session {
+                switch s.screen {
+                case "lesson": if let l = s.lesson { LessonScreen(lesson: l) }
+                case "result": if let r = s.result { ResultScreen(r: r).transition(.scale(scale: 0.96).combined(with: .opacity)) }
+                default:
+                    if s.mode == "rapid", (s.until ?? 0) == 0 { CountdownView() } else { QuestionScreen(s: s) }
+                }
+            }
+        }
+        .animation(.snappy(duration: 0.28), value: model.session?.screen)
+        .overlay(alignment: .top) { ToastView() }
+        .overlay { if let c = model.celebration { CelebrationView(c: c) } }
+    }
+}
+
+private struct CountdownView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.palette) private var palette
+    @State private var n = 3
+    var body: some View {
+        VStack(spacing: 14) {
+            Text("Quick Play").font(.headline).foregroundStyle(palette.muted)
+            Text("\(n)").font(.system(size: 130, weight: .heavy, design: .rounded)).foregroundStyle(palette.accent).contentTransition(.numericText(countsDown: true))
+            Text("60 seconds. One try each.").font(.title3)
+            Button("Cancel") { model.leave() }.padding(.top, 10)
+        }
+        .task {
+            for k in [2, 1] { try? await Task.sleep(for: .seconds(0.8)); if Task.isCancelled { return }; withAnimation(.snappy) { n = k }; model.sound.play("tick") }
+            try? await Task.sleep(for: .seconds(0.8)); if !Task.isCancelled { model.call("begin") }
+        }
+    }
+}
+
+struct QuestionScreen: View {
+    let s: SessionView
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.palette) private var palette
+    @State private var a = ""
+    @State private var b = ""
+    @State private var second = false
+    @State private var picked: Int?
+    @State private var crossed: Set<Int> = []
+    @State private var word: WordInfo?
+    @State private var tools = false
+    @State private var asking = false
+    @State private var shake = 0.0
+
+    private var q: Question { s.q ?? Question(ask: "", askES: "", eq: "", eq2: "", vis: "", type: "num", fmt: "", choices: [], choicesES: [], topic: "", right: -1, show: "") }
+    private var done: Bool { s.done ?? false }
+    private var typed: Bool { q.type != "choice" }
+    private var game: Bool { s.mode == "rapid" || s.mode == "boss" }
+    private var tests: Bool { ["test", "pre", "warm"].contains(s.mode ?? "") }
+
+    var body: some View {
+        GeometryReader { g in
+            let wide = g.size.width > 700
+            VStack(spacing: 10) {
+                header
+                if wide {
+                    HStack(alignment: .top, spacing: 20) {
+                        middle.frame(maxWidth: .infinity)
+                        VStack(spacing: 12) { Spacer(minLength: 0); bottom(tall: g.size.height > 620); Spacer(minLength: 0) }.frame(width: min(400, g.size.width * 0.42))
+                    }
+                } else { middle; bottom(tall: g.size.height > 740) }
+            }
+            .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8).frame(maxWidth: wide ? 1100 : 640).frame(maxWidth: .infinity)
+        }
+        .onChange(of: s.id) { _, _ in a = ""; b = ""; second = false; picked = nil; crossed = [] }
+        .onChange(of: s.fb) { _, f in
+            guard let f else { return }
+            if f.kind == "bad", !f.final { if let p = picked { crossed.insert(p); picked = nil }; a = ""; b = ""; second = false }
+            if f.kind == "bad" { withAnimation(.linear(duration: 0.35)) { shake += 1 } }
+        }
+        .task(id: "\(s.id ?? 0)-\(done)") {
+            if s.mode == "rapid", done { try? await Task.sleep(for: .milliseconds(s.fb?.kind == "good" ? 260 : 1200)); if !Task.isCancelled { model.call("next") } }
+        }
+        .sheet(item: $word) { WordSheet(w: $0).presentationDetents([.height(260)]).presentationDragIndicator(.visible).themed(palette) }
+        .sheet(isPresented: $tools) { ToolsSheet().presentationDetents([.large]).themed(palette) }
+        .environment(\.openURL, OpenURLAction { url in
+            guard url.scheme == "atomword" else { return .systemAction }
+            let w = url.absoluteString.dropFirst("atomword:".count).removingPercentEncoding ?? ""
+            if var info = model.engine.get(WordInfo.self, "word", w), !info.def.isEmpty { info.word = w; word = info }
+            return .handled
+        })
+        .confirmationDialog(s.mode == "test" || s.mode == "pre" ? "Your place is saved." : "Stop here?", isPresented: $asking, titleVisibility: .visible) {
+            Button(s.mode == "test" || s.mode == "pre" ? "Finish later" : "Stop", role: s.mode == "test" || s.mode == "pre" ? nil : .destructive) { model.leave() }
+            Button("Keep going", role: .cancel) {}
+        }
+    }
+
+    // MARK: Top
+
+    private var header: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 12) {
+                Button { if s.mode == "practice" || s.mode == "mystery" || s.mode == "lesson" { model.leave() } else { asking = true } } label: {
+                    Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).frame(width: 40, height: 40).background(palette.ink.opacity(0.08), in: Circle()).contentShape(Circle())
+                }.buttonStyle(Press()).accessibilityLabel("Close")
+                VStack(alignment: .leading, spacing: 1) {
+                    Text((s.sub ?? "").isEmpty ? (s.unit ?? "") : (s.sub ?? "")).font(.caption.weight(.semibold)).foregroundStyle(palette.muted)
+                    Text(s.mode == "test" || s.mode == "pre" ? (s.unit ?? "") : (s.title ?? "")).font(.system(.headline, design: .serif, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                Spacer(minLength: 4)
+                if s.mode == "rapid" { TimerPill(until: s.until ?? 0, total: 60, stopped: false) { model.call("timeUp") }; Text("\(s.score ?? 0)").font(.system(.title2, design: .rounded, weight: .heavy)).monospacedDigit().contentTransition(.numericText())
+                } else if s.mode == "boss" {
+                    HStack(spacing: 3) { ForEach(0..<3, id: \.self) { Image(systemName: $0 < (s.lives ?? 0) ? "heart.fill" : "heart").foregroundStyle(.red) } }.font(.subheadline).accessibilityLabel("\(s.lives ?? 0) hearts left")
+                    TimerPill(until: s.until ?? 0, total: 40, stopped: done) { model.call("timeUp") }.id(s.id)
+                } else if (s.streak ?? 0) >= 2, s.mode == "practice" { Label("\(s.streak ?? 0)", systemImage: "flame.fill").font(.subheadline.weight(.bold)).foregroundStyle(palette.flame).contentTransition(.numericText()) }
+            }
+            if s.mode == "boss" { Bar(value: s.hp ?? 1, color: Color(hex: s.boss ?? "#e8670f"), height: 10).accessibilityLabel("Boss health")
+            } else if s.mode == "practice", s.mastered == false, let need = s.need, need > 0 {
+                HStack(spacing: 5) { ForEach(0..<need, id: \.self) { k in Capsule().fill(k < (s.have ?? 0) ? palette.accent : palette.ink.opacity(0.12)).frame(height: 6) } }.animation(.snappy, value: s.have).accessibilityElement().accessibilityLabel("\(s.have ?? 0) of \(need) to master")
+            } else if let n = s.n, n > 0 { Bar(value: (Double(s.i ?? 0) + (done && n < 100 ? 1 : 0)) / Double(n), color: palette.accent) }
+        }
+    }
+
+    // MARK: Question
+
+    private var middle: some View {
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: 10) { card; if done || s.fb?.kind == "bad" || !(s.hint ?? "").isEmpty || s.fb?.kind == "info" { notes } }.frame(maxHeight: .infinity, alignment: .top)
+            ScrollViewReader { proxy in
+                ScrollView { VStack(spacing: 10) { card; notes.id("notes") } }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
+                    .onChange(of: s.fb) { _, f in if f != nil { withAnimation(.snappy) { proxy.scrollTo("notes", anchor: .bottom) } } }
+            }
+        }
+    }
+
+    private var card: some View {
+        Card(padding: 18) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        RichView(q.ask, size: 20, words: !game)
+                        if !q.askES.isEmpty { RichView(q.askES, size: 17, serif: false).foregroundStyle(palette.muted) }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    if !game {
+                        Menu {
+                            Button { model.speak(q.ask + ". " + q.eq + ". " + q.eq2) } label: { Label("Read it to me", systemImage: "speaker.wave.2") }
+                            if !q.askES.isEmpty { Button { model.speak(q.askES, spanish: true) } label: { Label("Escuchar en español", systemImage: "speaker.wave.2") } }
+                            Button { model.set("spanish", !model.prefs.spanish); model.call("view") } label: { Label(model.prefs.spanish ? "Hide Spanish" : "Show Spanish", systemImage: "globe") }
+                            if !tests { Button { tools = true } label: { Label("Number line and graph", systemImage: "chart.xyaxis.line") } }
+                            if s.mode == "practice" { Button { model.leave(); model.start("lesson", q.topic) } label: { Label("Open the lesson", systemImage: "book") } }
+                        } label: { Image(systemName: "ellipsis").font(.system(size: 16, weight: .bold)).frame(width: 36, height: 36).background(palette.ink.opacity(0.07), in: Circle()).contentShape(Circle()) }
+                        .foregroundStyle(palette.ink).accessibilityLabel("Help with this question")
+                    }
+                }
+                if !q.eq.isEmpty {
+                    HStack(spacing: 8) {
+                        if !q.eq2.isEmpty { Image(systemName: "curlybraces").hidden().frame(width: 0); Text("{").font(.system(size: 58, weight: .ultraLight, design: .serif)).accessibilityHidden(true) }
+                        VStack(alignment: q.eq2.isEmpty ? .center : .leading, spacing: 8) { RichView(q.eq, size: 25, weight: .semibold, center: q.eq2.isEmpty); if !q.eq2.isEmpty { RichView(q.eq2, size: 25, weight: .semibold) } }
+                    }.frame(maxWidth: .infinity)
+                }
+                if !q.vis.isEmpty { RichView(q.vis, size: 18, center: true).frame(maxWidth: .infinity).frame(maxHeight: 330) }
+                if typed { AnswerBoxes(fmt: q.fmt, pair: q.type == "pair", a: a, b: b, second: $second, done: done, right: s.fb?.kind == "good").frame(maxWidth: .infinity).modifier(Shake(times: shake)) }
+            }
+        }
+    }
+
+    @ViewBuilder private var notes: some View {
+        if let h = s.hint, !h.isEmpty, !done {
+            Card(padding: 14) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Hint", systemImage: "lightbulb.fill").font(.subheadline.weight(.bold)).foregroundStyle(palette.flame)
+                    RichView(h, size: 17, serif: false)
+                    if let e = s.hintES, !e.isEmpty { RichView(e, size: 16, serif: false).foregroundStyle(palette.muted) }
+                    if let w = s.hintWork, !w.isEmpty { RichView(w, size: 18) }
+                    ForEach(Array((s.hintSteps ?? []).enumerated()), id: \.offset) { _, x in RichView(x, size: 17) }
+                }
+            }.transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+        if let f = s.fb { FeedbackCard(f: f).transition(.move(edge: .bottom).combined(with: .opacity)) }
+    }
+
+    // MARK: Answer area
+
+    @ViewBuilder private func bottom(tall: Bool) -> some View {
+        VStack(spacing: 9) {
+            if done && s.mode != "rapid" {
+                Button(s.next ?? "Next") { withAnimation(.snappy) { model.call("next") } }.buttonStyle(PrimaryButton(color: s.fb?.kind == "good" ? Color(hex: "#1f8a4c") : nil)).keyboardShortcut(.defaultAction)
+            } else if typed {
+                Keypad(tall: tall, pair: q.type == "pair", press: press)
+                HStack(spacing: 10) { extras; Button("Check") { check() }.buttonStyle(PrimaryButton()).disabled(a.isEmpty || (q.type == "pair" && b.isEmpty)).keyboardShortcut(.defaultAction) }
+            } else {
+                let short = q.choices.allSatisfy { Markup.parse($0).map(\.plain).joined().count <= 14 } && q.choices.count == 4
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 9), count: short ? 2 : 1), spacing: 9) {
+                    ForEach(Array(q.choices.enumerated()), id: \.offset) { k, c in ChoiceButton(html: c, es: q.choicesES.indices.contains(k) ? q.choicesES[k] : "", state: state(k)) { choose(k) }.disabled(done || crossed.contains(k)) }
+                }
+                if s.skip == true || s.canHint == true { HStack(spacing: 10) { extras } }
+            }
+        }.animation(.snappy(duration: 0.25), value: done)
+    }
+
+    @ViewBuilder private var extras: some View {
+        if s.skip == true { Button("Not learned yet") { withAnimation(.snappy) { model.call("skip") } }.buttonStyle(QuietButton()) }
+        if s.canHint == true { Button(s.hintLabel ?? "Hint") { withAnimation(.snappy) { model.call("hint") } }.buttonStyle(QuietButton()) }
+    }
+
+    private func state(_ k: Int) -> ChoiceButton.Look {
+        if done { return k == q.right && s.mode != "test" ? .right : k == picked ? (k == q.right ? .right : .wrong) : .idle }
+        return crossed.contains(k) ? .wrong : .idle
+    }
+    private func choose(_ k: Int) { picked = k; withAnimation(.snappy) { model.call("choose", k) } }
+    private func check() { withAnimation(.snappy) { model.call("answer", a, b) } }
+    private func press(_ key: String) {
+        if model.prefs.haptics { UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.6) }
+        var t = second ? b : a
+        switch key {
+        case "del": if t.isEmpty, second { second = false; return }; if !t.isEmpty { t.removeLast() }
+        case "next": second.toggle(); return
+        case "−": t = t.hasPrefix("−") ? String(t.dropFirst()) : "−" + t
+        case ".": if (t.split(separator: "/", omittingEmptySubsequences: false).last ?? "").contains(".") { return }; t += "."
+        case "/": if t.contains("/") || t.isEmpty || t == "−" { return }; t += "/"
+        default: if t.count < 12 { t += key }
+        }
+        if second { b = t } else { a = t }
+    }
+}
+
+private struct Shake: GeometryEffect {
+    var times: Double
+    var animatableData: Double { get { times } set { times = newValue } }
+    func effectValue(size: CGSize) -> ProjectionTransform { ProjectionTransform(CGAffineTransform(translationX: 9 * sin(times * .pi * 6), y: 0)) }
+}
+
+struct TimerPill: View {
+    let until: Double, total: Double, stopped: Bool, over: () -> Void
+    @Environment(\.palette) private var palette
+    @State private var frozen: Double?
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.25)) { t in
+            let left = frozen ?? max(0, until / 1000 - t.date.timeIntervalSince1970)
+            Label("\(Int(left.rounded(.up)))", systemImage: "timer").font(.subheadline.weight(.bold).monospacedDigit()).foregroundStyle(left < 10 ? palette.bad : palette.ink)
+                .padding(.horizontal, 10).padding(.vertical, 6).background(palette.ink.opacity(0.08), in: Capsule())
+        }
+        .onChange(of: stopped) { _, s in if s { frozen = max(0, until / 1000 - Date().timeIntervalSince1970) } }
+        .task(id: until) { let left = until / 1000 - Date().timeIntervalSince1970; if left > 0 { try? await Task.sleep(for: .seconds(left)) }; if !Task.isCancelled, !stopped, frozen == nil { over() } }
+    }
+}
+
+struct AnswerBoxes: View {
+    let fmt: String, pair: Bool, a: String, b: String
+    @Binding var second: Bool
+    let done: Bool, right: Bool
+    @Environment(\.palette) private var palette
+    private func t(_ s: String) -> some View { Text(s).font(.system(size: 22, weight: .semibold, design: .serif)) }
+    private func box(_ v: String, _ hint: String, _ me: Bool) -> some View {
+        Text(v.isEmpty ? hint : v).font(.system(size: 24, weight: .semibold, design: .serif)).foregroundStyle(v.isEmpty ? palette.muted.opacity(0.7) : palette.ink).lineLimit(1).minimumScaleFactor(0.5)
+            .frame(minWidth: pair ? 64 : 120, maxWidth: pair ? 100 : 170, minHeight: 52).padding(.horizontal, 8)
+            .background(palette.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(done ? (right ? palette.good : palette.bad) : me ? palette.accent : palette.line, lineWidth: me || done ? 2.5 : 1.2))
+            .contentShape(Rectangle()).onTapGesture { if !done { second = hint == "y" || hint == "b" } }
+            .accessibilityLabel(hint == "?" ? "Your answer" : hint).accessibilityValue(v.isEmpty ? "empty" : v).accessibilityAddTraits(.isButton)
+    }
+    var body: some View {
+        if !pair { box(a, "?", true)
+        } else if fmt == "mb" { HStack(spacing: 6) { t("y ="); box(a, "m", !second); t("x +"); box(b, "b", second) }
+        } else if fmt == "rule" { HStack(spacing: 5) { t("(x +"); box(a, "x", !second); t(", y +"); box(b, "y", second); t(")") }.minimumScaleFactor(0.7)
+        } else { HStack(spacing: 6) { t("("); box(a, "x", !second); t(","); box(b, "y", second); t(")") } }
+    }
+}
+
+struct Keypad: View {
+    let tall: Bool, pair: Bool, press: (String) -> Void
+    @Environment(\.palette) private var palette
+    private var rows: [[String]] { [["1", "2", "3", "del"], ["4", "5", "6", "/"], ["7", "8", "9", "−"], pair ? [".", "0", "next"] : [".", "0", "00"]] }
+    var body: some View {
+        Grid(horizontalSpacing: 7, verticalSpacing: 7) {
+            ForEach(rows.indices, id: \.self) { r in
+                GridRow {
+                    ForEach(rows[r], id: \.self) { k in
+                        if k != "00" { key(k).gridCellColumns(k == "next" ? 2 : k == "0" && !pair ? 2 : 1) } else { Color.clear.frame(height: 1) }
+                    }
+                }
+            }
+        }
+    }
+    private func key(_ k: String) -> some View {
+        Button { press(k) } label: {
+            Group { switch k { case "del": Image(systemName: "delete.left"); case "next": Text("Next box").font(.system(size: 17, weight: .semibold)); case "/": Text("a/b").font(.system(size: 19, weight: .semibold, design: .serif)); default: Text(k) } }
+                .font(.system(size: 25, weight: .medium, design: .rounded)).frame(maxWidth: .infinity, minHeight: tall ? 52 : 43)
+                .background(["del", "/", "−", "next", "."].contains(k) ? palette.ink.opacity(0.1) : palette.surface.opacity(0.96), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .shadow(color: .black.opacity(palette.dark ? 0 : 0.06), radius: 1, y: 1).foregroundStyle(palette.ink).contentShape(Rectangle())
+        }.buttonStyle(Press()).buttonRepeatBehavior(k == "del" ? .enabled : .disabled)
+        .accessibilityLabel(["del": "Delete", "/": "Fraction bar", "−": "Negative", ".": "Decimal point", "next": "Next box"][k] ?? k)
+    }
+}
+
+struct ChoiceButton: View {
+    enum Look { case idle, right, wrong }
+    let html: String, es: String, state: Look, tap: () -> Void
+    @Environment(\.palette) private var palette
+    var body: some View {
+        Button(action: tap) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) { RichView(html, size: 18, weight: .medium); if !es.isEmpty { RichView(es, size: 15, serif: false).foregroundStyle(palette.muted) } }
+                Spacer(minLength: 0)
+                if state != .idle { Image(systemName: state == .right ? "checkmark.circle.fill" : "xmark.circle.fill").foregroundStyle(state == .right ? palette.good : palette.bad).font(.title3) }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 9).frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .background(state == .right ? palette.good.opacity(0.16) : state == .wrong ? palette.bad.opacity(0.13) : palette.surface.opacity(0.96), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(state == .right ? palette.good : state == .wrong ? palette.bad : palette.line, lineWidth: state == .idle ? 1 : 2)).contentShape(Rectangle())
+        }.buttonStyle(Press())
+    }
+}
+
+struct FeedbackCard: View {
+    let f: Feedback
+    @Environment(\.palette) private var palette
+    private var tint: Color { f.kind == "good" ? palette.good : f.kind == "bad" ? palette.bad : palette.muted }
+    var body: some View {
+        Card(padding: 14) {
+            VStack(alignment: .leading, spacing: 9) {
+                HStack(spacing: 8) {
+                    Image(systemName: f.kind == "good" ? "checkmark.circle.fill" : f.kind == "bad" ? "arrow.counterclockwise.circle.fill" : "info.circle.fill").font(.title3).foregroundStyle(tint)
+                    Text(f.title).font(.headline)
+                    Spacer(minLength: 0)
+                    if !f.rp.isEmpty { Text(f.rp + " RP").font(.subheadline.weight(.bold).monospacedDigit()).foregroundStyle(f.rp.hasPrefix("+") ? palette.good : palette.bad) }
+                }
+                if !f.note.isEmpty { Text(f.note).font(.subheadline).foregroundStyle(palette.muted) }
+                if let a = f.answer, !a.isEmpty { HStack(spacing: 6) { Text("Answer:").font(.body.weight(.semibold)); RichView(a, size: 19, weight: .bold) } }
+                if !f.why.isEmpty { Text(f.why).font(.subheadline).fixedSize(horizontal: false, vertical: true) }
+                if let s = f.sol { SolutionView(s: s) }
+            }
+        }
+    }
+}
+
+struct SolutionView: View {
+    let s: Solution
+    @Environment(\.palette) private var palette
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            if !s.lead.isEmpty { RichView(s.lead, size: 16, serif: false) }
+            if !s.work.isEmpty { RichView(s.work, size: 18) }
+            ForEach(Array(s.steps.enumerated()), id: \.offset) { k, x in
+                HStack(alignment: .firstTextBaseline, spacing: 10) { Text("\(k + 1)").font(.footnote.weight(.bold)).foregroundStyle(palette.accent); RichView(x, size: 17) }
+            }
+        }
+    }
+}
+
+struct WordSheet: View {
+    let w: WordInfo
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.palette) private var palette
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack { Text((w.word ?? "").capitalized).font(.system(.title, design: .serif, weight: .bold)); Spacer(); Button { model.speak((w.word ?? "") + ". " + w.def) } label: { Image(systemName: "speaker.wave.2.fill").font(.title3) }.accessibilityLabel("Read it to me") }
+            Text(w.def).font(.title3)
+            if !w.es.isEmpty { Divider(); Text(w.es.capitalized).font(.headline); Text(w.esDef).foregroundStyle(palette.muted) }
+            Spacer(minLength: 0)
+        }.padding(24).padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading).background(palette.surface.ignoresSafeArea())
+    }
+}
+
+/// A blank number line and graph to work things out on.
+struct ToolsSheet: View {
+    @Environment(\.palette) private var palette
+    @Environment(\.dismiss) private var dismiss
+    @State private var graph = true
+    @State private var points: [CGPoint] = []
+    @State private var dots: Set<Int> = []
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 18) {
+                Picker("Tool", selection: $graph) { Text("Graph").tag(true); Text("Number line").tag(false) }.pickerStyle(.segmented)
+                if graph {
+                    GeometryReader { g in
+                        let w = min(g.size.width, g.size.height), step = w / 22
+                        Canvas { c, _ in
+                            let P = { (x: CGFloat, y: CGFloat) in CGPoint(x: (x + 11) * step, y: (11 - y) * step) }
+                            for i in -10...10 { let f = CGFloat(i); var p = Path(); p.move(to: P(f, -10)); p.addLine(to: P(f, 10)); p.move(to: P(-10, f)); p.addLine(to: P(10, f)); c.stroke(p, with: .color(i == 0 ? palette.ink : palette.line), lineWidth: i == 0 ? 1.6 : 0.8) }
+                            for n in [-10, -5, 5, 10] { c.draw(Text("\(n)").font(.caption2).foregroundColor(palette.muted), at: P(CGFloat(n), -0.8)); c.draw(Text("\(n)").font(.caption2).foregroundColor(palette.muted), at: P(-0.8, CGFloat(n))) }
+                            if points.count == 2, points[0] != points[1] { var clip = c; clip.clip(to: Path(CGRect(origin: P(-10, 10), size: CGSize(width: 20 * step, height: 20 * step)))); let d = CGPoint(x: points[1].x - points[0].x, y: points[1].y - points[0].y); var p = Path(); p.move(to: P(points[0].x - d.x * 30, points[0].y - d.y * 30)); p.addLine(to: P(points[0].x + d.x * 30, points[0].y + d.y * 30)); clip.stroke(p, with: .color(palette.accent), lineWidth: 2.5) }
+                            for q in points { let o = P(q.x, q.y); c.fill(Path(ellipseIn: CGRect(x: o.x - 6, y: o.y - 6, width: 12, height: 12)), with: .color(palette.accent)) }
+                        }
+                        .frame(width: w, height: w).contentShape(Rectangle())
+                        .onTapGesture { at in let q = CGPoint(x: (at.x / step - 11).rounded(), y: (11 - at.y / step).rounded()); guard abs(q.x) <= 10, abs(q.y) <= 10 else { return }; if let i = points.firstIndex(of: q) { points.remove(at: i) } else { if points.count == 2 { points.removeFirst() }; points.append(q) } }
+                        .frame(maxWidth: .infinity)
+                    }.aspectRatio(1, contentMode: .fit).frame(maxWidth: 520)
+                    Text(info).font(.headline).multilineTextAlignment(.center)
+                } else {
+                    GeometryReader { g in
+                        let step = g.size.width / 22
+                        Canvas { c, s in
+                            let y = s.height / 2; var p = Path(); p.move(to: CGPoint(x: step * 0.5, y: y)); p.addLine(to: CGPoint(x: step * 21.5, y: y)); c.stroke(p, with: .color(palette.ink), lineWidth: 2)
+                            for i in -10...10 { let x = CGFloat(i + 11) * step; var t = Path(); t.move(to: CGPoint(x: x, y: y - 8)); t.addLine(to: CGPoint(x: x, y: y + 8)); c.stroke(t, with: .color(palette.ink), lineWidth: 1.4); if i % 5 == 0 { c.draw(Text("\(i)").font(.footnote).foregroundColor(palette.muted), at: CGPoint(x: x, y: y + 24)) }; if dots.contains(i) { c.fill(Path(ellipseIn: CGRect(x: x - 8, y: y - 8, width: 16, height: 16)), with: .color(palette.accent)) } }
+                        }.contentShape(Rectangle()).onTapGesture { at in let i = Int((at.x / step - 11).rounded()); guard abs(i) <= 10 else { return }; if dots.contains(i) { dots.remove(i) } else { dots.insert(i) } }
+                    }.frame(height: 110)
+                    Text(dots.isEmpty ? "Tap to add a dot." : dots.sorted().map(String.init).joined(separator: ", ")).font(.headline)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(20).frame(maxWidth: .infinity).background(palette.bg.ignoresSafeArea())
+            .navigationTitle("Tools").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Clear") { points = []; dots = [] } }; ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+    private var info: String {
+        guard points.count == 2 else { return points.isEmpty ? "Tap the grid. Two points make a line." : "Tap one more point." }
+        let r = Int(points[1].y - points[0].y), n = Int(points[1].x - points[0].x)
+        func g(_ a: Int, _ b: Int) -> Int { b == 0 ? abs(a) : g(b, a % b) }
+        if n == 0 { return "Rise \(r) · Run 0 · Slope is undefined" }
+        let k = max(1, g(r, n)), top = r / k * (n < 0 ? -1 : 1), low = abs(n / k)
+        return "Rise \(r) · Run \(n) · Slope \(low == 1 ? "\(top)" : "\(top)/\(low)")"
+    }
+}
+
+// MARK: - Lesson
+
+struct LessonScreen: View {
+    let lesson: LessonInfo
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.palette) private var palette
+    private var all: Bool { lesson.shown >= lesson.total }
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                Button { model.leave() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).frame(width: 40, height: 40).background(palette.ink.opacity(0.08), in: Circle()) }.buttonStyle(Press()).accessibilityLabel("Close")
+                VStack(alignment: .leading, spacing: 1) { Text("Lesson · " + lesson.unit).font(.caption.weight(.semibold)).foregroundStyle(palette.muted); Text(lesson.name).font(.system(.headline, design: .serif, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7) }
+                Spacer()
+                Button { model.speak(lesson.idea + " " + lesson.keys.joined(separator: " ")) } label: { Image(systemName: "speaker.wave.2.fill").frame(width: 40, height: 40).background(palette.ink.opacity(0.08), in: Circle()) }.buttonStyle(Press()).accessibilityLabel("Read it to me")
+            }
+            ViewThatFits(in: .vertical) { content.frame(maxHeight: .infinity, alignment: .top); ScrollView { content }.scrollIndicators(.hidden) }
+            HStack(spacing: 10) {
+                if all { Button("New example") { withAnimation(.snappy) { model.call("example") } }.buttonStyle(QuietButton()); Button("Your turn") { withAnimation(.snappy) { model.call("next") } }.buttonStyle(PrimaryButton())
+                } else { if lesson.shown == 0 { Button("Show all") { withAnimation(.snappy) { model.call("step", true) } }.buttonStyle(QuietButton()) }; Button(lesson.shown == 0 ? "Show step 1" : "Next step") { withAnimation(.snappy) { model.call("step", false) } }.buttonStyle(PrimaryButton()) }
+            }
+        }.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8).frame(maxWidth: 680)
+    }
+    private var content: some View {
+        VStack(spacing: 10) {
+            Card {
+                VStack(alignment: .leading, spacing: 9) {
+                    RichView(lesson.idea, size: 18, weight: .semibold); if !lesson.ideaES.isEmpty { RichView(lesson.ideaES, size: 16, serif: false).foregroundStyle(palette.muted) }
+                    ForEach(Array(lesson.keys.enumerated()), id: \.offset) { k, x in HStack(alignment: .firstTextBaseline, spacing: 10) { Text("\(k + 1)").font(.footnote.weight(.bold)).foregroundStyle(palette.accent); RichView(x, size: 16, serif: false) } }
+                }
+            }
+            Card {
+                VStack(alignment: .leading, spacing: 11) {
+                    Text("Example").font(.subheadline.weight(.bold)).foregroundStyle(palette.accent)
+                    RichView(lesson.q.ask, size: 18)
+                    if !lesson.q.eq.isEmpty, lesson.sol.work.isEmpty { RichView(lesson.q.eq, size: 22, weight: .semibold, center: true).frame(maxWidth: .infinity) }
+                    if !lesson.q.eq2.isEmpty { RichView(lesson.q.eq2, size: 22, weight: .semibold, center: true).frame(maxWidth: .infinity) }
+                    if !lesson.q.vis.isEmpty { RichView(lesson.q.vis, size: 17, center: true).frame(maxWidth: .infinity).frame(maxHeight: 280) }
+                    SolutionView(s: lesson.sol)
+                    if all { HStack(spacing: 6) { Text("Answer:").font(.body.weight(.semibold)); RichView(lesson.answer, size: 19, weight: .bold) } }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Results
+
+struct ResultScreen: View {
+    let r: ResultInfo
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.palette) private var palette
+    @State private var shown = false
+    var body: some View {
+        VStack(spacing: 14) {
+            ViewThatFits(in: .vertical) { VStack(spacing: 14) { Spacer(minLength: 0); top; rows; Spacer(minLength: 0) }; ScrollView { VStack(spacing: 14) { top; rows }.padding(.top, 20) }.scrollIndicators(.hidden) }
+            VStack(spacing: 10) {
+                if !r.again.isEmpty { Button(r.again) { again() }.buttonStyle(PrimaryButton()) }
+                if r.again.isEmpty { Button("Done") { model.leave() }.buttonStyle(PrimaryButton()) } else { Button("Done") { model.leave() }.buttonStyle(QuietButton()) }
+            }
+        }
+        .padding(.horizontal, 20).padding(.bottom, 8).frame(maxWidth: 560)
+        .background { if r.good, !model.prefs.simple { ConfettiView(emoji: model.look.celeb).ignoresSafeArea() } }
+        .onAppear { withAnimation(.spring(duration: 0.6, bounce: 0.35)) { shown = true } }
+    }
+    private var top: some View {
+        VStack(spacing: 9) {
+            if !model.prefs.simple { AtomView(look: model.look, float: true).frame(height: 130).scaleEffect(shown ? 1 : 0.5) }
+            if !r.big.isEmpty { Text(r.big).font(.system(size: 62, weight: .heavy, design: .rounded)).foregroundStyle(r.good ? palette.accent : palette.ink) }
+            Text(r.title).font(.system(.title, design: .serif, weight: .bold)).multilineTextAlignment(.center)
+            Text(r.text).foregroundStyle(palette.muted).multilineTextAlignment(.center)
+            if let k = r.k, let a = r.a, let s = r.s, k + a + s > 0 {
+                GeometryReader { g in HStack(spacing: 3) { let w = (g.size.width - 6) / CGFloat(k + a + s); Capsule().fill(palette.good).frame(width: w * CGFloat(k)); Capsule().fill(palette.flame).frame(width: w * CGFloat(a)); Capsule().fill(palette.ink.opacity(0.25)) } }.frame(height: 12).padding(.top, 4).accessibilityHidden(true)
+            }
+            if let rp = r.rp, rp > 0 { Text("+\(Int(rp)) RP").font(.headline).foregroundStyle(palette.good).padding(.horizontal, 14).padding(.vertical, 6).background(palette.good.opacity(0.14), in: Capsule()) }
+            if let n = r.note, !n.isEmpty { Text(n).font(.subheadline).multilineTextAlignment(.center) }
+            if let u = r.unlocks, !u.isEmpty { Card(padding: 14) { VStack(alignment: .leading, spacing: 4) { Label("New rewards", systemImage: "gift.fill").font(.subheadline.weight(.bold)).foregroundStyle(palette.accent); ForEach(u, id: \.self) { Text($0).font(.subheadline) } } } }
+        }
+    }
+    @ViewBuilder private var rows: some View {
+        if !r.rows.isEmpty {
+            Card(padding: 0) {
+                VStack(spacing: 0) {
+                    ForEach(Array(r.rows.enumerated()), id: \.element.id) { k, row in
+                        if k > 0 { Divider().padding(.leading, 48) }
+                        Button { model.leave(); model.start(row.ok ? "practice" : "lesson", row.id) } label: {
+                            HStack(spacing: 12) { Image(systemName: row.ok ? "checkmark.circle.fill" : "arrow.right.circle").foregroundStyle(row.ok ? palette.good : palette.accent).font(.title3); Text(row.name).lineLimit(1).minimumScaleFactor(0.8); Spacer(); Text(row.text).font(.footnote).foregroundStyle(palette.muted) }
+                                .padding(.horizontal, 14).padding(.vertical, 11).contentShape(Rectangle())
+                        }.buttonStyle(Press())
+                    }
+                }
+            }
+        }
+    }
+    private func again() {
+        let r = r
+        switch r.kind {
+        case "mastered": model.leave(); if r.topic.isEmpty { model.start("test", r.unit) } else { model.start("practice", r.topic) }
+        case "lesson": model.leave(); model.start("practice", r.topic)
+        case "pre": model.leave(); model.start("lesson", r.topic)
+        case "review", "mist", "rapid", "boss": model.leave(); model.start(r.kind)
+        default: model.leave()
+        }
+    }
+}
+
+struct CelebrationView: View {
+    let c: Celebration
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.palette) private var palette
+    @State private var on = false
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.ultraThinMaterial).ignoresSafeArea()
+            if !model.prefs.simple { ConfettiView(emoji: model.look.celeb).ignoresSafeArea() }
+            VStack(spacing: 14) {
+                ArtImage(name: c.img).frame(width: 170, height: 170).scaleEffect(on ? 1 : 0.3).rotationEffect(.degrees(on ? 0 : -25))
+                Text("New rank").font(.headline).foregroundStyle(palette.muted)
+                Text(c.rank).font(.system(size: 40, weight: .bold, design: .serif)).multilineTextAlignment(.center)
+                if !c.unlocks.isEmpty { Text("Unlocked: " + c.unlocks.joined(separator: ", ")).multilineTextAlignment(.center).foregroundStyle(palette.muted) }
+                Button("Nice!") { withAnimation(.snappy) { model.celebration = nil } }.buttonStyle(PrimaryButton()).padding(.top, 10)
+            }.padding(28).frame(maxWidth: 420)
+        }
+        .onAppear { model.sound.play("rank"); if model.prefs.haptics { Haptic.play("rank") }; withAnimation(.spring(duration: 0.7, bounce: 0.45)) { on = true } }
+        .accessibilityAddTraits(.isModal)
+    }
+}
+
+struct ConfettiView: View {
+    var emoji: String
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var start = Date()
+    private struct Bit { let x = Double.random(in: 0...1), delay = Double.random(in: 0...0.9), speed = Double.random(in: 0.35...0.75), spin = Double.random(in: -5...5), sway = Double.random(in: -40...40), hue = Double.random(in: 0...1), size = Double.random(in: 7...12) }
+    @State private var bits = (0..<70).map { _ in Bit() }
+    var body: some View {
+        if !still {
+            TimelineView(.animation) { t in
+                Canvas { c, s in
+                    let now = t.date.timeIntervalSince(start); guard now < 4.5 else { return }
+                    for (k, b) in bits.enumerated() {
+                        let p = (now - b.delay) * b.speed; guard p > 0, p < 1.2 else { continue }
+                        var g = c; g.translateBy(x: b.x * s.width + sin(p * 5) * b.sway, y: p * (s.height + 60) - 30); g.rotate(by: .radians(p * b.spin * 2)); g.opacity = p > 0.85 ? max(0, (1.2 - p) / 0.35) : 1
+                        if !emoji.isEmpty, k % 3 == 0 { g.draw(Text(emoji).font(.system(size: 24)), at: .zero) } else { g.fill(Path(roundedRect: CGRect(x: -b.size / 2, y: -b.size / 3, width: b.size, height: b.size * 0.6), cornerRadius: 2), with: .color(Color(hue: b.hue, saturation: 0.75, brightness: 0.95))) }
+                    }
+                }
+            }.allowsHitTesting(false).accessibilityHidden(true)
+        }
+    }
+}
