@@ -3,7 +3,7 @@ on: { push: { branches: [ios-check] } }
 permissions: { contents: write }
 jobs:
   build:
-    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-27] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -11,11 +11,12 @@ jobs:
       - name: Build and take pictures
         run: |
           mkdir -p out; cd ios-native
-          ls -d /Applications/Xcode*.app > ../out/log.txt; X=$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version >> ../out/log.txt
-          xcrun simctl list devices available | grep -iE "iphone|ipad" | head -40 >> ../out/log.txt
+          : > ../out/log.txt; X=$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version >> ../out/log.txt
+          xcrun simctl list devices available | grep -iE "iphone|ipad" | sed 's/ (.*//' | sort -u | tr '\n' ',' >> ../out/log.txt
           set -o pipefail
           if xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -derivedDataPath /tmp/sim build > /tmp/sim.txt 2>&1; then echo "SIM OK" >> ../out/log.txt; else echo "SIM FAILED" >> ../out/log.txt; grep -E "error:" /tmp/sim.txt | sort -u | head -60 >> ../out/log.txt; exit 0; fi
           grep -E "warning:" /tmp/sim.txt | grep -v appintents | sort -u | head -15 >> ../out/log.txt || true
+          set +e +o pipefail
           SHOTS="$(cat ../shots.txt)"
           while IFS='|' read -r D S; do
             [ -z "$D" ] && continue
