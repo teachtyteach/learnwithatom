@@ -276,7 +276,7 @@ struct RewardsView: View {
                         HStack(spacing: 10) {
                             icon(dress[c.id]?.0 ?? icons[c.id] ?? "star.fill", dress[c.id]?.1 ?? tints[c.id] ?? "#5b6b8c")
                             VStack(alignment: .leading, spacing: 3) { Text(c.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8); HStack(spacing: 6) { Bar(value: Double(c.have) / Double(max(1, c.of)), color: palette.accent, height: 4); Text("\(c.have)/\(c.of)").font(.caption2.monospacedDigit()).foregroundStyle(palette.muted).fixedSize() } }
-                        }.padding(.horizontal, 11).padding(.vertical, snug ? 7 : 11).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
+                        }.padding(11).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
                     }.buttonStyle(Press()).accessibilityLabel("\(c.name), \(c.have) of \(c.of)")
                 }
             }
