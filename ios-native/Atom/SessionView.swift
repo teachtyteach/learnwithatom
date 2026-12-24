@@ -556,7 +556,7 @@ struct ResultScreen: View {
     @State private var big = true
     var body: some View {
         VStack(spacing: 14) {
-            ViewThatFits(in: .vertical) { VStack(spacing: 14) { Spacer(minLength: 0); top; rows; Spacer(minLength: 0) }; ScrollView { VStack(spacing: 14) { top; rows }.padding(.top, 20) }.scrollIndicators(.hidden) }
+            ViewThatFits(in: .vertical) { VStack(spacing: 14) { Spacer(minLength: 0); top(false); rows; Spacer(minLength: 0) }; VStack(spacing: 10) { Spacer(minLength: 0); top(true); rows; Spacer(minLength: 0) }; ScrollView { VStack(spacing: 14) { top(true); rows }.padding(.top, 20) }.scrollIndicators(.hidden) }
             VStack(spacing: 10) {
                 if !r.again.isEmpty { Button(r.again) { again() }.buttonStyle(PrimaryButton()) }
                 if r.again.isEmpty { Button("Done") { model.leave() }.buttonStyle(PrimaryButton()) } else { Button("Done") { model.leave() }.buttonStyle(QuietButton()) }
@@ -567,9 +567,9 @@ struct ResultScreen: View {
         .overlay { if big, r.kind == "test", r.good, !model.prefs.simple { BigWin(kick: r.big == "100%" ? "Perfect score" : "Unit test passed", title: model.unit(r.unit)?.name ?? r.title, sub: "\(r.big) right", list: r.unlocks ?? [], button: "See my results") { big = false }.padding(.horizontal, -20).padding(.bottom, -8).transition(.opacity) } }
         .onAppear { withAnimation(.spring(duration: 0.6, bounce: 0.35)) { shown = true } }
     }
-    private var top: some View {
+    private func top(_ snug: Bool) -> some View {
         VStack(spacing: 9) {
-            if model.prefs.simple { EmptyView() } else if r.good, ["t10", "lesson", "gapdone"].contains(r.kind) { FlightView().frame(width: 190, height: 190).padding(.vertical, -14).accessibilityHidden(true) } else { AtomView(look: model.look, float: true).frame(height: 130).scaleEffect(shown ? 1 : 0.5) }
+            if model.prefs.simple { EmptyView() } else if r.good, ["t10", "lesson", "gapdone"].contains(r.kind) { FlightView().frame(width: 190, height: 190).padding(.vertical, -14).accessibilityHidden(true) } else { AtomView(look: model.look, float: true).frame(height: snug ? 96 : 130).scaleEffect(shown ? 1 : 0.5) }
             if !r.big.isEmpty { Text(r.big).font(.system(size: 62, weight: .heavy, design: .rounded)).foregroundStyle(r.good ? palette.accent : palette.ink) }
             Text(r.title).font(.system(.title, design: .serif, weight: .bold)).multilineTextAlignment(.center)
             Text(r.text).foregroundStyle(palette.muted).multilineTextAlignment(.center)
@@ -578,7 +578,7 @@ struct ResultScreen: View {
             }
             if let rp = r.rp, rp > 0 { Text("+\(Int(rp)) RP").font(.headline).foregroundStyle(palette.good).padding(.horizontal, 14).padding(.vertical, 6).background(palette.good.opacity(0.14), in: Capsule()) }
             if let n = r.streak, n > 0 { Label("\(n) day\(n == 1 ? "" : "s")", systemImage: "flame.fill").font(.headline).foregroundStyle(palette.flame) }
-            if let p = r.path, !p.isEmpty { GapPath(path: p) }
+            if let p = r.path, !p.isEmpty { GapPath(path: snug && p.count > 4 ? [p[0], p[1], "…", p[p.count - 1]] : p) }
             if let k = r.solid, !k.isEmpty { VStack(alignment: .leading, spacing: 6) { ForEach(k, id: \.self) { Label($0, systemImage: "checkmark.circle.fill").font(.subheadline.weight(.semibold)).foregroundStyle(palette.good) } }.padding(.top, 4) }
             if let n = r.note, !n.isEmpty { Text(n).font(.subheadline).multilineTextAlignment(.center) }
             if let u = r.unlocks, !u.isEmpty { Card(padding: 14) { VStack(alignment: .leading, spacing: 4) { Label("New rewards", systemImage: "gift.fill").font(.subheadline.weight(.bold)).foregroundStyle(palette.accent); ForEach(u, id: \.self) { Text($0).font(.subheadline) } } } }

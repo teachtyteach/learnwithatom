@@ -25,9 +25,9 @@ jobs:
           SHOTS="$(cat ../shots.txt)"
           while IFS='|' read -r D S; do
             [ -z "$D" ] && continue
-            U=$(xcrun simctl list devices available | grep -F "$D (" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1); N=$(echo "$D" | tr -dc 'A-Za-z0-9')
+            U=$(xcrun simctl list devices available | grep -F "$D (" | tail -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1); N=$(echo "$D" | tr -dc 'A-Za-z0-9')
             [ -z "$U" ] && { echo "no $D" >> ../out/log.txt; continue; }
-            xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+            xcrun simctl boot "$U"; perl -e "alarm 240; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100 || true
             xcrun simctl install "$U" /tmp/sim/Build/Products/Debug-iphonesimulator/Atom.app
             for K in $S; do
               A="-shot ${K%%+*}"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac
