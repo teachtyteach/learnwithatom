@@ -1,3 +1,2 @@
-iPhone 17 Pro|ln3 ln5 ln8 r-home r-home+dress
-iPhone SE (3rd generation)|ln5 r-home
-iPad Pro 11-inch (M5)|ln1 r-home home
+iPhone 17 Pro|r-done
+iPad Pro 11-inch (M5)|r-home home
