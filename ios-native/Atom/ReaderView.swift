@@ -15,12 +15,24 @@ struct ReadPrefs: Decodable, Equatable {
     var rewind = 5; var ls = 0.0; var eyes = 20; var cap = 250; var free = false; var next = ""; var web = true
 }
 
+/// Calls back once for every frame the screen draws, so words change exactly with the screen.
+private final class Beat: NSObject {
+    private var link: CADisplayLink?, call: (Double) -> Void
+    init(_ call: @escaping (Double) -> Void) {
+        self.call = call; super.init()
+        let l = CADisplayLink(target: self, selector: #selector(tick)); l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120); l.add(to: .main, forMode: .common); link = l
+    }
+    @objc private func tick(_ l: CADisplayLink) { call(l.targetTimestamp) }
+    func stop() { link?.invalidate(); link = nil }
+}
+
 /// Shows the words of one book, one after another, and keeps track of what was really read.
 @MainActor @Observable
 final class Reader: Identifiable {
     let id: String
     let title: String, words: [String], ends: Set<Int>, breaks: Set<Int>, chapters: [ReaderState.Chapter], start: Int
-    private(set) var cur = 0
+    private(set) var cur = 0 { didSet { if !playing || cur - spot >= 12 || cur < spot { spot = cur } } }
+    private(set) var spot = 0               // cur, but only now and then while words play, so the bars do not redraw for every word
     private(set) var last = 0               // last word of the group on screen
     private(set) var playing = false
     var state: ReaderState
@@ -41,7 +53,7 @@ final class Reader: Identifiable {
     @ObservationIgnored private var step = 0
     @ObservationIgnored private var due = 0.0
     @ObservationIgnored private var tired = 0.0
-    @ObservationIgnored private var run = 0
+    @ObservationIgnored private var beat: Beat?
     @ObservationIgnored private var paused = false
     @ObservationIgnored private var waitingFinish: ReaderState.Finished?
 
@@ -55,13 +67,13 @@ final class Reader: Identifiable {
         if !word.isEmpty { w.append(word) }
         self.id = id; title = s.title ?? book.title; words = w; ends = e; breaks = k; start = s.start ?? 0; chapters = s.chapters ?? []; state = s; marks = s.marks ?? []; self.model = model
         prefs = Engine.read.get(ReadPrefs.self, "settings") ?? ReadPrefs()
-        cur = min(s.pos ?? 0, w.count - 1); last = group(cur); paused = cur > start
+        cur = min(s.pos ?? 0, w.count - 1); spot = cur; last = group(cur); paused = cur > start
     }
 
     var wpm: Int { state.wpm ?? 150 }
     var text: String { cur <= last ? words[cur...last].joined(separator: " ") : words[cur] }
-    var chapter: ReaderState.Chapter? { chapters.last { $0.start <= cur } }
-    var marked: Bool { marks.contains { abs($0 - cur) <= 10 } }
+    var chapter: ReaderState.Chapter? { chapters.last { $0.start <= spot } }
+    var marked: Bool { marks.contains { abs($0 - spot) <= 10 } }
 
     // MARK: Timing
 
@@ -89,7 +101,7 @@ final class Reader: Identifiable {
         if w.contains(where: \.isNumber) || w.dropFirst().dropLast().contains("-") { m *= 1.2 }
         return 60 / Double(wpm) * (min(m, 3.4) + (breaks.contains(i) ? 2.2 : 0))
     }
-    private var clock: Double { ProcessInfo.processInfo.systemUptime }
+    private var clock: Double { CACurrentMediaTime() }
 
     // MARK: Play and pause
 
@@ -97,36 +109,36 @@ final class Reader: Identifiable {
     func play() {
         guard !playing, !words.isEmpty else { return }
         if cur >= words.count - 1 { jump(start) } else if paused, prefs.rewind > 0 { cur = max(chapter?.start ?? 0, cur - prefs.rewind) }
-        paused = false; playing = true; from = cur; since = clock; began = since; due = since; step = 0; run += 1
+        paused = false; playing = true; from = cur; since = clock; began = since; due = since; step = 0
         UIApplication.shared.isIdleTimerDisabled = true
-        next()
+        next(); beat = Beat { [weak self] now in self?.tick(now) }
     }
     private func next() {
         last = group(cur)
         if cardAt != cur {
             cardAt = cur
             if chapters.count > 1, let c = chapters.first(where: { $0.start == cur }), model?.prefs.simple != true {
-                card = c; let mine = run
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
-                    guard let self, playing, mine == run else { return }
-                    card = nil; since += 1.5; began += 1.5; due = clock; next()
-                }
+                card = c; due = clock + 1.5
                 return
             }
         }
         var d = (cur...last).reduce(0) { $0 + delay($1) }
         if prefs.ramp { d /= max(0.55 + 0.45 * min(1, Double(step) / 30), min(1, 120 / Double(wpm))) }
-        step += 1; due = max(due + d, clock); let mine = run
-        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, due - clock)) { [weak self] in self?.done(mine) }
+        step += 1; due = max(due + d, clock)
     }
-    private func done(_ mine: Int) {
-        guard playing, mine == run else { return }
+    private func tick(_ now: Double) {
+        guard playing, now >= due - 0.002 else { return }
+        if card != nil { card = nil; since += 1.5; began += 1.5; due = clock; next() } else { done() }
+    }
+    private func done() {
         let atEnd = last >= words.count - 1, turn = chapters.contains { $0.start == last + 1 }
-        if atEnd || turn || last - from >= 40 { log(to: last) }
+        if atEnd || turn { log(to: last) }
         if atEnd || recap != nil || finished != nil || won != nil { stop(); return }
         cur = last + 1
-        if prefs.eyes > 0, tired > Double(prefs.eyes) * 60 { tired = 0; stop(); rest = true; return }
+        if prefs.eyes > 0, tired > Double(prefs.eyes) * 60 { tired = 0; log(to: cur - 1); stop(); rest = true; return }
         next()
+        // the next word is already up, so the bookkeeping can't hold it back
+        if cur - from >= 40 { let end = cur - 1; DispatchQueue.main.async { [weak self] in self?.log(to: end) } }
     }
     /// Tells the engine what was read, and takes back goals, badges and chapter questions.
     private func log(to end: Int) {
@@ -143,7 +155,7 @@ final class Reader: Identifiable {
         if recap == nil, finished == nil, won == nil, let s = Engine.read.get(ReaderState.self, "rest") { take(s); if let t = s.tryWpm, t > 0 { state.tryWpm = t } }
     }
     private func stop() {
-        playing = false; run += 1; paused = true; card = nil; tell()
+        playing = false; beat?.stop(); beat = nil; paused = true; card = nil; spot = cur; tell()
         UIApplication.shared.isIdleTimerDisabled = false
     }
     private func take(_ s: ReaderState?) {
@@ -175,7 +187,7 @@ final class Reader: Identifiable {
     func nextSentence() { var e = cur; while e < words.count - 1, !stops(e) { e += 1 }; jump(e + 1) }
     /// The words to show under the big word: whole paragraphs, from close before it to well after it.
     var around: (a: Int, b: Int, sent: ClosedRange<Int>) {
-        let lo = chapter?.start ?? 0, hi = (chapters.first { $0.start > cur }?.start ?? words.count) - 1
+        let lo = chapter?.start ?? 0, hi = (chapters.first { $0.start > spot }?.start ?? words.count) - 1
         var s = cur; while s > max(lo, cur - 90), !stops(s - 1) { s -= 1 }
         var e = cur; while e < min(hi, cur + 90), !stops(e) { e += 1 }
         var a = cur; while a > max(lo, cur - 34), !ends.contains(a - 1) { a -= 1 }
@@ -232,9 +244,8 @@ struct ReaderScreen: View {
                 .animation(.easeOut(duration: 0.25), value: r.playing)
             }
         }
-        .overlay(alignment: .top) { ToastView() }
-        .overlay { if let f = r.won, model.celebration == nil { BigWin(kick: "You finished it", title: f.title, sub: f.books == 1 ? "Your first book. That’s a big one." : "That’s \(f.books) books now.", button: "See how it went") { r.finished = f; r.won = nil }.transition(.opacity) } }
-        .overlay { if let c = model.celebration { CelebrationView(c: c) } }
+        .overlay(alignment: .top) { ToastView(notes: model.notes, look: model.look, under: 58) }
+        .overlay { ZStack { if let c = model.celebration { CelebrationView(c: c).transition(.opacity) } else if let f = r.won { BigWin(kick: "You finished it", title: f.title, sub: f.books == 1 ? "Your first book. That’s a big one." : "That’s \(f.books) books now.", button: "See how it went") { r.finished = f; r.won = nil }.transition(.opacity) } }.animation(.easeOut(duration: 0.25), value: model.celebration).animation(.easeOut(duration: 0.25), value: r.won?.id) }
         .onChange(of: phase) { _, p in if p != .active { r.pause() } }
         .sheet(item: $sheet) { s in
             Group { switch s { case .contents: ContentsSheet(r: r); case .page: PageSheet(r: r); case .look: ReaderLook(r: r) } }.themed(palette).environmentObject(model)
@@ -264,7 +275,7 @@ struct ReaderScreen: View {
 
     private func stage(_ size: CGSize) -> some View {
         ZStack {
-            if let c = r.card { ChapterCard(title: c.title).transition(.opacity) } else { WordStage(r: r, look: model.look, still: model.prefs.simple) }
+            if let c = r.card { ChapterCard(title: c.title).transition(.opacity) } else { WordStage(r: r, look: model.look, still: model.prefs.simple).transaction { $0.animation = nil } }
             if hints < 3, !r.playing { Text("Tap to play. Swipe to step.").font(.footnote).foregroundStyle(palette.muted).frame(maxHeight: .infinity, alignment: .bottom).accessibilityHidden(true) }
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
@@ -317,7 +328,7 @@ struct ReaderScreen: View {
     private var progress: some View {
         let c = r.chapter, a = c?.start ?? 0, b = r.chapters.first { $0.start > a }?.start ?? r.words.count, day = Double(r.state.day ?? 0), goal = Double(r.state.goal ?? 1000)
         return VStack(spacing: 6) {
-            Bar(value: Double(r.cur - a) / Double(max(1, b - a - 1)), color: palette.accent, height: 6)
+            Bar(value: Double(r.spot - a) / Double(max(1, b - a - 1)), color: palette.accent, height: 6)
             HStack {
                 Text(r.chapters.count > 1 ? "Chapter: \(BookInfo.time(r.state.chapterLeft ?? 0)) left" : "\(BookInfo.time(r.state.minsLeft ?? 0)) left"); Spacer()
                 HStack(spacing: 5) { Image(systemName: day >= goal ? "checkmark.circle.fill" : "target").foregroundStyle(day >= goal ? palette.good : palette.muted); Text(day >= goal ? "Goal reached" : "\(Int(day)) of \(Int(goal)) words today") }
@@ -368,11 +379,10 @@ struct WordStage: View {
     let r: Reader, look: Look, still: Bool
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var calm
-    @State private var show = 1.0
 
     var body: some View {
         GeometryReader { g in
-            let t = Array(r.text), p = Self.pivot(t), id = look.font ?? "serif", kern = r.prefs.ls / 100, want = r.prefs.size * (g.size.width > 700 ? 1.25 : 1)
+            let t = Array(r.text), p = Self.pivot(t), id = look.font ?? "serif", kern = r.prefs.ls / 100, want = r.prefs.size * (g.size.width > 700 && g.size.height > 300 ? 1.45 : 1)
             let left = String(t[..<p]), mid = String(t[p]), right = String(t[(p + 1)...])
             let size = Self.fit(left, mid, right, id, want, kern, g.size.width - 12, r.prefs.bold), font = Fonts.font(id, size, bold: false)
             let hot = r.prefs.pivotOn ? (look.pivot.flatMap { $0.isEmpty ? nil : Color(hex: $0) } ?? palette.accent) : palette.ink
@@ -382,9 +392,8 @@ struct WordStage: View {
                 piece(right, p + 1, t, id, size).frame(maxWidth: .infinity, alignment: .leading)
             }
             .font(font).kerning(kern * size).lineLimit(1).fixedSize(horizontal: false, vertical: true).foregroundStyle(palette.ink)
-            .modifier(WordFX(kind: look.wfx ?? "", color: hot)).opacity(show)
+            .modifier(WordFX(kind: look.wfx ?? "", color: hot)).modifier(WordFade(on: look.wfx == "fade" && !still && !calm, word: r.cur))
             .frame(width: g.size.width, height: g.size.height)
-            .onChange(of: r.cur) { if look.wfx == "fade", !still, !calm { show = 0.35; withAnimation(.easeOut(duration: 0.12)) { show = 1 } } }
         }.accessibilityHidden(true)
     }
     /// The first half of each word in bold, for readers who like that.
@@ -411,6 +420,13 @@ struct WordStage: View {
         let f = Fonts.ui(id, size, bold: bold), w = { (s: String) in (s as NSString).size(withAttributes: [.font: f]).width + CGFloat(s.count) * kern * size }
         let need = 2 * max(w(l), w(rr)) + w(m)
         return need > room ? max(12, floor(size * room / need)) : size
+    }
+}
+/// Each new word comes up softly. Only its see-through-ness is animated, so it never slides.
+struct WordFade: ViewModifier {
+    let on: Bool, word: Int
+    func body(content: Content) -> some View {
+        if on { content.keyframeAnimator(initialValue: 1.0, trigger: word) { v, o in v.opacity(o) } keyframes: { _ in LinearKeyframe(0.35, duration: 0.001); LinearKeyframe(1.0, duration: 0.12) } } else { content }
     }
 }
 struct WordFX: ViewModifier {

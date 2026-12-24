@@ -2,6 +2,52 @@ import AVFoundation
 import SwiftUI
 import UserNotifications
 
+/// The short notes at the top of the screen. They live on their own, so showing one never redraws the screen behind it.
+@MainActor
+final class Notes: ObservableObject {
+    struct Note: Equatable { var text: String; var more = 0 }
+    @Published private(set) var now: Note?
+    private var line: [Note] = [], running: Task<Void, Never>?
+
+    /// Several at once become one note: the best one, and how many more.
+    func say(_ list: [String]) {
+        guard let first = list.first else { return }
+        line.append(Note(text: first, more: list.count - 1)); if line.count > 2 { line.removeFirst(line.count - 2) }
+        if running == nil { running = Task { await run() } }
+    }
+    private func run() async {
+        while !line.isEmpty, !Task.isCancelled {
+            let n = line.removeFirst(); withAnimation(.spring(duration: 0.35, bounce: 0.18)) { now = n }
+            UIAccessibility.post(notification: .announcement, argument: n.text)
+            try? await Task.sleep(for: .seconds(line.isEmpty ? 2.4 : 1.7))
+            if now == n { withAnimation(.easeOut(duration: 0.25)) { now = nil } }
+            try? await Task.sleep(for: .seconds(0.3))
+        }
+        running = nil
+    }
+    func hide() { withAnimation(.easeOut(duration: 0.2)) { now = nil } }
+    func clear() { running?.cancel(); running = nil; line = []; now = nil }
+}
+
+/// Reads out loud. When it is done, the student's own music comes back up.
+@MainActor
+final class Voice: NSObject, AVSpeechSynthesizerDelegate {
+    private let mouth = AVSpeechSynthesizer()
+    var talking: Bool { mouth.isSpeaking }
+    override init() { super.init(); mouth.delegate = self }
+    func say(_ text: String, _ language: String, _ rate: Float) {
+        hush(); try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.duckOthers])
+        let u = AVSpeechUtterance(string: text); u.voice = AVSpeechSynthesisVoice(language: language); u.rate = rate; mouth.speak(u)
+    }
+    func hush() { if mouth.isSpeaking { mouth.stopSpeaking(at: .immediate) } }
+    private func quiet() {
+        guard !mouth.isSpeaking else { return }
+        DispatchQueue.global(qos: .utility).async { let s = AVAudioSession.sharedInstance(); try? s.setActive(false, options: .notifyOthersOnDeactivation); try? s.setCategory(.ambient) }
+    }
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { Task { @MainActor in quiet() } }
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) { Task { @MainActor in quiet() } }
+}
+
 /// Everything the screens share.
 @MainActor
 final class AppModel: ObservableObject {
@@ -11,17 +57,15 @@ final class AppModel: ObservableObject {
     @Published var prefs = Prefs()
     @Published var session: SessionView?
     @Published var celebration: Celebration?
-    @Published var toast: String?
     /// Which half is on screen: "math" or "read". Rewards, badges and the season page ask this one.
     @Published var subject = UserDefaults.standard.string(forKey: "subject") ?? "math"
     @Published var reading: ReadHome?
     @Published var reader: Reader?          // the open book
     var engine: Engine { subject == "read" ? .read : .math }
     let sound = SoundBox()
-    let voice = AVSpeechSynthesizer()
-    private var toasts: [String] = []
+    let voice = Voice()
+    let notes = Notes()
     private var loading = 0
-    private var toastTask: Task<Void, Never>?
 
     @Published var ready = false        // the problem makers are loaded
     @Published var takeoff = true       // Atom's take-off is on screen
@@ -29,7 +73,7 @@ final class AppModel: ObservableObject {
     init() { load() }
 
     func load() {
-        ready = false; Fonts.register()
+        ready = false; Fonts.register(); Haptic.warm(); sound.warm()
         loading = 2
         let done: @MainActor () -> Void = { [weak self] in self?.loading -= 1; if self?.loading == 0 { Engine.read.raw("wake"); self?.refresh(); self?.ready = true } }
         Engine.math.load(done); Engine.read.load(done)
@@ -60,29 +104,22 @@ final class AppModel: ObservableObject {
 
     private func take(_ v: SessionView?) {
         guard let v else { return }
-        voice.stopSpeaking(at: .immediate)
+        voice.hush()
         for s in v.sounds ?? [] { sound.play(s); if prefs.haptics { Haptic.play(s) } }
-        (v.toasts ?? []).compactMap(\.first).forEach(say)
+        notes.say((v.toasts ?? []).compactMap(\.first))
         if let c = v.celeb { celebration = c }
         if v.screen == "none" { session = nil; refresh() } else { session = v }
     }
 
-    func leave() { Engine.math.raw("leave"); voice.stopSpeaking(at: .immediate); session = nil; refresh() }
+    func leave() { Engine.math.raw("leave"); voice.hush(); session = nil; refresh() }
+    /// From one practice straight into another. The screen stays up, so nothing slides down and back up.
+    func swap(_ mode: String, _ args: Any...) { Engine.math.raw("leave"); voice.hush(); take(Engine.math.get(SessionView.self, "go", array: [mode] + args)) }
 
-    func say(_ text: String) { toasts.append(text); if toastTask == nil { nextToast() } }
-    private func nextToast() {
-        guard !toasts.isEmpty else { toastTask = nil; return }
-        withAnimation(.snappy) { toast = toasts.removeFirst() }
-        UIAccessibility.post(notification: .announcement, argument: toast)
-        toastTask = Task { try? await Task.sleep(for: .seconds(2.2)); withAnimation(.snappy) { toast = nil }; try? await Task.sleep(for: .seconds(0.25)); nextToast() }
-    }
+    func say(_ text: String) { notes.say([text]) }
 
     func speak(_ html: String, spanish: Bool = false) {
-        if voice.isSpeaking { voice.stopSpeaking(at: .immediate); return }
-        try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.duckOthers])
-        let u = AVSpeechUtterance(string: Self.spoken(html, spanish: spanish))
-        u.voice = AVSpeechSynthesisVoice(language: spanish ? "es-MX" : "en-US"); u.rate = 0.46
-        voice.speak(u)
+        if voice.talking { voice.hush(); return }
+        voice.say(Self.spoken(html, spanish: spanish), spanish ? "es-MX" : "en-US", 0.46)
     }
     private static func spoken(_ html: String, spanish: Bool) -> String {
         func walk(_ n: Node) -> String {
@@ -122,8 +159,7 @@ final class AppModel: ObservableObject {
     }
     func closeBook() { reader?.close(); reader = nil; refresh() }
     func hear(_ word: String) {
-        voice.stopSpeaking(at: .immediate); try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.duckOthers])
-        let u = AVSpeechUtterance(string: word.trimmingCharacters(in: .punctuationCharacters)); u.voice = AVSpeechSynthesisVoice(language: "en-US"); u.rate = 0.42; voice.speak(u)
+        voice.say(word.trimmingCharacters(in: .punctuationCharacters), "en-US", 0.42)
         if let s = Engine.read.get(ReaderState.self, "did", "hear") { news(s.toasts ?? [], s.celeb) }
     }
     func setReading(_ key: String, _ value: Any) {
@@ -149,13 +185,13 @@ final class AppModel: ObservableObject {
         Shelf.forgetDictionary(); takeoff = true; load(); return true
     }
 
-    /// News from Reading: at most three notes at a time, best ones first.
+    /// News from Reading, best first.
     func news(_ list: [String], _ c: Celebration?) {
         if let c { celebration = c; if prefs.haptics { Haptic.play("rank") } }
         let order = ["Mystery box", "Rank up", "Speed unlocked", "Daily goal", "All 3", "Season reward", "Badge", "Secret", "New theme", "Mission", "New unlocks"]
         let rank = { (t: String) in order.firstIndex { t.hasPrefix($0) } ?? order.count }
-        let best = list.filter { c == nil || !($0.hasPrefix("Rank up") || $0.hasPrefix("New unlocks")) }.sorted { rank($0) < rank($1) }.prefix(3)
-        best.forEach(say)
+        let best = list.filter { c == nil || !($0.hasPrefix("Rank up") || $0.hasPrefix("New unlocks")) }.sorted { rank($0) < rank($1) }
+        notes.say(best)
         if !best.isEmpty, c == nil { sound.play("mission") }
     }
 
@@ -172,26 +208,42 @@ final class AppModel: ObservableObject {
     }
 }
 
+/// Kept ready, because the first tap of a new one always comes late.
 @MainActor enum Haptic {
+    private static let note = UINotificationFeedbackGenerator(), heavy = UIImpactFeedbackGenerator(style: .heavy), light = UIImpactFeedbackGenerator(style: .light)
+    static func warm() { note.prepare(); heavy.prepare(); light.prepare() }
     static func play(_ kind: String) {
         switch kind {
-        case "good": UINotificationFeedbackGenerator().notificationOccurred(.success)
-        case "bad": UINotificationFeedbackGenerator().notificationOccurred(.warning)
-        case "rank", "mission", "badge": UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-        default: UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.7)
+        case "good": note.notificationOccurred(.success); note.prepare()
+        case "bad": note.notificationOccurred(.warning); note.prepare()
+        case "rank", "mission", "badge": heavy.impactOccurred(); heavy.prepare()
+        case "key": light.impactOccurred(intensity: 0.55); light.prepare()
+        default: light.impactOccurred(intensity: 0.7); light.prepare()
         }
     }
 }
 
-/// Short chimes made on the fly, in whichever sound pack is picked.
+/// Short chimes made on the fly, in whichever sound pack is picked. All of it happens off to the side, so a sound never holds up a tap.
 @MainActor final class SoundBox {
     var style = Look().sound
     var win: [[Double]] = []        // Reading's win sound: pitch, slide to, start, length, shape, loudness
     var on = true
+    private let maker = SoundMaker(), line = DispatchQueue(label: "atom.sound", qos: .userInteractive)
+    func warm() { let m = maker; line.async { m.warm() } }
+    func play(_ kind: String) { guard on else { return }; let m = maker, s = style, w = win; line.async { m.play(kind, s, w) } }
+}
+private final class SoundMaker: @unchecked Sendable {
+    private var style = Look().sound, win: [[Double]] = []
     private let engine = AVAudioEngine(), player = AVAudioPlayerNode()
     private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
     private var ready = false
     private let notes: [String: [(Double, Double)]] = ["good": [(660, 0.07), (880, 0.12)], "bad": [(196, 0.2)], "rank": [(523, 0.1), (659, 0.1), (784, 0.1), (1047, 0.3)], "mission": [(784, 0.08), (1047, 0.14)], "badge": [(880, 0.07), (1175, 0.07), (1568, 0.16)], "tick": [(1200, 0.04)], "end": [(523, 0.12), (392, 0.22)]]
+
+    func warm() {
+        guard !ready else { return }; ready = true
+        try? AVAudioSession.sharedInstance().setCategory(.ambient)   // never stops the student's own music, and stays quiet on silent mode
+        engine.attach(player); engine.connect(player, to: engine.mainMixerNode, format: format); engine.prepare()
+    }
 
     private static func wave(_ shape: Int, _ p: Double) -> Double {
         switch shape { case 0: return sin(2 * Double.pi * p); case 2: return p < 0.5 ? 0.6 : -0.6; case 3: return 2 * p - 1; default: return 4 * abs(p - 0.5) - 1 }
@@ -214,12 +266,9 @@ final class AppModel: ObservableObject {
         player.stop(); player.scheduleBuffer(buffer); player.play()
     }
 
-    func play(_ kind: String) {
-        guard on, let seq = notes[kind] else { return }
-        if !ready {
-            try? AVAudioSession.sharedInstance().setCategory(.ambient)   // never stops the student's own music, and stays quiet on silent mode
-            engine.attach(player); engine.connect(player, to: engine.mainMixerNode, format: format); ready = true
-        }
+    func play(_ kind: String, _ look: Look.Sound, _ tunes: [[Double]]) {
+        guard let seq = notes[kind] else { return }
+        style = look; win = tunes; warm()
         if !engine.isRunning { try? engine.start() }
         guard engine.isRunning else { return }
         if kind == "rank", !win.isEmpty { tune(); return }

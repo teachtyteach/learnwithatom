@@ -101,7 +101,7 @@ struct LinePicks: View {
     let picks: [LineInfo.Pick]; let snug: Bool; let tap: (Int) -> Void
     @Environment(\.palette) private var palette
     var body: some View {
-        let long = picks.contains { Markup.parse($0.h).map(\.plain).joined().count > 13 }, n = long ? 1 : picks.count == 4 || picks.count == 2 ? 2 : 3
+        let long = picks.contains { Markup.nodes($0.h).map(\.plain).joined().count > 13 }, n = long ? 1 : picks.count == 4 || picks.count == 2 ? 2 : 3
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: n), spacing: 8) {
             ForEach(Array(picks.enumerated()), id: \.offset) { k, p in
                 Button { tap(k) } label: {

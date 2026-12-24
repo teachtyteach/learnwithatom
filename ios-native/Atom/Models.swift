@@ -9,7 +9,7 @@ struct HomeInfo: Decodable {
     struct Weekly: Decodable { var name: String; var text: String; var have: Int; var of: Int }
     struct Boss: Decodable { var name: String; var color: String; var beat: Bool }
     struct Season: Decodable { var name: String; var color: String; var level: Int; var xp: Double; var need: Double }
-    struct Pass: Decodable { var name: String; var emoji: String; var have: Int; var of: Int }
+    struct Pass: Decodable { var id: String; var name: String; var have: Int; var of: Int }
     var name: String; var hello: String; var rp: Double; var rank: String; var img: String; var lo: Double; var hi: Double; var nextRank: String
     var title: String; var stamp: String; var streak: Int; var shields: Int; var warm: Bool; var started: Bool
     var go: Go?; var pre: Int; var missions: [Mission]; var weekly: Weekly; var mistakes: Int; var canReview: Bool; var mystery: String
@@ -65,7 +65,7 @@ struct RewardItem: Decodable, Identifiable, Hashable { var id: String; var name:
 struct SeasonInfo: Decodable {
     struct Item: Decodable, Identifiable { var lvl: Int; var cat: String; var label: String; var id: String; var name: String; var got: Bool; var img: String; var c: [String]? }
     struct Pass: Decodable, Identifiable { struct Reward: Decodable { var need: Int; var name: String; var cat: String; var got: Bool }
-        var id: String; var name: String; var emoji: String; var state: String; var when: String; var have: Int; var goal: Int?; var unit: String?; var items: [Reward] }
+        var id: String; var name: String; var state: String; var when: String; var have: Int; var goal: Int?; var unit: String?; var items: [Reward] }
     var name: String; var color: String; var level: Int; var max: Int; var xp: Double; var need: Double; var mins: Int?; var ends: String; var items: [Item]; var passes: [Pass]
 }
 struct StatsInfo: Decodable {

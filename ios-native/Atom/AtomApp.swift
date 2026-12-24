@@ -25,14 +25,14 @@ struct RootView: View {
             if model.takeoff { TakeoffView(ready: model.ready, landed: { shown = true }) { withAnimation(.easeOut(duration: 0.35)) { model.takeoff = false } }.transition(.opacity).zIndex(2) }
         }
         .themed(palette)
-        .overlay(alignment: .top) { if model.session == nil, !model.takeoff { ToastView() } }
+        .overlay(alignment: .top) { if model.session == nil, model.reader == nil, !model.takeoff { ToastView(notes: model.notes, look: model.look) } }
         .environment(\.palette, palette)
         .fullScreenCover(isPresented: Binding(get: { model.session != nil }, set: { if !$0 { model.leave() } })) {
             SessionScreen().themed(palette).environmentObject(model)
         }
         .fullScreenCover(item: Binding(get: { model.reader }, set: { if $0 == nil, model.reader != nil { model.closeBook() } })) { r in ReaderScreen(r: r).themed(palette).environmentObject(model) }
-        .overlay { if model.session == nil, model.reader == nil, let c = model.celebration { CelebrationView(c: c).environment(\.palette, palette) } }
-        .onChange(of: phase) { _, now in if now == .active, model.session == nil, model.reader == nil, model.ready { if model.subject == "read" { Engine.read.raw("wake") }; model.refresh() } }
+        .overlay { ZStack { if model.session == nil, model.reader == nil, let c = model.celebration { CelebrationView(c: c).environment(\.palette, palette).transition(.opacity) } }.animation(.easeOut(duration: 0.25), value: model.celebration) }
+        .onChange(of: phase) { _, now in if now == .background { Store.shared.flush() }; if now == .active, model.session == nil, model.reader == nil, model.ready { if model.subject == "read" { Engine.read.raw("wake") }; model.refresh() } }
         #if DEBUG
         .task(id: model.ready) { if model.ready { Demo.run(model) { tab = $0 } welcomed: { welcomed = true; shown = true; if !Demo.keep { model.takeoff = false } } } }
         #endif
@@ -41,7 +41,7 @@ struct RootView: View {
     private var tabs: some View {
         TabView(selection: $tab) {
             let read = model.subject == "read"
-            Group { if read { ReadHomeView(tab: $tab) } else { HomeView(tab: $tab) } }.tabItem { Label("Home", systemImage: "house") }.tag("home")
+            HomeTab().tabItem { Label("Home", systemImage: "house") }.tag("home")
             Group { if read { LibraryView() } else { LearnView() } }.tabItem { Label(read ? "Books" : "Learn", systemImage: read ? "books.vertical" : "book") }.tag("learn")
             RewardsView().id(model.subject).tabItem { Label("Rewards", systemImage: "gift") }.tag("rewards")
             Group { if read { ReadStatsView() } else { StatsView() } }.tabItem { Label("Stats", systemImage: "chart.bar") }.tag("stats")
@@ -50,17 +50,28 @@ struct RootView: View {
     }
 }
 
+/// One short note at a time. It sits below the buttons at the top, never on them.
 struct ToastView: View {
-    @EnvironmentObject private var model: AppModel
+    @ObservedObject var notes: Notes
+    var look: Look
+    var under: CGFloat = 4
     @Environment(\.palette) private var palette
     var body: some View {
-        if let text = model.toast {
-            HStack(spacing: 10) { AtomView(look: model.look).frame(width: 30); Text(text).font(.subheadline.weight(.semibold)).lineLimit(2) }
-                .padding(.horizontal, 16).padding(.vertical, 9).foregroundStyle(palette.ink)
-                .background(.regularMaterial, in: Capsule()).shadow(color: .black.opacity(0.18), radius: 14, y: 5)
-                .padding(.top, 6).padding(.horizontal, 20).transition(.move(edge: .top).combined(with: .opacity))
-                .onTapGesture { withAnimation { model.toast = nil } }
+        ZStack(alignment: .top) {
+            if let n = notes.now {
+                HStack(spacing: 9) {
+                    AtomView(look: look).frame(width: 26, height: 28)
+                    Text(n.text).font(.subheadline.weight(.semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    if n.more > 0 { Text("+\(n.more)").font(.caption.weight(.bold).monospacedDigit()).foregroundStyle(palette.onAccent).padding(.horizontal, 7).padding(.vertical, 3).background(palette.accent, in: Capsule()).accessibilityLabel("and \(n.more) more") }
+                }
+                .padding(.leading, 12).padding(.trailing, n.more > 0 ? 10 : 16).padding(.vertical, 8).foregroundStyle(palette.ink)
+                .background(palette.surface, in: Capsule()).overlay(Capsule().strokeBorder(palette.ink.opacity(0.08))).shadow(color: .black.opacity(palette.dark ? 0.4 : 0.14), radius: 12, y: 4)
+                .padding(.top, under).padding(.horizontal, 24)
+                .onTapGesture { notes.hide() }
+                .id(n.text).transition(.move(edge: .top).combined(with: .opacity))
+            }
         }
+        .frame(maxWidth: 520).accessibilityElement(children: .combine)
     }
 }
 
@@ -103,7 +114,7 @@ struct WelcomeView: View {
         let shot = a[i + 1]; if shot == "welcome" { return }; keep = shot == "takeoff"
         welcomed(); if !shot.hasPrefix("r-") { m.show("math") }
         Engine.math.debug("S.name='Maya';UNITS.slice(0,4).forEach(function(u){u.topics.forEach(function(x,i){var t=T(x[0]);t.c=12;t.t=14;t.recent=Array(u.n<4||i<3?10:5).fill(true);t.rp=60})});for(var i=0;i<9;i++){var d=new Date();d.setDate(d.getDate()-i);S.days[dayKey(d)]=6+(i*5)%13;if(i)S.warmDays[dayKey(d)]=1}S.rp=computeRP();S.peak=S.rp;S.last={unit:4,topic:'writeEq'};S.look.atomc='ac_ice';" + (a.contains("-dress") ? "reqMet=function(){return true};S.look.hat='sh1';S.look.face='r_shades';S.look.atomc='ac_s3';S.look.theme='m_slope';" : "") + "save()")
-        m.refresh(); m.toast = nil
+        m.refresh(); m.notes.clear()
         if shot.hasPrefix("r-") { reading(m, String(shot.dropFirst(2)), a.contains("-dress"), tab); return }
         switch shot {
         case "learn", "rewards", "stats", "settings": tab(shot)
@@ -165,13 +176,13 @@ extension Demo {
                 let books = Engine.read.get([BookInfo].self, "books") ?? []
                 Engine.read.debug("NATR.debug(\"for(let i=0;i<9;i++){const d=new Date();d.setDate(d.getDate()-i);stats.days[todayKey(d)]={w:i?1400+(i*377)%2600:640,ms:i?600000:200000,g:1000}}stats.finished=2;store.set('pace:stats',stats);store.set('pace:pos:\(books.first { $0.title.contains("Wild") }?.id ?? "")',1240);lib[0].done=Date.now();lib.forEach((m,i)=>m.opened=Date.now()-(4-i)*1e6);saveLib();AtomLocker.addBoxes(1)\")")
                 if dress { Engine.read.debug("NATR.debug(\"stats.days['2026-01-05']={w:900000,ms:2e8,g:1000};store.set('pace:stats',stats)\");NATR.wake();NATR.equip('theme','harbor');NATR.equip('hat','wizard');NATR.equip('nflair','rainbow');NATR.equip('face','round')") }
-                Engine.read.raw("wake"); m.setReading("name", "Maya"); m.refresh(); m.toast = nil; m.celebration = nil
+                Engine.read.raw("wake"); m.setReading("name", "Maya"); m.refresh(); m.notes.clear(); m.celebration = nil
             }
             @MainActor func go(_ n: String) { if let b = (Engine.read.get([BookInfo].self, "books") ?? []).first(where: { $0.title.contains(n) }) { m.open(b.id) } }
             switch shot {
             case "books": tab("learn")
             case "break", "wrap", "wrapcard", "arc-scramble", "arc-missing", "arc-match", "calm-breathe", "calm-snow", "calm-ripples", "calm-lava", "calm-stars", "calm-rain":
-                if shot != "break" { Engine.read.debug("NATR.debug(\"stats.days[todayKey()].w=1400;stats.days['2026-01-05']={w:900000,ms:2e8,g:1000};store.set('pace:stats',stats)\")"); Engine.read.raw("wake"); m.refresh(); m.toast = nil; m.celebration = nil }
+                if shot != "break" { Engine.read.debug("NATR.debug(\"stats.days[todayKey()].w=1400;stats.days['2026-01-05']={w:900000,ms:2e8,g:1000};store.set('pace:stats',stats)\")"); Engine.read.raw("wake"); m.refresh(); m.notes.clear(); m.celebration = nil }
                 Demo.open = shot; NotificationCenter.default.post(name: Notification.Name("demo-fun"), object: nil)
             case "web": Demo.open = "web:black hole"; tab("learn")
             case "webpage": Demo.open = "web:https://simple.wikipedia.org/wiki/Black_hole"; tab("learn")

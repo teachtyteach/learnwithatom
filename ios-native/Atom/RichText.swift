@@ -45,6 +45,14 @@ enum Markup {
         return list(until: nil)
     }
 
+    @MainActor private static var seen: [String: [Node]] = [:]
+    /// A question is drawn again on every key a student types. It only gets taken apart once.
+    @MainActor static func nodes(_ html: String) -> [Node] {
+        if let done = seen[html] { return done }
+        let made = parse(html); if seen.count > 400 { seen.removeAll() }
+        seen[html] = made; return made
+    }
+
     private static func attributes(_ s: String) -> [String: String] {
         var out: [String: String] = [:]; let c = Array(s); var i = 0
         while i < c.count {
@@ -175,13 +183,23 @@ struct InlineMath: View {
         guard let list = try? JSONDecoder().decode([String].self, from: Data(Engine.math.raw("words").utf8)), !list.isEmpty else { return nil }
         return try? NSRegularExpression(pattern: "\\b(" + list.map(NSRegularExpression.escapedPattern).joined(separator: "|") + ")(?:s|es)?\\b", options: .caseInsensitive)
     }()
+    private struct Hit { var at: Int; var count: Int; var url: URL? }
+    private static var seen: [String: [Hit]] = [:]
+    private static func hits(_ plain: String) -> [Hit] {
+        if let done = seen[plain] { return done }
+        guard let pattern else { return [] }
+        let list: [Hit] = pattern.matches(in: plain, range: NSRange(plain.startIndex..., in: plain)).compactMap { m in
+            guard let r = Range(m.range, in: plain), let word = String(plain[r]).addingPercentEncoding(withAllowedCharacters: .alphanumerics) else { return nil }
+            return Hit(at: plain.distance(from: plain.startIndex, to: r.lowerBound), count: plain.distance(from: r.lowerBound, to: r.upperBound), url: URL(string: "atomword:" + word))
+        }
+        if seen.count > 400 { seen.removeAll() }
+        seen[plain] = list; return list
+    }
     static func link(_ text: AttributedString, ink: Color, dots: Color) -> AttributedString {
-        guard let pattern else { return text }
-        var out = text; let plain = String(text.characters)
-        for m in pattern.matches(in: plain, range: NSRange(plain.startIndex..., in: plain)) {
-            guard let r = Range(m.range, in: plain), let word = String(plain[r]).addingPercentEncoding(withAllowedCharacters: .alphanumerics) else { continue }
-            let a = out.index(out.startIndex, offsetByCharacters: plain.distance(from: plain.startIndex, to: r.lowerBound)), b = out.index(a, offsetByCharacters: plain.distance(from: r.lowerBound, to: r.upperBound))
-            out[a..<b].link = URL(string: "atomword:" + word); out[a..<b].underlineStyle = Text.LineStyle(pattern: .dot, color: dots); out[a..<b].foregroundColor = ink
+        var out = text
+        for h in hits(String(text.characters)) {
+            let a = out.index(out.startIndex, offsetByCharacters: h.at), b = out.index(a, offsetByCharacters: h.count)
+            out[a..<b].link = h.url; out[a..<b].underlineStyle = Text.LineStyle(pattern: .dot, color: dots); out[a..<b].foregroundColor = ink
         }
         return out
     }
@@ -197,7 +215,7 @@ struct RichView: View {
     var words = false
 
     init(_ html: String, size: CGFloat = 19, weight: Font.Weight = .regular, serif: Bool = true, center: Bool = false, words: Bool = false) {
-        nodes = Markup.parse(html); self.size = size; self.weight = weight; self.serif = serif; self.center = center; self.words = words
+        nodes = Markup.nodes(html); self.size = size; self.weight = weight; self.serif = serif; self.center = center; self.words = words
     }
     init(nodes: [Node], size: CGFloat, weight: Font.Weight, serif: Bool, center: Bool, words: Bool = false) {
         self.nodes = nodes; self.size = size; self.weight = weight; self.serif = serif; self.center = center; self.words = words

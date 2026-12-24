@@ -88,10 +88,10 @@ struct SpaceStage: View {
                 if let sky = Art.image("space_bg") {
                     Image(uiImage: sky).resizable().frame(width: side * 3, height: side * 3)
                         .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.09), .init(color: .black, location: 0.91), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
-                        .scaleEffect(near && !still ? 1.2 : 1).offset(x: near && !still ? side * 0.08 : 0, y: near && !still ? side * 0.03 : 0)
+                        .animation(.timingCurve(0.45, 0, 0.3, 1, duration: 0.62).delay(0.42)) { v in v.scaleEffect(near && !still ? 1.2 : 1).offset(x: near && !still ? side * 0.08 : 0, y: near && !still ? side * 0.03 : 0) }
                 }
             }
-            .onAppear { withAnimation(.timingCurve(0.45, 0, 0.3, 1, duration: 0.62).delay(0.42)) { near = false } }
+            .onAppear { near = false }      // only the painting is animated, never the layout
             .accessibilityHidden(true)
     }
 }
@@ -113,7 +113,7 @@ struct TakeoffView: View {
                 VStack(spacing: 0) {
                     SpaceStage(side: side) { stage = max(stage, $0) }
                     Text("Atom\(Text(".").foregroundColor(Color(hex: "#ff5a45")))").font(.system(size: 46, weight: .bold, design: .serif)).foregroundStyle(.white)
-                        .opacity(name ? 1 : 0).offset(y: name ? 0 : 8).padding(.top, -side * 0.08)
+                        .animation(.easeOut(duration: 0.45).delay(still ? 0 : 0.8)) { v in v.opacity(name ? 1 : 0).offset(y: name ? 0 : 8) }.padding(.top, -side * 0.08)
                 }
             }
             .frame(width: g.size.width, height: g.size.height).clipped()
@@ -121,7 +121,7 @@ struct TakeoffView: View {
         .ignoresSafeArea()
         .contentShape(Rectangle())
         .onTapGesture { if stage > 0 || ready { stage = 2; next() } }
-        .onAppear { withAnimation(.easeOut(duration: 0.45).delay(still ? 0 : 0.8)) { name = true } }
+        .onAppear { name = true }
         .onChange(of: stage) { next() }
         .onChange(of: ready) { next() }
         .accessibilityElement(children: .ignore).accessibilityLabel("Atom is getting ready")

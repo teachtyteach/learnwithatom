@@ -5,33 +5,56 @@ concurrency: { group: native3, cancel-in-progress: true }
 jobs:
   build:
     runs-on: xcode-27
-    timeout-minutes: 50
+    timeout-minutes: 58
     steps:
       - uses: actions/checkout@v4
-      - name: Build and take pictures
-        timeout-minutes: 42
+      - name: Build
+        timeout-minutes: 12
+        run: |
+          mkdir -p out /tmp/ui; cp made.epub /tmp/made.epub; L=$PWD/out/log.txt; : > $L; xcodebuild -version >> $L; cd ios-native; set -o pipefail
+          if xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -warn-long-expression-type-checking=900 -continue-building-after-errors' -derivedDataPath /tmp/sim build > /tmp/sim.txt 2>&1; then echo "SIM OK $(date +%T)" >> $L; else echo "SIM FAILED" >> $L; grep -E "error:" /tmp/sim.txt | sort -u | head -60 >> $L; exit 0; fi
+          grep -E "warning:" /tmp/sim.txt | grep -v appintents | sort -u | head -30 >> $L || true; touch /tmp/built
+      - name: Pictures and films
+        timeout-minutes: 40
         continue-on-error: true
         run: |
-          mkdir -p out /tmp/ui; cp made.epub /tmp/made.epub; L=$PWD/out/log.txt; : > $L; ls -d /Applications/Xcode*.app >> $L
-          xcodebuild -version >> $L; xcrun simctl list devicetypes | grep -iE "duo|iphone 1[78]" >> $L; xcrun simctl list devices available | grep -iE "duo|^--" >> $L
-          (xcrun simctl help; echo ------; xcrun simctl help ui; echo -----; xcrun simctl help io) > out/simctl.txt 2>&1
-          cd ios-native; set -o pipefail
-          if xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -derivedDataPath /tmp/sim build > /tmp/sim.txt 2>&1; then echo "SIM OK $(date +%T)" >> $L; else echo "SIM FAILED" >> $L; grep -E "error:" /tmp/sim.txt | sort -u | head -60 >> $L; exit 0; fi
-          grep -E "warning:" /tmp/sim.txt | grep -v appintents | sort -u | head -30 >> $L || true
-          set +e +o pipefail; cd ..
-          for R in 27-1 27-2; do
-          U=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k,v in d.items() if k.endswith('$R') for x in v if 'Duo' in x['name']][0])")
-          echo "== $R $U" >> $L; xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null
-          xcrun simctl install "$U" /tmp/sim/Build/Products/Debug-iphonesimulator/Atom.app; xcrun simctl launch "$U" com.teachtyteach.atom -shot home >> $L 2>&1; sleep 9
-          xcrun simctl io "$U" enumerate > out/enum-$R.txt 2>&1
-          for D in 1 2 3 4 5 internal external primary Internal-1 Internal-2; do xcrun simctl io "$U" screenshot --type=jpeg --display=$D "out/$R-open-$D.jpg" >> $L 2>&1; done
-          xcrun simctl io "$U" screenConfig --display=internal >> $L 2>&1; xcrun simctl help io > /dev/null
-          for S in 1 2 3; do xcrun simctl io "$U" screenConfig --display=$S power off >> $L 2>&1; sleep 3; for D in 1 2 3; do xcrun simctl io "$U" screenshot --type=jpeg --display=$D "out/$R-off$S-$D.jpg" >> $L 2>&1; done; xcrun simctl io "$U" screenConfig --display=$S power on >> $L 2>&1; sleep 2; done
-          xcrun simctl shutdown "$U"; done
-          strings $(xcrun -f simctl) | grep -iE "fold|hinge|posture|pose" | sort -u | head -40 >> $L
-          ls /Applications/Xcode_27.1.app/Contents/Developer/Applications/ >> $L; strings /Applications/Xcode_27.1.app/Contents/Developer/Applications/Simulator.app/Contents/MacOS/Simulator | grep -iE "fold|hinge|posture" | sort -u | head -60 >> $L
-          find /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneOS.platform -name "*.swiftinterface" -path "*XCUI*" | head -3 | xargs grep -hniE "fold|hinge|posture" | head -30 >> $L
-          grep -rniE "fold|hinge|posture" /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/Library/Frameworks/XCUIAutomation.framework/Headers /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCUIAutomation.framework/Headers 2>/dev/null | cut -c1-300 | head -40 >> $L
+          [ -f /tmp/built ] || exit 0; set +e; L=$PWD/out/log.txt; APP=/tmp/sim/Build/Products/Debug-iphonesimulator/Atom.app
+          while IFS='|' read -r NAME S; do
+            [ -z "$NAME" ] && continue
+            U=$(xcrun simctl list devices available | grep -F "$NAME (" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1); N=$(echo "$NAME" | tr -dc 'A-Za-z0-9')
+            [ -z "$U" ] && { echo "no $NAME" >> $L; continue; }
+            xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
+            xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
+            xcrun simctl io "$U" enumerate > out/enum-$N.txt 2>&1; OK=""
+            for D in none primary internal Internal-1 1 2 3 4 5 6; do
+              if [ $D = none ]; then xcrun simctl io "$U" screenshot --type=png /tmp/try.png > /tmp/try.txt 2>&1; R=$?; else xcrun simctl io "$U" screenshot --type=png --display=$D /tmp/try.png > /tmp/try.txt 2>&1; R=$?; fi
+              if [ $R = 0 ]; then H=$(md5 -q /tmp/try.png); echo "display $D works $(sips -g pixelWidth -g pixelHeight /tmp/try.png | tail -2 | tr -d '\n') $H" >> $L; case "$OK" in *$H*) ;; *) OK="$OK $D:$H"; cp /tmp/try.png out/$N-display-$D.png;; esac; else echo "display $D: $(tail -1 /tmp/try.txt | cut -c1-150)" >> $L; fi
+              [ $D = none ] && [ $R = 0 ] && break
+            done
+            DS=$(for X in $OK; do echo ${X%%:*}; done | head -2); echo "using $DS" >> $L
+            for K in $S; do
+              V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
+              A="-shot ${K%%+*}"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac
+              xcrun simctl terminate "$U" com.teachtyteach.atom 2>/dev/null
+              F=$(echo $DS | cut -d' ' -f1); DF=""; [ "$F" != none ] && DF="--display=$F"
+              if [ $V = 1 ]; then (xcrun simctl io "$U" recordVideo $DF --codec h264 --force "/tmp/$N-$K.mp4" > /dev/null 2>&1 & echo $! > /tmp/rec.pid); sleep 1; fi
+              xcrun simctl launch "$U" com.teachtyteach.atom $A > /dev/null 2>&1; sleep ${WAIT:-5}
+              if [ $V = 1 ]; then sleep 3; kill -INT $(cat /tmp/rec.pid); sleep 2; cp "/tmp/$N-$K.mp4" out/; fi
+              for D in $DS; do DD=""; [ "$D" != none ] && DD="--display=$D"; xcrun simctl io "$U" screenshot --type=jpeg $DD "out/$N-$K-$D.jpg" >/dev/null 2>&1; done
+            done
+            xcrun simctl spawn "$U" log show --last 14m --predicate 'eventMessage CONTAINS "ATOM"' --style compact 2>/dev/null | grep "ATOM " | sed 's/.*ATOM /ATOM /' | cut -c1-300 | sort | uniq -c | sort -rn | head -50 >> $L
+            F=$(ls -t ~/Library/Logs/DiagnosticReports/Atom* 2>/dev/null | head -1); [ -n "$F" ] && head -c 6000 "$F" > out/crash.txt
+            echo "shots $NAME $(date +%T)" >> $L
+            if [ -f motion.txt ] && grep -qF "$NAME" motion.txt; then
+              F=$(echo $DS | cut -d' ' -f1); DF=""; [ "$F" != none ] && DF="--display=$F"
+              (cd ios-native; perl -e 'alarm 420; exec @ARGV' xcodebuild build-for-testing -project Atom.xcodeproj -scheme TapTests -destination "id=$U" CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/ui-build > /tmp/ui0.txt 2>&1; echo "TEST BUILD $?" >> $L)
+              (xcrun simctl io "$U" recordVideo $DF --codec h264 --force /tmp/motion.mp4 > /dev/null 2>&1 & echo $! > /tmp/rec.pid); sleep 1; python3 -c "import time;print('film %.2f'%time.time())" >> $L
+              (cd ios-native; perl -e 'alarm 420; exec @ARGV' xcodebuild test-without-building -project Atom.xcodeproj -scheme TapTests -only-testing:TapTests/MotionTests/testMotion -destination "id=$U" -derivedDataPath /tmp/ui-build > /tmp/ui.txt 2>&1; echo "MOTION exit $?" >> $L; grep -E "error:|failed|Failure" /tmp/ui.txt /tmp/ui0.txt | sort -u | head -12 | cut -c1-300 >> $L)
+              kill -INT $(cat /tmp/rec.pid); sleep 4; cp /tmp/motion.mp4 out/$N-motion.mp4; cat /tmp/ui/motion.txt >> $L; ls -la /tmp/motion.mp4 >> $L
+            fi
+            xcrun simctl shutdown "$U"
+          done < shots.txt
+          cp /tmp/ui/epub.txt out/ 2>/dev/null; true
       - name: Save results
         if: always()
         run: |

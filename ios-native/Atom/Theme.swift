@@ -40,23 +40,47 @@ extension EnvironmentValues { var palette: Palette { get { self[PaletteKey.self]
 
 /// Pictures that ship with the app (gear, ranks, stamps, themes).
 enum Art {
-    private static let cache = NSCache<NSString, UIImage>()
+    private static let cache: NSCache<NSString, UIImage> = { let c = NSCache<NSString, UIImage>(); c.totalCostLimit = 130 << 20; return c }()
+    /// Already read and unpacked, so it costs nothing to show.
+    static func ready(_ name: String) -> UIImage? { cache.object(forKey: name as NSString) }
+    /// Reads and unpacks a picture. This also works away from the main thread.
     static func image(_ name: String) -> UIImage? {
-        if let hit = cache.object(forKey: name as NSString) { return hit }
-        guard let url = Bundle.main.url(forResource: name, withExtension: "webp"), let image = UIImage(contentsOfFile: url.path) else { return nil }
-        cache.setObject(image, forKey: name as NSString)
+        if let hit = ready(name) { return hit }
+        guard !name.isEmpty, let url = Bundle.main.url(forResource: name, withExtension: "webp"), let raw = UIImage(contentsOfFile: url.path) else { return nil }
+        let image = raw.preparingForDisplay() ?? raw
+        cache.setObject(image, forKey: name as NSString, cost: Int(image.size.width * image.scale * image.size.height * image.scale) * 4)
         return image
     }
+    static func warm(_ names: [String]) { Task.detached(priority: .utility) { for n in names { _ = image(n) } } }
     static let hidesAntenna: Set<String> = {
         guard let url = Bundle.main.url(forResource: "hides", withExtension: "json"), let data = try? Data(contentsOf: url), let list = try? JSONDecoder().decode([String].self, from: data) else { return [] }
         return Set(list)
     }()
 }
 
+private struct PatientKey: EnvironmentKey { static let defaultValue = false }
+/// True inside long lists: pictures are read off to the side, so scrolling never waits for one.
+extension EnvironmentValues { var patient: Bool { get { self[PatientKey.self] } set { self[PatientKey.self] = newValue } } }
+
 struct ArtImage: View {
     let name: String
+    var fill = false
+    @Environment(\.patient) private var patient
+    @State private var late: (name: String, image: UIImage)?
+    private var image: UIImage? { Art.ready(name) ?? (late?.name == name ? late?.image : nil) ?? (patient ? nil : Art.image(name)) }
     var body: some View {
-        if let image = Art.image(name) { Image(uiImage: image).resizable().scaledToFit() } else { Color.clear }
+        if let image { Image(uiImage: image).resizable().aspectRatio(contentMode: fill ? .fill : .fit)
+        } else { Color.clear.task(id: name) { let n = name; if patient, let i = await Task.detached(priority: .userInitiated, operation: { Art.image(n) }).value { late = (n, i) } } }
+    }
+}
+
+/// A slow, small bob. It is worked out from the clock and only ever moves him up and down, so nothing else on the screen can pull him along.
+struct Bob: ViewModifier {
+    var on: Bool
+    func body(content: Content) -> some View {
+        TimelineView(.animation(minimumInterval: 1 / 60, paused: !on)) { t in
+            content.offset(y: on ? -4 * sin(t.date.timeIntervalSinceReferenceDate * 2 * .pi / 3.4) : 0)
+        }
     }
 }
 
@@ -76,7 +100,6 @@ struct ThemeBackground: View {
 struct AtomView: View {
     var look: Look
     var float = false
-    @State private var up = false
     @Environment(\.accessibilityReduceMotion) private var still
 
     /// The antenna sticks out above most hats, so it is trimmed off under them.
@@ -97,15 +120,51 @@ struct AtomView: View {
             if !look.hat.isEmpty { ArtImage(name: look.hat) }
         }
         .aspectRatio(264 / 286, contentMode: .fit)
-        .offset(y: up ? -5 : 3)
-        .animation(float && !still ? .easeInOut(duration: 1.7).repeatForever(autoreverses: true) : nil, value: up)
-        .geometryGroup()      // the bobbing must not drag his place on the screen along with it
-        .onAppear { if float && !still { DispatchQueue.main.async { up = true } } }
-        .accessibilityLabel("Atom")
+        .modifier(Bob(on: float && !still))
+        .accessibilityElement(children: .ignore).accessibilityLabel("Atom")
     }
 }
 
 // MARK: - Shared pieces
+
+/// The one icon style in the app: the theme's own color, soft behind and strong in front.
+struct Glyph: View {
+    let icon: String
+    var size: CGFloat = 34
+    var color: Color?
+    @Environment(\.palette) private var palette
+    var body: some View {
+        let c = color ?? palette.accent
+        Image(systemName: icon).font(.system(size: size * 0.45, weight: .semibold)).foregroundStyle(c).frame(width: size, height: size)
+            .background(c.opacity(palette.dark ? 0.2 : 0.12), in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)).accessibilityHidden(true)
+    }
+}
+
+/// A line to tap: icon, what it is, and a few words about it.
+struct OptionRow: View {
+    let icon: String, title: String, text: String
+    @Environment(\.palette) private var palette
+    var body: some View {
+        HStack(spacing: 13) {
+            Glyph(icon: icon, size: 38)
+            VStack(alignment: .leading, spacing: 1) { Text(title).font(.body.weight(.semibold)); Text(text).font(.subheadline).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.85) }
+            Spacer(minLength: 0); Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(palette.muted.opacity(0.7))
+        }.padding(.horizontal, 14).padding(.vertical, 10).contentShape(Rectangle())
+    }
+}
+
+/// Holiday passes and reading events.
+struct EventMark: View {
+    let id: String
+    var size: CGFloat = 34
+    @Environment(\.palette) private var palette
+    private static let icons = ["halloween": "moon.stars.fill", "thanksgiving": "leaf.fill", "winter": "snowflake", "spring": "camera.macro", "patch": "leaf.fill", "spooky": "moon.stars.fill", "thanks": "book.fill", "snow": "snowflake", "fresh": "star.fill", "hearts": "heart.fill", "bloom": "camera.macro", "earth": "globe.americas.fill", "summer": "sun.max.fill"]
+    var body: some View {
+        if Art.ready("st_r_e_" + id) != nil || Bundle.main.url(forResource: "st_r_e_" + id, withExtension: "webp") != nil { ArtImage(name: "st_r_e_" + id).frame(width: size, height: size)
+        } else if id == "piday" { Text("π").font(.system(size: size * 0.6, weight: .bold, design: .serif)).foregroundStyle(palette.accent).frame(width: size, height: size).background(palette.accent.opacity(palette.dark ? 0.2 : 0.12), in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+        } else { Glyph(icon: Self.icons[id] ?? "star.fill", size: size) }
+    }
+}
 
 struct Card<Content: View>: View {
     var padding: CGFloat = 16
@@ -141,7 +200,7 @@ struct PrimaryButton: ButtonStyle {
         configuration.label.font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
             .frame(maxWidth: .infinity, minHeight: 50).padding(.horizontal, 14)
             .background(color ?? palette.accent, in: Capsule()).foregroundStyle(palette.dark && color == nil ? Color.black.opacity(0.88) : .white)
-            .opacity(on ? 1 : 0.4).scaleEffect(configuration.isPressed ? 0.97 : 1).animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .opacity(on ? 1 : 0.4).scaleEffect(configuration.isPressed ? 0.97 : 1).brightness(configuration.isPressed ? -0.05 : 0).animation(configuration.isPressed ? nil : .easeOut(duration: 0.22), value: configuration.isPressed)
     }
 }
 
@@ -151,13 +210,14 @@ struct QuietButton: ButtonStyle {
         configuration.label.font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
             .frame(maxWidth: .infinity, minHeight: 50).padding(.horizontal, 14)
             .background(palette.ink.opacity(0.08), in: Capsule()).foregroundStyle(palette.ink)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1).animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1).brightness(configuration.isPressed ? -0.05 : 0).animation(configuration.isPressed ? nil : .easeOut(duration: 0.22), value: configuration.isPressed)
     }
 }
 
 struct Press: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.scaleEffect(configuration.isPressed ? 0.98 : 1).opacity(configuration.isPressed ? 0.85 : 1).animation(.snappy(duration: 0.15), value: configuration.isPressed)
+        // down right away, back up softly
+        configuration.label.scaleEffect(configuration.isPressed ? 0.97 : 1).opacity(configuration.isPressed ? 0.8 : 1).animation(configuration.isPressed ? nil : .easeOut(duration: 0.22), value: configuration.isPressed)
     }
 }
 

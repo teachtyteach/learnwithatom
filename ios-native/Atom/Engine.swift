@@ -1,5 +1,6 @@
 import Foundation
 @preconcurrency import JavaScriptCore
+import QuartzCore
 import SwiftUI
 
 /// Everything a student earns: one small file on this device, shared by Math and Reading.
@@ -26,10 +27,22 @@ final class Store {
         write()
     }
     func replace(_ all: [String: String]) { data = all; write() }
+    private let disk = DispatchQueue(label: "atom.store", qos: .utility)
+    private var due = false
+    /// Several changes in a row become one save, and saving never holds up the screen.
     private func write() {
-        guard let raw = try? JSONSerialization.data(withJSONObject: data) else { return }
-        try? raw.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        guard !due else { return }; due = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [self] in if due { send() } }
     }
+    private func send() {
+        due = false; let all = data, to = file
+        disk.async {
+            guard let raw = try? JSONSerialization.data(withJSONObject: all) else { return }
+            try? raw.write(to: to, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
+    }
+    /// The app is being put away: save now and wait for it.
+    func flush() { if due { send() }; disk.sync {} }
 }
 
 /// Runs the same problem makers, ranks and rewards as learnwithatom.org, with no web page involved.
@@ -68,6 +81,9 @@ final class Engine {
     }
 
     @discardableResult func raw(_ call: String, _ args: [Any] = []) -> String {
+        #if DEBUG
+        let began = CACurrentMediaTime(); defer { let ms = (CACurrentMediaTime() - began) * 1000; if ms > 6 { NSLog("ATOM slow %@.%@ %.1f ms", app, call, ms) } }
+        #endif
         catchUp()
         let answer = js.objectForKeyedSubscript(name)?.objectForKeyedSubscript(call)?.call(withArguments: args)?.toString() ?? ""
         saveIfNeeded()

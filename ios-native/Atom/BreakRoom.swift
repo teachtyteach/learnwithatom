@@ -18,7 +18,6 @@ struct BreakView: View {
     @State private var spot: FunInfo.Spot?
     @State private var story = false
     private let icons = ["scramble": "shuffle", "missing": "character.magnify", "match": "square.grid.2x2.fill"]
-    private let tints = ["scramble": "#7a5cf0", "missing": "#0f9aa8", "match": "#e8670f"]
 
     var body: some View {
         ZStack {
@@ -77,8 +76,7 @@ struct BreakView: View {
         let on = f.ready && g.need.isEmpty
         return Button { if on { game = g } else { model.say(!g.need.isEmpty ? "\(g.name) opens at \(g.need)" : !f.need.isEmpty ? "The arcade opens at \(f.need)" : "Reach today’s goal to play") } } label: {
             HStack(spacing: 12) {
-                Image(systemName: icons[g.id] ?? "gamecontroller.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: snug ? 32 : 38, height: snug ? 32 : 38)
-                    .background(Color(hex: tints[g.id] ?? "#7a5cf0").gradient, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                Glyph(icon: icons[g.id] ?? "gamecontroller.fill", size: snug ? 34 : 40)
                 VStack(alignment: .leading, spacing: 0) { Text(g.name).font(.subheadline.weight(.semibold)); Text(g.need.isEmpty ? g.sub : "Opens at \(g.need)").font(.caption).foregroundStyle(palette.muted) }
                 Spacer(minLength: 0)
                 if g.best > 0 { Text("Best \(g.best)/\(g.of)").font(.caption.monospacedDigit()).foregroundStyle(palette.muted) }

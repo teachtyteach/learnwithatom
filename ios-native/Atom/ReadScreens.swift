@@ -33,7 +33,6 @@ struct BookCover: View {
 // MARK: - Home
 
 struct ReadHomeView: View {
-    @Binding var tab: String
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @State private var season = false
@@ -41,36 +40,29 @@ struct ReadHomeView: View {
     @State private var fun = false
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                ThemeBackground()
-                if let h = model.reading {
-                    GeometryReader { g in
-                        let wide = g.size.width > 700
-                        ViewThatFits(in: .vertical) {
-                            page(h, wide, false).frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
-                            page(h, wide, true).frame(maxHeight: .infinity, alignment: .top)
-                            ScrollView { page(h, wide, true) }.scrollIndicators(.hidden)
-                        }.frame(maxWidth: wide ? 1040 : 640).frame(maxWidth: .infinity)
-                    }
-                }
+        GeometryReader { g in
+            if let h = model.reading {
+                let wide = g.size.width > 700
+                ViewThatFits(in: .vertical) {
+                    page(h, wide, false).frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
+                    page(h, wide, true).frame(maxHeight: .infinity, alignment: .top)
+                    ScrollView { page(h, wide, true) }.scrollIndicators(.hidden)
+                }.frame(maxWidth: wide ? 1040 : 640).frame(maxWidth: .infinity)
             }
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(isPresented: $season) { SeasonView() }
-            .navigationDestination(isPresented: $library) { ClassLibraryView() }
-            .navigationDestination(isPresented: $fun) { BreakView() }
-            #if DEBUG
-            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("demo-fun"))) { _ in fun = true }
-            #endif
         }
+        .navigationDestination(isPresented: $season) { SeasonView() }
+        .navigationDestination(isPresented: $library) { ClassLibraryView() }
+        .navigationDestination(isPresented: $fun) { BreakView() }
+        #if DEBUG
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("demo-fun"))) { _ in fun = true }
+        #endif
     }
 
     @ViewBuilder private func page(_ h: ReadHome, _ wide: Bool, _ snug: Bool) -> some View {
         VStack(spacing: snug ? 8 : 12) {
-            SubjectSwitch()
             if wide { HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { hero(h, snug); book(h, snug); goal(h, snug) }; VStack(spacing: 12) { recent(h, snug); missions(h, snug); extras(h) } }
             } else { hero(h, snug); book(h, snug); goal(h, snug); if !snug { recent(h, snug) }; missions(h, snug); extras(h) }
-        }.padding(.horizontal, 16).padding(.vertical, snug ? 4 : 8)
+        }.padding(.horizontal, 16).padding(.bottom, snug ? 4 : 8)
     }
 
     private func hero(_ h: ReadHome, _ snug: Bool) -> some View {
@@ -111,17 +103,17 @@ struct ReadHomeView: View {
                         Text(b.title).font(.system(.headline, design: .serif)).lineLimit(2).multilineTextAlignment(.leading).minimumScaleFactor(0.85)
                         Text(b.left).font(.footnote).opacity(0.85).lineLimit(1)
                     }
-                    Spacer(minLength: 0); Image(systemName: "play.fill").font(.title3.weight(.bold))
+                    Spacer(minLength: 0); Image(systemName: "play.fill").font(.system(size: 15, weight: .bold)).frame(width: 36, height: 36).background(palette.onAccent.opacity(0.18), in: Circle())
                 }
-                .padding(.horizontal, 14).padding(.vertical, snug ? 8 : 11).frame(maxWidth: .infinity).background(palette.accent, in: RoundedRectangle(cornerRadius: 20, style: .continuous)).foregroundStyle(palette.dark ? Color.black.opacity(0.88) : .white).contentShape(Rectangle())
+                .padding(.horizontal, 14).padding(.vertical, snug ? 8 : 11).frame(maxWidth: .infinity).background(palette.accent, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).foregroundStyle(palette.onAccent).contentShape(Rectangle())
             }.buttonStyle(Press())
         } else {
             Button { library = true } label: {
                 HStack(spacing: 14) {
-                    Image(systemName: "books.vertical.fill").font(.title2)
-                    VStack(alignment: .leading, spacing: 1) { Text("Pick your first book").font(.headline); Text("18 stories and classics, ready to read").font(.subheadline).opacity(0.85).lineLimit(1).minimumScaleFactor(0.8) }
+                    Image(systemName: "books.vertical.fill").font(.title3).frame(width: 40, height: 40).background(palette.onAccent.opacity(0.18), in: Circle())
+                    VStack(alignment: .leading, spacing: 1) { Text("Pick your first book").font(.system(.title3, design: .serif, weight: .bold)); Text("18 stories and classics, ready to read").font(.subheadline).opacity(0.85).lineLimit(1).minimumScaleFactor(0.8) }
                     Spacer(minLength: 0); Image(systemName: "chevron.right").font(.footnote.weight(.bold)).opacity(0.7)
-                }.padding(.horizontal, 18).padding(.vertical, snug ? 10 : 14).frame(maxWidth: .infinity).background(palette.accent, in: RoundedRectangle(cornerRadius: 20, style: .continuous)).foregroundStyle(palette.dark ? Color.black.opacity(0.88) : .white).contentShape(Rectangle())
+                }.padding(.horizontal, 18).padding(.vertical, snug ? 10 : 14).frame(maxWidth: .infinity).background(palette.accent, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).foregroundStyle(palette.onAccent).contentShape(Rectangle())
             }.buttonStyle(Press())
         }
     }
@@ -162,7 +154,7 @@ struct ReadHomeView: View {
 
     private func extras(_ h: ReadHome) -> some View {
         VStack(spacing: 10) {
-            if let e = h.event { Card(padding: 12) { VStack(spacing: 6) { HStack { Image(systemName: "sparkles").foregroundStyle(Color(hex: e.color)); Text(e.name).font(.subheadline.weight(.semibold)); Spacer(); Text(e.left <= 0 ? "Last day" : "\(e.left) days left").font(.footnote).foregroundStyle(palette.muted) }; Bar(value: Double(e.have) / Double(max(1, e.of)), color: Color(hex: e.color), height: 5) } } }
+            if let e = h.event { Card(padding: 12) { VStack(spacing: 6) { HStack { Glyph(icon: "sparkles", size: 24, color: Color(hex: e.color)); Text(e.name).font(.subheadline.weight(.semibold)); Spacer(); Text(e.left <= 0 ? "Last day" : "\(e.left) days left").font(.footnote).foregroundStyle(palette.muted) }; Bar(value: Double(e.have) / Double(max(1, e.of)), color: Color(hex: e.color), height: 5) } } }
             HStack(spacing: 10) {
                 Button { season = true } label: {
                     Card(padding: 12) {
@@ -175,7 +167,7 @@ struct ReadHomeView: View {
                 Button { fun = true } label: {
                     Card(padding: 12) {
                         HStack(spacing: 10) {
-                            Image(systemName: "gamecontroller.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 36, height: 36).background(Color(hex: "#7a5cf0").gradient, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                            Glyph(icon: "gamecontroller.fill", size: 36)
                             VStack(alignment: .leading, spacing: 0) { Text("Break room").font(.subheadline.weight(.semibold)); Text("Games and calm").font(.caption).foregroundStyle(palette.muted) }.lineLimit(1).minimumScaleFactor(0.75)
                             Spacer(minLength: 0)
                         }
@@ -244,17 +236,31 @@ struct LibraryView: View {
         Button { picking = true } label: { Label("Open a file (EPUB, PDF, text)", systemImage: "folder") }
         Button { pasting = true } label: { Label("Paste text", systemImage: "doc.on.clipboard") }
     }
+    /// Nothing on the shelf yet: a few clear ways to start, all in one place.
     private var empty: some View {
-        VStack(spacing: 14) {
-            AtomView(look: model.look, float: true).frame(height: 130)
-            Text("What do you want to read?").font(.system(.title2, design: .serif, weight: .bold)).multilineTextAlignment(.center)
-            VStack(spacing: 10) {
-                Button("Stories and classics") { page = "class" }.buttonStyle(PrimaryButton()); Button("Find free books") { page = "free" }.buttonStyle(QuietButton())
-                if web { Button("Topics and articles") { looking = true }.buttonStyle(QuietButton()) }
-                Button("Open a file") { picking = true }.buttonStyle(QuietButton()); Button("Paste text") { pasting = true }.buttonStyle(QuietButton())
-            }.frame(maxWidth: 360)
-        }.padding(24)
+        GeometryReader { g in
+            let tall = g.size.height > 520
+            ScrollView {
+                VStack(spacing: tall ? 18 : 10) {
+                    VStack(spacing: tall ? 10 : 4) {
+                        AtomView(look: model.look, float: true).frame(width: tall ? 130 : 78, height: tall ? 140 : 84)
+                        Text("What do you want to read?").font(.system(.title2, design: .serif, weight: .bold)).multilineTextAlignment(.center)
+                    }
+                    Card(padding: 0) {
+                        VStack(spacing: 0) {
+                            way("books.vertical.fill", "Stories and classics", "18 to pick from. No internet needed.") { page = "class" }; line
+                            way("magnifyingglass", "Find free books", "Thousands of older books") { page = "free" }; line
+                            if web { way("globe", "Topics and articles", "Wikipedia, or any web link") { looking = true }; line }
+                            way("folder.fill", "Open a file", "EPUB, PDF or text") { picking = true }; line
+                            way("doc.on.clipboard.fill", "Paste text", "Anything you copied") { pasting = true }
+                        }
+                    }
+                }.padding(.horizontal, 16).padding(.vertical, 8).frame(maxWidth: 520).frame(maxWidth: .infinity, minHeight: g.size.height)
+            }.scrollBounceBehavior(.basedOnSize).scrollIndicators(.hidden)
+        }
     }
+    private var line: some View { Divider().padding(.leading, 65) }
+    private func way(_ i: String, _ t: String, _ s: String, _ go: @escaping () -> Void) -> some View { Button(action: go) { OptionRow(icon: i, title: t, text: s) }.buttonStyle(Press()) }
     private func tile(_ b: BookInfo) -> some View {
         Button { model.open(b.id) } label: {
             VStack(alignment: .leading, spacing: 5) {
