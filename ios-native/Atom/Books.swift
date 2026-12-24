@@ -121,11 +121,14 @@ struct NewBook { var title = ""; var author = ""; var chapters: [LibraryBook.Cha
     }
 
     private static var dictionary = false
-    static func define(_ word: String) async -> WordMeaning? {
+    static func readyDictionary() async {
         if !dictionary, let u = Bundle.main.url(forResource: "dictionary", withExtension: "json") {
             let t = await Task.detached { try? String(contentsOf: u, encoding: .utf8) }.value
             if let t { dictionary = Engine.read.raw("dict", [t]) == "ok" }
         }
+    }
+    static func define(_ word: String) async -> WordMeaning? {
+        await readyDictionary()
         return Engine.read.get(WordMeaning.self, "define", word)
     }
     static func forgetDictionary() { dictionary = false }

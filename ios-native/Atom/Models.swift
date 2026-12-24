@@ -57,7 +57,7 @@ struct Look: Decodable, Equatable {
     struct Sound: Decodable, Equatable { var type: String; var mul: Double; var len: Double; var gap: Double; var vol: Double }
     var theme = "auto"; var hat = ""; var face = ""; var neck = ""; var color = "g_base_x"; var accent: [String] = []; var celeb = ""; var stamp = ""; var title = "Rookie"
     var sound = Sound(type: "triangle", mul: 1, len: 1, gap: 0, vol: 1)
-    var name: [String]? = nil; var font: String? = nil; var pivot: String? = nil; var wfx: String? = nil     // Reading only
+    var name: [String]? = nil; var font: String? = nil; var pivot: String? = nil; var wfx: String? = nil; var win: [[Double]]? = nil     // Reading only
 }
 struct RewardCat: Decodable, Identifiable, Hashable { var id: String; var name: String; var sub: String; var have: Int; var of: Int; var using: String }
 struct RewardItem: Decodable, Identifiable, Hashable { var id: String; var name: String; var on: Bool; var use: Bool; var need: String; var have: Double; var of: Double; var img: String; var c: [String]; var group: String }

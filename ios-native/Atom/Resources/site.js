@@ -3811,7 +3811,7 @@ const THEME_LIST=[ // id, name, group, unlock (null = everyone)
   ['overgrown','Overgrown','Dark','Silver IV'],['coffee','Coffee','Dark','Gold V'],['synthwave','Synthwave','Dark','Gold II'],['forest','Forest','Dark','Platinum IV'],['ocean','Ocean','Dark','Emerald V'],
   ['grape','Grape','Dark','Emerald I'],['slate','Slate','Dark','Diamond III'],
   ['winter','Winter','Seasonal','Silver III'],['spring','Spring','Seasonal','Gold I'],['autumn','Autumn','Seasonal','Emerald III'],['summer','Summer','Seasonal','Diamond III'],['season','Seasonal','Seasonal','Diamond I'],
-  ['mist','Autumn Mist','Photo','Bronze III'],['falls','Waterfall','Photo','Silver IV'],['starfall','Starfall','Photo','Gold IV'],['rider','Winter Rider','Photo','Platinum V'],
+  ['mist','Autumn Mist','Painting','Bronze III'],['falls','Waterfall','Painting','Silver IV'],['starfall','Starfall','Painting','Gold IV'],['rider','Winter Rider','Painting','Platinum V'],
   ['stem','STEM Launch','Special','Units 1'],['aurora','Aurora','Special','Streak 7'],['valentine','Valentine','Special','Weekly 3'],['neon','Neon','Special','Solved 500'],
   ['goldleaf','Gold Leaf','Special','Units 5'],['earthday','Earth','Special','Weekly 6'],['prism','Prism','Special','Master'],
   ['pumpkin','Pumpkin','Holiday','Season halloween 12'],['spooky','Spooky','Holiday','Season halloween 15'],['witching','Witching Hour','Holiday','Season halloween 16'],
@@ -3993,8 +3993,8 @@ const REW_CATS=[['theme','Themes','Colors for the whole app'],['accent','Accent 
 function themeSwatch(id){
   if(id==='auto'){const a=tokOf('light'),b=tokOf('dark');return `<span class="tsw" style="background:linear-gradient(135deg,${a.bg} 50%,${b.bg} 50%);color:${a.ink}"><b style="color:${a.accent}">Aa</b><i style="background:${a.accent}"></i></span>`}
   const k=id==='season'?(()=>{const mo=new Date().getMonth();return mo>=2&&mo<=4?'spring':mo>=5&&mo<=7?'summer':mo>=8&&mo<=10?'autumn':'winter'})():id;
-  const t=tokOf(k)||tokOf('light');const photo={mist:'bg-autumn',falls:'bg-falls',starfall:'bg-starfall',rider:'bg-rider'}[k];
-  return `<span class="tsw" style="background:${photo?`linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.55)),url(https://learnwithatom.org/read/${photo}.jpg) center/cover,`:''}${t.bg};color:${t.ink}"><b style="color:${t.accent}">Aa</b><i style="background:${t.accent}"></i></span>`;
+  const t=tokOf(k)||tokOf('light');const photo={mist:1,falls:1,starfall:1,rider:1}[k];
+  return `<span class="tsw" style="background:${photo?`linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.55)),url(/scene-${k}.webp) center 62%/cover,`:''}${t.bg};color:${t.ink}"><b style="color:${t.accent}">Aa</b><i style="background:${t.accent}"></i></span>`;
 }
 const isDark=()=>document.documentElement.dataset.scheme==='dark';
 function itemSwatch(cat,it){

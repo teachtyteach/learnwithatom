@@ -170,6 +170,12 @@ extension Demo {
             @MainActor func go(_ n: String) { if let b = (Engine.read.get([BookInfo].self, "books") ?? []).first(where: { $0.title.contains(n) }) { m.open(b.id) } }
             switch shot {
             case "books": tab("learn")
+            case "break", "wrap", "wrapcard", "arc-scramble", "arc-missing", "arc-match", "calm-breathe", "calm-snow", "calm-ripples", "calm-lava", "calm-stars", "calm-rain":
+                if shot != "break" { Engine.read.debug("NATR.debug(\"stats.days[todayKey()].w=1400;stats.days['2026-01-05']={w:900000,ms:2e8,g:1000};store.set('pace:stats',stats)\")"); Engine.read.raw("wake"); m.refresh(); m.toast = nil; m.celebration = nil }
+                Demo.open = shot; NotificationCenter.default.post(name: Notification.Name("demo-fun"), object: nil)
+            case "web": Demo.open = "web:black hole"; tab("learn")
+            case "webpage": Demo.open = "web:https://simple.wikipedia.org/wiki/Black_hole"; tab("learn")
+            case "webnews": Demo.open = "web:https://science.nasa.gov/universe/black-holes/"; tab("learn")
             case "classlib", "free": Demo.open = shot; tab("learn")
             case "rewards", "stats", "settings": tab(shot)
             case "season", "badges", "themes": Demo.open = shot; tab("rewards")

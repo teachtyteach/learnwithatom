@@ -12,7 +12,7 @@ struct ReaderState: Decodable {
 }
 struct ReadPrefs: Decodable, Equatable {
     var name = ""; var goal = 1000; var weekdays = false; var chunk = 1; var size = 44.0; var pivotOn = true; var bold = false; var ramp = true; var coach = true; var recap = true
-    var rewind = 5; var ls = 0.0; var eyes = 20; var cap = 250; var free = false; var next = ""
+    var rewind = 5; var ls = 0.0; var eyes = 20; var cap = 250; var free = false; var next = ""; var web = true
 }
 
 /// Shows the words of one book, one after another, and keeps track of what was really read.

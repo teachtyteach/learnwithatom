@@ -47,7 +47,7 @@ final class AppModel: ObservableObject {
         prefs = Engine.math.get(Prefs.self, "settings") ?? Prefs()
         if subject == "read" { reading = Engine.read.get(ReadHome.self, "home"); if let r = reading { news(r.toasts, r.celeb) } } else { home = Engine.math.get(HomeInfo.self, "home") }
         if subject == "math" || units.isEmpty { units = Engine.math.get([MathUnit].self, "units") ?? [] }
-        sound.style = look.sound; sound.on = prefs.sound
+        sound.style = look.sound; sound.win = look.win ?? []; sound.on = prefs.sound
     }
 
     func palette(_ scheme: ColorScheme) -> Palette { Palette.make(look.theme == "auto" ? (scheme == .dark ? "dark" : "light") : look.theme, accent: look.accent) }
@@ -111,7 +111,7 @@ final class AppModel: ObservableObject {
     }
     func equip(_ cat: String, _ id: String) {
         engine.raw("equip", [cat, id]); refresh()
-        if prefs.haptics { Haptic.play("tick") }; if cat == "sound" { sound.play("rank") }
+        if prefs.haptics { Haptic.play("tick") }; if cat == "sound" || cat == "chime" { sound.play("rank") }
     }
 
     // MARK: Reading
@@ -186,11 +186,33 @@ final class AppModel: ObservableObject {
 /// Short chimes made on the fly, in whichever sound pack is picked.
 @MainActor final class SoundBox {
     var style = Look().sound
+    var win: [[Double]] = []        // Reading's win sound: pitch, slide to, start, length, shape, loudness
     var on = true
     private let engine = AVAudioEngine(), player = AVAudioPlayerNode()
     private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
     private var ready = false
     private let notes: [String: [(Double, Double)]] = ["good": [(660, 0.07), (880, 0.12)], "bad": [(196, 0.2)], "rank": [(523, 0.1), (659, 0.1), (784, 0.1), (1047, 0.3)], "mission": [(784, 0.08), (1047, 0.14)], "badge": [(880, 0.07), (1175, 0.07), (1568, 0.16)], "tick": [(1200, 0.04)], "end": [(523, 0.12), (392, 0.22)]]
+
+    private static func wave(_ shape: Int, _ p: Double) -> Double {
+        switch shape { case 0: return sin(2 * Double.pi * p); case 2: return p < 0.5 ? 0.6 : -0.6; case 3: return 2 * p - 1; default: return 4 * abs(p - 0.5) - 1 }
+    }
+    private func tune() {
+        let rate = format.sampleRate, notes = win.filter { $0.count == 6 }, end = min(5, notes.map { $0[2] + $0[3] }.max() ?? 0), count = Int((end + 0.05) * rate)
+        guard count > 0, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)), let out = buffer.floatChannelData?[0] else { return }
+        buffer.frameLength = AVAudioFrameCount(count); for i in 0..<count { out[i] = 0 }
+        for v in notes {
+            let first = Int(v[2] * rate), n = min(Int(v[3] * rate), count - first), slide: Double = v[1] > 0 ? log(v[1] / max(1, v[0])) : 0, loud = v[5] * 1.1
+            guard n > 1 else { continue }
+            var phase = 0.0
+            for i in 0..<n {
+                let x = Double(i) / Double(n), fade = exp(-7.5 * x), rise = min(1, Double(i) / 440)
+                out[first + i] += Float(Self.wave(Int(v[4]), phase) * loud * fade * rise)
+                phase += v[0] * exp(slide * x) / rate; if phase >= 1 { phase -= phase.rounded(.down) }
+            }
+        }
+        for i in 0..<count { out[i] = max(-0.95, min(0.95, out[i])) }
+        player.stop(); player.scheduleBuffer(buffer); player.play()
+    }
 
     func play(_ kind: String) {
         guard on, let seq = notes[kind] else { return }
@@ -200,15 +222,16 @@ final class AppModel: ObservableObject {
         }
         if !engine.isRunning { try? engine.start() }
         guard engine.isRunning else { return }
+        if kind == "rank", !win.isEmpty { tune(); return }
         let rate = format.sampleRate, total = seq.reduce(0) { $0 + $1.1 + style.gap } + (seq.last?.1 ?? 0) * style.len + 0.05, count = Int(total * rate)
         guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)), let out = buffer.floatChannelData?[0] else { return }
         buffer.frameLength = AVAudioFrameCount(count); for i in 0..<count { out[i] = 0 }
-        var t = 0.0
+        var t = 0.0; let shape = ["sine": 0, "triangle": 1, "square": 2, "sawtooth": 3][style.type] ?? 1
         for (f, d) in seq {
             let freq = f * style.mul, len = d * style.len, first = Int(t * rate), n = Int(len * rate)
             for i in 0..<n where first + i < count {
                 let x = Double(i) / rate, phase = (x * freq).truncatingRemainder(dividingBy: 1)
-                let wave: Double = switch style.type { case "square": phase < 0.5 ? 0.6 : -0.6; case "sawtooth": 2 * phase - 1; case "sine": sin(2 * .pi * phase); default: 4 * abs(phase - 0.5) - 1 }
+                let wave = Self.wave(shape, phase)
                 out[first + i] += Float(wave * 0.16 * style.vol * exp(-5 * x / len) * min(1, Double(i) / 60))
             }
             t += d + style.gap
