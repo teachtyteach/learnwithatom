@@ -62,9 +62,11 @@ struct ReadHomeView: View {
     @ViewBuilder private func page(_ h: ReadHome, _ wide: Bool, _ snug: Bool, _ tall: Bool = false) -> some View {
         VStack(spacing: 0) {
             if wide { HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { hero(h, snug); book(h, snug); goal(h, snug) }; VStack(spacing: 12) { recent(h, snug); missions(h, snug); extras(h) } }
-            } else { hero(h, snug && !tall); gap(snug); book(h, snug && !tall); gap(snug); goal(h, snug); gap(snug); if !snug, !h.recent.isEmpty { recent(h, snug); gap(snug) }; missions(h, snug && !tall); gap(snug); extras(h) }
-        }.padding(.horizontal, 16).padding(.bottom, snug ? 4 : 8)
+            } else { set(hero(h, snug && !tall)); gap(snug); set(book(h, snug && !tall)); gap(snug); set(goal(h, snug)); gap(snug); if !snug, !h.recent.isEmpty { recent(h, snug); gap(snug) }; set(missions(h, snug && !tall)); gap(snug); set(extras(h)) }
+        }.pageSides().padding(.bottom, snug ? 4 : 8)
     }
+    /// Cards keep their own height; only the gaps stretch.
+    private func set<V: View>(_ v: V) -> some View { v.fixedSize(horizontal: false, vertical: true) }
     private func gap(_ snug: Bool) -> some View { Gap(least: snug ? 8 : 12, most: 16) }
 
     private func hero(_ h: ReadHome, _ snug: Bool) -> some View {
@@ -198,7 +200,7 @@ struct LibraryView: View {
                             if books.count > 3 { Picker("Show", selection: $show) { Text("All").tag("all"); Text("Reading").tag("reading"); Text("New").tag("new"); Text("Finished").tag("done") }.pickerStyle(.segmented) }
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 98, maximum: 150), spacing: 16)], alignment: .leading, spacing: 18) { ForEach(list) { b in tile(b) } }
                             if list.isEmpty { Text(find.isEmpty ? "Nothing here yet." : "No matches.").foregroundStyle(palette.muted).padding(.top, 30) }
-                        }.padding(16).frame(maxWidth: 1000).frame(maxWidth: .infinity)
+                        }.padding(.vertical, 16).pageSides().frame(maxWidth: 1000).frame(maxWidth: .infinity)
                     }.scrollBounceBehavior(.basedOnSize)
                 }
                 if busy { ProgressView("Opening your book…").padding(24).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous)) }
@@ -245,7 +247,7 @@ struct LibraryView: View {
                             way("doc.on.clipboard.fill", "Paste text", "Anything you copied") { pasting = true }
                         }
                     }
-                }.padding(.horizontal, 16).padding(.vertical, 8).frame(maxWidth: 520).frame(maxWidth: .infinity, minHeight: g.size.height)
+                }.pageSides().padding(.vertical, 8).frame(maxWidth: 520).frame(maxWidth: .infinity, minHeight: g.size.height)
             }.scrollBounceBehavior(.basedOnSize).scrollIndicators(.hidden)
         }
     }
@@ -347,7 +349,7 @@ struct FreeBooksView: View {
             HStack(spacing: 10) {
                 HStack { Image(systemName: "magnifyingglass").foregroundStyle(palette.muted); TextField("Treasure Island, Poe, Verne…", text: $words).focused($typing).submitLabel(.search).autocorrectionDisabled().onSubmit(search) }.padding(.horizontal, 14).frame(height: 48).background(palette.surface, in: Capsule())
                 Button("Find", action: search).font(.body.weight(.semibold)).disabled(words.trimmingCharacters(in: .whitespaces).isEmpty || busy)
-            }.padding(.horizontal, 16).padding(.top, 6)
+            }.pageSides().padding(.top, 6)
             if hits.isEmpty { Spacer(); if busy { ProgressView() } else { Text(note).multilineTextAlignment(.center).foregroundStyle(palette.muted).padding(.horizontal, 36) }; Spacer(); Spacer()
             } else {
                 List(hits) { h in
@@ -358,7 +360,7 @@ struct FreeBooksView: View {
                             Spacer(minLength: 0); if getting == h.id { ProgressView() } else { Text("Read").font(.subheadline.weight(.bold)).foregroundStyle(palette.accent) }
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain).disabled(getting != nil).listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
-                }.scrollContentBackground(.hidden).contentMargins(.horizontal, 16, for: .scrollContent).contentMargins(.top, 4, for: .scrollContent)
+                }.scrollContentBackground(.hidden).contentMargins(.top, 4, for: .scrollContent).modifier(ListSides())
             }
         }
         .background { ThemeBackground() }.navigationTitle("Find free books").navigationBarTitleDisplayMode(.inline)
@@ -448,7 +450,7 @@ struct ReadStatsView: View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { numbers(s); WeekCard(week: s.week, unit: "words", bars: k.bars) }.frame(minWidth: 360); MonthCard(days: s.days, full: s.goal, unit: "words", grid: k.grid).frame(minWidth: 340) }
             VStack(spacing: 12) { numbers(s); WeekCard(week: s.week, unit: "words", bars: k.bars); MonthCard(days: s.days, full: s.goal, unit: "words", grid: k.grid) }
-        }.padding(.horizontal, 16).padding(.bottom, 10)
+        }.pageSides().padding(.bottom, 10)
     }
     private func numbers(_ s: Info) -> some View {
         NumberCard(items: [(s.words.formatted(), "words"), (s.minutes < 100 ? "\(s.minutes) min" : "\(s.minutes / 60) h", "reading"), ("\(s.books)", s.books == 1 ? "book done" : "books done"), ("\(s.streak)", "day streak"), ("\(s.wpm)", "words a minute"), (s.best.formatted(), "best day")])

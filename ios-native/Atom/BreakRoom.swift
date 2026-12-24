@@ -57,7 +57,7 @@ struct BreakView: View {
                 }
             }
             wrapped(f, snug)
-        }.padding(.horizontal, 16).padding(.vertical, snug ? 2 : 6)
+        }.pageSides().padding(.vertical, snug ? 2 : 6)
     }
 
     private func arcade(_ f: FunInfo, _ snug: Bool) -> some View {

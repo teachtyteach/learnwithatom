@@ -4,7 +4,7 @@ permissions: { contents: write }
 concurrency: { group: native3, cancel-in-progress: true }
 jobs:
   quick:
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
@@ -100,41 +100,23 @@ jobs:
             xcrun simctl shutdown "$U"
           done < shots.txt
           cp /tmp/ui/epub.txt out/ 2>/dev/null; true
-      - name: Fold
-        timeout-minutes: 9
+      - name: Bench and fold
+        timeout-minutes: 14
         continue-on-error: true
         run: |
-          set +e; L=$PWD/out/fold.txt; X=$(xcode-select -p); (xcrun simctl help; for h in io ui device status_bar; do echo "--- $h"; xcrun simctl help $h; done) > out/simctl.txt 2>&1
-          strings "$(xcrun -f simctl)" | grep -iE "fold|hinge|posture" | sort -u | head -30 >> $L
-          for A in Simulator DeviceHub; do for B in "$X/Applications/$A.app/Contents/MacOS/$A"; do [ -f "$B" ] && { echo "== $B" >> $L; strings "$B" | grep -iE "fold|hinge|posture" | sort -u | head -60 >> $L; }; done; done; ls "$X/Applications" >> $L
-          grep -rniE "fold|hinge|posture" "$X/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCUIAutomation.framework/Headers" 2>/dev/null | cut -c1-260 | head -30 >> $L
-          find "$X/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks" -name "*.swiftinterface" | xargs grep -hniE "fold|hinge|posture" 2>/dev/null | cut -c1-260 | head -30 >> $L
-          U=$(xcrun simctl list devices available | grep -F "iPhone Duo (" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1); xcrun simctl boot "$U"; perl -e "alarm 200; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1
-          open -a "$X/Applications/Simulator.app" --args -CurrentDeviceUDID "$U" || open -a Simulator; sleep 12
-          cat > /tmp/menus.scpt <<'S'
-          tell application "System Events"
-            set out to ""
-            repeat with p in (every process whose background only is false)
-              if name of p is in {"Simulator", "DeviceHub", "Device Hub"} then
-                repeat with m in menu bar items of menu bar 1 of p
-                  set out to out & "## " & (name of m) & linefeed
-                  try
-                    repeat with i in menu items of menu 1 of m
-                      set out to out & "   " & (name of i) & linefeed
-                      try
-                        repeat with j in menu items of menu 1 of i
-                          set out to out & "      " & (name of j) & linefeed
-                        end repeat
-                      end try
-                    end repeat
-                  end try
-                end repeat
-              end if
-            end repeat
-            return out
-          end tell
-          S
-          perl -e "alarm 60; exec @ARGV" osascript /tmp/menus.scpt > out/menus.txt 2>&1; screencapture -x out/mac.png
+          [ -f /tmp/built ] || exit 0; set +e; L=$PWD/out/fold.txt; X=$(xcode-select -p); echo "$X" >> $L
+          U=$(xcrun simctl list devices available | grep -F "iPhone Duo (" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1); xcrun simctl boot "$U"; perl -e "alarm 200; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null
+          DD0=$(xcrun simctl get_app_container "$U" com.teachtyteach.atom data); rm -f "$DD0/tmp/atom.txt"; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null; sleep 12; xcrun simctl terminate "$U" com.teachtyteach.atom
+          xcrun simctl launch "$U" com.teachtyteach.atom -shot bench > /tmp/pid.txt; P=$(grep -oE '[0-9]+$' /tmp/pid.txt); sleep 3; sample $P 34 5 -file /tmp/sample.txt > /dev/null 2>&1; head -c 1500000 /tmp/sample.txt | gzip > out/sample.gz; sleep 12; cp "$DD0/tmp/atom.txt" out/trace-bench.txt
+          find "$X/.." -maxdepth 6 -name "*.app" | grep -iE "simul|hub|device" >> $L; mdfind "kMDItemCFBundleIdentifier == 'com.apple.iphonesimulator'" >> $L; ls /Applications | head -40 >> $L
+          for D in "$X/Library/PrivateFrameworks" /Library/Developer/PrivateFrameworks "$X/../SharedFrameworks" "$X/Platforms/iPhoneSimulator.platform/Developer/Library" "$X/../Applications" "$X/../PlugIns" "$X/usr/bin"; do echo "== $D" >> $L; perl -e "alarm 60; exec @ARGV" grep -rlaE "[Hh]inge|[Uu]nfold|FoldState|foldState|[Pp]osture" "$D" 2>/dev/null | head -25 >> $L; done
+          xcrun simctl io "$U" screenConfig help >> $L 2>&1; xcrun simctl io "$U" screenConfig --display=1 help >> $L 2>&1; xcrun simctl io "$U" screenConfig --display=3 list >> $L 2>&1
+          SA=$(find "$X/.." -maxdepth 6 -name "Simulator.app" | head -1); [ -z "$SA" ] && SA=$(find "$X/.." -maxdepth 6 -name "*Hub*.app" | head -1); echo "app $SA" >> $L
+          for B in "$SA"/Contents/MacOS/*; do strings "$B" | grep -iE "fold|hinge|posture" | sort -u | head -60 >> $L; done
+          [ -n "$SA" ] && open "$SA"; sleep 14; screencapture -x out/mac.png
+          perl -e "alarm 60; exec @ARGV" osascript -e 'tell application "System Events" to get name of every process whose background only is false' >> $L 2>&1
+          PN=$(basename "$SA" .app); printf 'tell application "System Events"\nset out to ""\nrepeat with m in menu bar items of menu bar 1 of process "%s"\nset out to out & "## " & (name of m) & linefeed\ntry\nrepeat with i in menu items of menu 1 of m\nset out to out & "   " & (name of i) & linefeed\ntry\nrepeat with j in menu items of menu 1 of i\nset out to out & "      " & (name of j) & linefeed\nend repeat\nend try\nend repeat\nend try\nend repeat\nreturn out\nend tell\n' "$PN" > /tmp/menus.scpt
+          perl -e "alarm 90; exec @ARGV" osascript /tmp/menus.scpt > out/menus.txt 2>&1; true
       - name: Save results
         if: always()
         run: |

@@ -11,7 +11,7 @@ struct HomeTab: View {
             ZStack {
                 ThemeBackground()
                 VStack(spacing: 0) {
-                    SubjectSwitch().padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 8)
+                    SubjectSwitch().pageSides().padding(.top, 6).padding(.bottom, 8)
                     ZStack { if model.subject == "read" { ReadHomeView().transition(.opacity) } else { HomeView().transition(.opacity) } }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }.toolbar(.hidden, for: .navigationBar)
@@ -46,10 +46,12 @@ struct HomeView: View {
     @ViewBuilder private func page(_ h: HomeInfo, _ wide: Bool, _ snug: Bool, _ pass: Bool = true, _ tall: Bool = false) -> some View {
         VStack(spacing: 0) {
             if wide { HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { hero(h, snug); goButton(h, snug); seasonRow(h) }; VStack(spacing: 12) { games(h, snug); missions(h, snug) } }
-            } else { hero(h, snug && !tall); gap(snug); VStack(spacing: snug ? 8 : 12) { goButton(h, snug) }; gap(snug); games(h, snug); gap(snug); missions(h, snug); if pass { gap(snug); seasonRow(h) } }
-        }.padding(.horizontal, 16).padding(.bottom, snug ? 4 : 8)
+            } else { set(hero(h, snug && !tall)); gap(snug); set(VStack(spacing: snug ? 8 : 12) { goButton(h, snug) }); gap(snug); set(games(h, snug)); gap(snug); set(missions(h, snug)); if pass { gap(snug); set(seasonRow(h)) } }
+        }.pageSides().padding(.bottom, snug ? 4 : 8)
     }
 
+    /// Cards keep their own height; only the gaps stretch.
+    private func set<V: View>(_ v: V) -> some View { v.fixedSize(horizontal: false, vertical: true) }
     private func gap(_ snug: Bool) -> some View { Gap(least: snug ? 8 : 12, most: 16) }
 
     private func hero(_ h: HomeInfo, _ snug: Bool) -> some View {
@@ -305,7 +307,7 @@ struct RewardsView: View {
                 }
             }
             VStack(spacing: 8) { ForEach(Self.rows(cats, cols), id: \.first?.id) { line in HStack(spacing: 8) { ForEach(line) { c in tileLink(c, tile) } } } }
-        }.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8).fixedSize(horizontal: false, vertical: true)
+        }.pageSides().padding(.top, 4).padding(.bottom, 8).fixedSize(horizontal: false, vertical: true)
     }
     /// Every row is full. The first rows take one more tile when it does not come out even.
     private static func rows(_ l: [RewardCat], _ cols: Int) -> [[RewardCat]] {
@@ -353,7 +355,7 @@ struct CatPicture: View {
     @Environment(\.palette) private var palette
     private func sign(_ i: String) -> some View { Image(systemName: i).font(.system(size: 21, weight: .medium)).foregroundStyle(palette.accent) }
     private func worn(_ img: String, _ icon: String) -> some View {
-        Group { if img.isEmpty { sign(icon) } else { RewardPicture(cat: cat, id: cat, img: img, colors: []).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous)) } }
+        Group { if img.isEmpty { sign(icon) } else { RewardPicture(cat: cat, id: cat, img: img, colors: []).aspectRatio(1, contentMode: .fit).background(palette.accent.opacity(palette.dark ? 0.2 : 0.1)).clipShape(Circle()) } }
     }
     var body: some View {
         switch cat {
@@ -391,9 +393,9 @@ struct RewardListView: View {
     var body: some View {
         ScrollView {
             if ["title", "sound", "chime", "greet", "nflair", "font"].contains(cat.id) {
-                LazyVStack(spacing: 8) { ForEach(sorted) { i in tap(i) { row(i) } } }.padding(16)
+                LazyVStack(spacing: 8) { ForEach(sorted) { i in tap(i) { row(i) } } }.padding(.vertical, 16).pageSides()
             } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 170), spacing: 12)], spacing: 12) { ForEach(sorted) { i in tap(i) { tile(i) } } }.padding(16)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 170), spacing: 12)], spacing: 12) { ForEach(sorted) { i in tap(i) { tile(i) } } }.padding(.vertical, 16).pageSides()
             }
         }
         .environment(\.patient, true)
@@ -530,7 +532,7 @@ struct BadgesView: View {
                 ForEach(list.filter(\.on) + list.filter { !$0.on }) { b in
                     Button { open = b } label: { VStack(spacing: 6) { Medal(b: b, size: 72); Text(b.name).font(.caption.weight(.semibold)).lineLimit(2).multilineTextAlignment(.center).frame(height: 32, alignment: .top) } }.buttonStyle(Press()).accessibilityLabel("\(b.name). \(b.on ? "Earned" : b.how)")
                 }
-            }.padding(16)
+            }.padding(.vertical, 16).pageSides()
         }
         .background { ThemeBackground() }.navigationTitle("\(list.filter(\.on).count) of \(list.count) badges").navigationBarTitleDisplayMode(.inline)
         .onAppear { list = model.engine.get([Badge].self, "badges") ?? [] }
@@ -637,7 +639,7 @@ struct StatsView: View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { numbers(s); WeekCard(week: s.week, unit: "right", bars: k.bars) }.frame(minWidth: 360); MonthCard(days: s.days, full: 10, unit: "right", grid: k.grid).frame(minWidth: 340) }
             VStack(spacing: 12) { numbers(s); WeekCard(week: s.week, unit: "right", bars: k.bars); MonthCard(days: s.days, full: 10, unit: "right", grid: k.grid) }
-        }.padding(.horizontal, 16).padding(.bottom, 10)
+        }.pageSides().padding(.bottom, 10)
     }
     private func numbers(_ s: StatsInfo) -> some View {
         NumberCard(items: [("\(s.right)", "right"), ("\(s.streak)", "day streak"), ("\(s.row)", "best in a row"), ("\(s.mastered)/\(s.topics)", "topics"), ("\(s.tests)/\(s.units)", "unit tests"), ("\(s.quick)", "Quick Play")])

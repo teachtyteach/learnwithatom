@@ -240,7 +240,7 @@ struct ReaderScreen: View {
                     progress.opacity(r.playing ? 0.12 : 1)
                     controls(snug).opacity(r.playing ? 0.25 : 1)
                 }
-                .padding(.horizontal, 18).padding(.top, 4).padding(.bottom, 10).frame(maxWidth: 1000).frame(maxWidth: .infinity)
+                .pageSides().padding(.top, 4).padding(.bottom, 10).frame(maxWidth: 1000).frame(maxWidth: .infinity)
                 .animation(.easeOut(duration: 0.25), value: r.playing)
             }
         }
@@ -464,7 +464,7 @@ struct ContentsSheet: View {
                             }.id(c.i)
                         }
                     }
-                }.buttonStyle(.plain).scrollContentBackground(.hidden).background(palette.bg.ignoresSafeArea()).onAppear { if let c = r.chapter, c.i > 5 { proxy.scrollTo(c.i, anchor: .center) } }
+                }.buttonStyle(.plain).scrollContentBackground(.hidden).background(palette.bg.ignoresSafeArea()).task { guard let c = r.chapter, c.i > 5 else { return }; for _ in 0..<2 { proxy.scrollTo(c.i, anchor: .center); try? await Task.sleep(for: .milliseconds(30)) } }
             }.navigationTitle(r.title).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
     }
@@ -497,7 +497,7 @@ struct PageSheet: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 14) { ForEach(list) { p in VStack(spacing: 14) { Text(line(p)).lineSpacing(5).frame(maxWidth: .infinity, alignment: .leading); if r.breaks.contains(p.b) { SceneBreak() } }.id(p.a) } }.padding(20).frame(maxWidth: 720).frame(maxWidth: .infinity)
                 }
-                .onAppear { if let p = list.last(where: { $0.a <= r.cur }) { proxy.scrollTo(p.a, anchor: .center) } }
+                .task { guard let p = list.last(where: { $0.a <= r.cur }), p.a != list.first?.a else { return }; for _ in 0..<2 { proxy.scrollTo(p.a, anchor: .center); try? await Task.sleep(for: .milliseconds(30)) } }
             }
             .background(palette.bg.ignoresSafeArea()).navigationTitle(r.chapter?.title ?? r.title).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .environment(\.openURL, OpenURLAction { u in if u.scheme == "atomjump", let i = Int(u.absoluteString.dropFirst(9)) { r.jump(i); dismiss() }; return .handled })

@@ -77,7 +77,7 @@ struct QuestionScreen: View {
                     }
                 } else { turning(snug); bottom(tall: g.size.height > 740) }
             }
-            .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8).frame(maxWidth: wide ? 1100 : 640).frame(maxWidth: .infinity)
+            .pageSides().padding(.top, 4).padding(.bottom, 8).frame(maxWidth: wide ? 1100 : 640).frame(maxWidth: .infinity)
         }
         .onChange(of: s.id, initial: true) { _, _ in fresh() }
         .onChange(of: s.ln, initial: true) { old, new in fill(old, new) }
@@ -553,7 +553,7 @@ struct LessonScreen: View {
                 if all { Button("New example") { withAnimation(.snappy) { model.call("example") } }.buttonStyle(QuietButton()); Button("Your turn") { withAnimation(.snappy) { model.call("next") } }.buttonStyle(PrimaryButton())
                 } else { if lesson.shown == 0 { Button("Show all") { withAnimation(.snappy) { model.call("step", true) } }.buttonStyle(QuietButton()) }; Button(lesson.shown == 0 ? "Show step 1" : "Next step") { withAnimation(.snappy) { model.call("step", false) } }.buttonStyle(PrimaryButton()) }
             }
-        }.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8).frame(maxWidth: 680)
+        }.pageSides().padding(.top, 4).padding(.bottom, 8).frame(maxWidth: 680)
     }
     private var content: some View {
         VStack(spacing: 10) {

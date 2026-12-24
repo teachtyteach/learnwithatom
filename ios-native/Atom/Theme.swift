@@ -101,6 +101,9 @@ struct AtomView: View {
     var look: Look
     var float = false
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.patient) private var patient
+    @State private var dressed = false
+    private var parts: [String] { [look.color, look.neck, look.face, look.hat].filter { !$0.isEmpty } }
 
     /// The antenna sticks out above most hats, so it is trimmed off under them.
     private struct Trim: Shape {
@@ -121,6 +124,9 @@ struct AtomView: View {
         }
         .aspectRatio(264 / 286, contentMode: .fit)
         .modifier(Bob(on: float && !still))
+        // in a long list he shows up once, with everything on, never bare first
+        .opacity(!patient || dressed || parts.allSatisfy { Art.ready($0) != nil } ? 1 : 0).animation(.easeOut(duration: 0.15), value: dressed)
+        .task(id: parts) { guard patient, !dressed else { return }; let all = parts; await Task.detached(priority: .userInitiated) { for n in all { _ = Art.image(n) } }.value; dressed = true }
         .accessibilityElement(children: .ignore).accessibilityLabel("Atom")
     }
 }
@@ -241,10 +247,21 @@ extension View {
 }
 
 extension View {
-    /// Lists line up with the cards on the other screens.
-    func pageList(_ top: CGFloat = 4) -> some View {
-        scrollContentBackground(.hidden).background { ThemeBackground() }.contentMargins(.horizontal, 16, for: .scrollContent).contentMargins(.top, top, for: .scrollContent)
-    }
+    func pageList(_ top: CGFloat = 4) -> some View { scrollContentBackground(.hidden).background { ThemeBackground() }.contentMargins(.top, top, for: .scrollContent).modifier(ListSides()) }
+    /// The space at the left and right of a page. Lists and cards line up on every screen.
+    func pageSides() -> some View { modifier(PageSides()) }
+}
+
+/// A closed iPhone Duo keeps the clock and the tabs in a strip down the right side. The strip is already the margin on that side.
+private struct StripKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues { var strip: Bool { get { self[StripKey.self] } set { self[StripKey.self] = newValue } } }
+private struct PageSides: ViewModifier {
+    @Environment(\.strip) private var strip
+    func body(content: Content) -> some View { content.padding(.leading, strip ? 20 : 16).padding(.trailing, strip ? 0 : 16) }
+}
+struct ListSides: ViewModifier {
+    @Environment(\.strip) private var strip
+    func body(content: Content) -> some View { content.contentMargins(.horizontal, strip ? nil : 16, for: .scrollContent) }
 }
 
 /// The space between cards: it can grow a little, so a page fills its screen without scrolling.
