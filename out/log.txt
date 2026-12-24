@@ -1,0 +1,25 @@
+Xcode 26.3
+Build version 17C529
+    iPad,    iPad Air 11-inch,    iPad Air 13-inch,    iPad mini,    iPad Pro 11-inch,    iPad Pro 13-inch,    iPhone 16,    iPhone 16 Plus,    iPhone 16 Pro,    iPhone 16 Pro Max,    iPhone 16e,    iPhone 17,    iPhone 17 Pro,    iPhone 17 Pro Max,    iPhone Air,    iPhone SE, 19:52:26
+SIM OK 19:53:14
+com.teachtyteach.atom: 5490
+com.teachtyteach.atom: 5762
+com.teachtyteach.atom: 6349
+com.teachtyteach.atom: 6483
+shots iPhone SE (3rd generation) 19:57:10
+com.teachtyteach.atom: 17560
+com.teachtyteach.atom: 18035
+com.teachtyteach.atom: 18169
+com.teachtyteach.atom: 18647
+shots iPhone 17 Pro 20:03:50
+com.teachtyteach.atom: 22275
+com.teachtyteach.atom: 23340
+shots iPad Pro 11-inch (M4) 20:08:07
+REL OK  28M
+TAPS exit 0
+done
+	/tmp/ui-build/Logs/Test/Test-TapTests-2026.12.24_20-11-04-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
