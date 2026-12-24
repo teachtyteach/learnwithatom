@@ -1,4 +1,4 @@
-const CACHE = "atom-v142-k54637e", STATIC = "atom-static-2";
+const CACHE = "atom-v143-k3f5bdd", STATIC = "atom-static-2";
 const DATA = ["manifest.json", "classlib.json", "storylib.json"];
 const ASSETS = ["icon-atom-192.png", "icon-atom-512.png", "Lexend-Regular.woff2", "Lexend-Bold.woff2", "OpenDyslexic-Regular.woff2", "OpenDyslexic-Bold.woff2", "pdf_min.js", "pdf_worker_min.js", "dictionary.json", "atom-rocket.png", "/atom-head-c.webp", "/atom-head-b.webp", "ico-atom.png",
   "ico-cream.png", "ico-coral.png", "ico-atom-light.png", "ico-gold.png", "ico-diamond.png", "ico-a-blue.png", "ico-a-green.png", "ico-a-orange.png", "ico-a-purple.png", "ico-a-pink.png", "ico-a-teal.png", "ico-fern.png", "ico-hat.png", "ico-moth.png", "ico-stag.png", "ico-flame.png", "ico-owl.png", "ico-ghost.png"];
