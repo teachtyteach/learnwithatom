@@ -3,7 +3,7 @@ on: { push: { branches: [ios-check] } }
 permissions: { contents: write }
 jobs:
   build:
-    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-27] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
