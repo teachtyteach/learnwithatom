@@ -179,7 +179,7 @@ final class Reader: Identifiable {
         var s = cur; while s > max(lo, cur - 90), !stops(s - 1) { s -= 1 }
         var e = cur; while e < min(hi, cur + 90), !stops(e) { e += 1 }
         var a = cur; while a > max(lo, cur - 34), !ends.contains(a - 1) { a -= 1 }
-        if a > lo, !ends.contains(a - 1) { a = s }
+        if a > lo, !ends.contains(a - 1) { a = max(s, cur - 34) }
         var b = cur; while b < hi, b - cur < 170 { b += 1 }
         return (a, b, s...max(s, e))
     }
@@ -213,6 +213,7 @@ struct ReaderScreen: View {
     var body: some View {
         ZStack {
             ThemeBackground()
+            if palette.picture { palette.bg.opacity(0.7).ignoresSafeArea() }     // a soft veil, so the words are easy to read on any picture
             GeometryReader { g in
                 let snug = g.size.height < 620, wide = g.size.width > g.size.height && g.size.width > 640
                 VStack(spacing: snug ? 6 : 12) {
@@ -277,14 +278,16 @@ struct ReaderScreen: View {
     /// The page around the word, so it is easy to find your place. Tap any word to go there.
     private var context: some View {
         let v = r.around, id = model.look.font ?? "serif"
-        return VStack(alignment: .leading, spacing: 9) {
+        let text = VStack(alignment: .leading, spacing: 9) {
             if r.chapters.count > 1, let c = r.chapter, v.a == c.start { Text(c.title).font(.system(.headline, design: .serif)) } else if v.a > 0, r.breaks.contains(v.a - 1) { SceneBreak() }
             ForEach(Para.split(r, v.a, v.b)) { p in
                 Text(line(p, v.sent, id)).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
                 if r.breaks.contains(p.b), p.b < v.b { SceneBreak() }
             }
         }
-        .frame(maxWidth: 640, maxHeight: .infinity, alignment: .topLeading).clipped()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // the text may be longer than its place: it is cut off softly at the bottom
+        return Color.clear.overlay(alignment: .top) { text }.clipped().frame(maxWidth: 640)
         .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.78), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
         .overlay(alignment: .bottomTrailing) {
             Button { sheet = .page } label: { Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 14, weight: .bold)).frame(width: 42, height: 42).background(palette.surface, in: Circle()).shadow(color: .black.opacity(0.14), radius: 5, y: 2).contentShape(Circle()) }.buttonStyle(Press()).accessibilityLabel("See the page")

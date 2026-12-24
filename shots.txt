@@ -1,3 +1,3 @@
-iPhone SE (3rd generation)|r-epub r-epubplay r-epubbreak r-rewards home
-iPhone 17 Pro|r-epub r-epubcard r-epubplay r-reader r-rewards
-iPad Pro 11-inch (M4)|r-epub r-epubplay
+iPhone SE (3rd generation)|r-epubbreak r-reader r-epub+dress r-books
+iPhone 17 Pro|r-epubbreak r-reader r-reader+dress r-reader+dark
+iPad Pro 11-inch (M4)|r-reader r-books
