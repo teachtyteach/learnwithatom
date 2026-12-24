@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><link rel="preload" as="image" href="/atom-fly.webp"><script>try{document.documentElement.style.background=localStorage.getItem('atom:load:read').split('|')[0]}catch(e){}</script>
 <meta name="atom-app" content="1">
-<meta name="atom-build" content="atom-v166-k4aa4d4"><!-- keep the same as CACHE in sw.js -->
+<meta name="atom-build" content="atom-v168-kc01406"><!-- keep the same as CACHE in sw.js -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atom</title>
 <meta name="description" content="Atom is a free speed reader. Words show up one at a time so your eyes stay still. No account, no ads, works offline. Made for STEM Launch.">
@@ -12485,6 +12485,16 @@ html.as-wide.as-read #library{max-width:1000px}
  html.as.as-tight.as-read #recent .cover{height:92px;aspect-ratio:auto}html.as.as-tight.as-read #recent .btile .bar{display:none}html.as.as-tight.as-read .recenthead{margin-bottom:-2px}}
 @media(max-width:999px){html.as.as-tight.as-read #continue .hbody>.go{white-space:nowrap;padding-left:12px;padding-right:12px;font-size:16px}html.as.as-tight.as-read #continue .hrow{gap:8px}html.as.as-tight.as-read #continue .hrow :is(svg,.ring){width:38px!important;height:38px!important}}
 @media(max-width:999px){html.as.as-tight.as-read #continue .hbody>:not(.hrow):not(.go){grid-column:1/-1}html.as.as-tight.as-read #continue .hbody>.bk-author{margin-top:-6px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+/* Reading: History, badges and My library on one page */
+html.as.as-read body[data-screen=stats] #stats.as-cols{display:block!important}html.as-wide.as-read #stats.as-cols:not([data-tab=hist]){column-count:1;max-width:760px}
+html.as-wide.as-read #badges{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:12px 6px}html.as-wide.as-read #badges .shelfrow{display:contents}html.as-wide.as-read #badges>.fine{grid-column:1/-1}
+html.as-wide.as-read #stats[data-tab=badge]{max-width:1100px!important}
+.as-row{display:flex;gap:8px;align-items:center;margin:8px 0}.as-row #libSearch{flex:1;min-width:0;margin:0!important}.as-row select{flex:none;min-height:46px;border-radius:14px}
+html.as-read #shelf .shelfbar{margin:8px 0 10px}html.as-wide.as-read #shelfGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:999px){html.as.as-tight.as-read #classCard2{padding-top:6px;padding-bottom:6px;min-height:0;margin:0}html.as.as-tight.as-read #classCard2 .clt span{display:none}html.as.as-tight.as-read #classCard2 .spines{transform:scale(.8)}html.as.as-tight.as-read #shelfGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+ html.as.as-tight.as-read #shelfGrid .bt{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}}
+@media(max-width:999px){html.as.as-tight.as-read #shelf{gap:8px}html.as.as-tight.as-read #shelf .as-row,html.as.as-tight.as-read #shelf .shelfbar{margin:0}html.as.as-tight.as-read #shelfNote:empty{display:none}html.as.as-tight.as-read #shelfGrid .cover{height:100px;aspect-ratio:auto}html.as.as-tight.as-read #shelfGrid{margin-top:4px}html.as.as-tight.as-read #shelfGrid .btile .bar{display:none}}
+@media(max-height:760px){html.as-wide.as-read #badges{zoom:.8;gap:4px}}
 </style><script>/* App layout (Dec 2026). Runs on the website too since Dec 24 (html.as-web). In the old wrapper app html.as-app is set.
    Wide screens (Chromebooks, laptops) show the parts side by side. Narrow ones use tabs.
    Rules: nothing moves sideways. A screen fits on one page. If it can't, it is split into tabs. Only then may it scroll. */
@@ -12585,6 +12595,11 @@ html.as-wide.as-read #library{max-width:1000px}
       var hd = $(':scope > header', b), fl = $('#funTiles'); if (!hd || !fl) return; $('#rdProg') && $('#rdProg').classList.add('as-gone');
       if (W) { cols(b, hd, [[$('#rwPv')], [$('#rwQuests')], [$('#boxTile')]]); return; }
       tabs('rrewards', hd, [['Collect', [$('#rwPv'), $('#xTiles')]], ['Missions', [$('#rwQuests')]], ['More', [$('#nextCard'), $('#boxTile'), fl.previousElementSibling, fl]]]);
+    } else if (page === 'read' && b.id === 'stats' && !$(':scope > .as-seg', b)) {   // History: one part at a time, or three side by side
+      var hs = $$(':scope > [data-st=hist]', b), cal = $('#calCard'), ci = hs.indexOf(cal); if (ci < 1) return; var hp = [hs.slice(0, ci), [cal], hs.slice(ci + 1)];
+      if (W) cols(b, $('#stTabs'), hp); else { tabs('hist', $('#stTabs'), [['Totals', hp[0]], ['Calendar', hp[1]], ['Year', hp[2]]]); var hb = $(':scope > .as-seg', b); if (hb) hb.dataset.st = 'hist'; }
+    } else if (page === 'read' && b.id === 'shelf' && !$('.as-row', b)) {
+      var ls = $('#libSearch'), so = $('#shelfSort'), rw1 = document.createElement('div'); if (!ls || !so) return; rw1.className = 'as-row'; ls.before(rw1); rw1.appendChild(ls); rw1.appendChild(so);
     } else if (page === 'home' && !$('.as-more')) homeMenu(b);
   }
 
