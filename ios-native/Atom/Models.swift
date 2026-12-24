@@ -1,6 +1,6 @@
 import Foundation
 
-struct Celebration: Decodable, Equatable { var rank: String; var img: String; var unlocks: [String] }
+struct Celebration: Decodable, Equatable { var rank: String; var img: String; var unlocks: [String]; var tier: Bool? = nil }
 
 struct Mission: Decodable, Identifiable { var id: String; var text: String; var have: Int; var of: Int; var done: Bool { have >= of } }
 
@@ -13,7 +13,8 @@ struct HomeInfo: Decodable {
     var name: String; var hello: String; var rp: Double; var rank: String; var img: String; var lo: Double; var hi: Double; var nextRank: String
     var title: String; var stamp: String; var streak: Int; var shields: Int; var warm: Bool; var started: Bool
     var go: Go?; var pre: Int; var missions: [Mission]; var weekly: Weekly; var mistakes: Int; var canReview: Bool; var mystery: String
-    var boss: Boss; var season: Season; var pass: Pass?; var best: Int
+    var boss: Boss; var season: Season; var pass: Pass?; var best: Int; var t10: Ten?
+    struct Ten: Decodable { var have: Int; var of: Int; var done: Bool }
 }
 
 struct Topic: Decodable, Identifiable, Hashable { var id: String; var name: String; var mastered: Bool; var have: Int; var need: Int; var flag: Bool; var right: Int; var lesson: Bool }
@@ -36,7 +37,7 @@ struct LessonInfo: Decodable { var id: String; var name: String; var unit: Strin
 struct ResultInfo: Decodable {
     struct Row: Decodable, Identifiable { var id: String; var name: String; var ok: Bool; var text: String }
     var kind: String; var good: Bool; var big: String; var title: String; var text: String; var rp: Double?; var note: String?; var unlocks: [String]?
-    var rows: [Row]; var unit: Double; var topic: String; var again: String; var k: Int?; var a: Int?; var s: Int?
+    var rows: [Row]; var unit: Double; var topic: String; var again: String; var k: Int?; var a: Int?; var s: Int?; var streak: Int?; var path: [String]?; var solid: [String]?
 }
 
 /// Whatever a practice session is showing right now.
@@ -46,7 +47,7 @@ struct SessionView: Decodable {
     var q: Question?; var done: Bool?; var tries: Int?; var hint: String?; var hintES: String?; var hintSteps: [String]?; var hintWork: String?
     var canHint: Bool?; var hintLabel: String?; var skip: Bool?; var lives: Int?; var hp: Double?; var boss: String?; var until: Double?
     var score: Int?; var correct: Int?; var total: Int?; var streak: Int?; var rp: Double?; var mastered: Bool?; var need: Int?; var have: Int?; var warmStart: Bool?
-    var fb: Feedback?; var next: String?; var lnKind: String?; var ln: LineInfo?
+    var fb: Feedback?; var next: String?; var lnKind: String?; var ln: LineInfo?; var drag: DragInfo?; var gapOffer: String?; var skipLabel: String?; var track: [Bool]?
     var lesson: LessonInfo?; var result: ResultInfo?
     var toasts: [[String]]?; var sounds: [String]?; var celeb: Celebration?
 }

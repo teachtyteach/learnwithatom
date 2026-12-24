@@ -65,7 +65,9 @@ struct HomeView: View {
     @ViewBuilder private func goButton(_ h: HomeInfo, _ snug: Bool) -> some View {
         if h.pre == 1 { big("Finish your starting check", "Picks up where you stopped", "flag.checkered", snug: snug) { model.start("pre") }
         } else if h.pre == 2, !h.started { big("Find your starting spot", "A short check. Not graded.", "flag.checkered", snug: snug) { picking = true } }
-        if let go = h.go, h.pre != 1 { big(go.first ? "Start learning" : "Continue", "\(go.label) · \(go.name)", "play.fill", quiet: h.pre == 2 && !h.started, snug: snug) { model.start("practice", go.topic) } }
+        let fresh = h.pre == 2 && !h.started, ten = h.t10, open = ten?.done != true && h.pre != 1
+        if open, let t = ten { big("Today’s 10", t.have > 0 ? "\(t.have) done. \(t.of - t.have) to go." : "Ten problems picked for you", "bolt.fill", quiet: fresh, snug: snug) { model.start("t10") } }
+        if let go = h.go, h.pre != 1, !fresh { big(go.first ? "Start learning" : "Continue", "\(go.label) · \(go.name)", "play.fill", quiet: open, snug: snug) { model.start("practice", go.topic) } }
     }
     private func big(_ t: String, _ s: String, _ icon: String, quiet: Bool = false, snug: Bool, _ go: @escaping () -> Void) -> some View {
         Button(action: go) {
@@ -83,7 +85,7 @@ struct HomeView: View {
     private func today(_ h: HomeInfo, _ snug: Bool) -> some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: snug ? 7 : 10) {
             tile("Warm-up", h.warm ? "Done today" : "3 quick ones", "sun.max.fill", palette.flame, done: h.warm, snug: snug) { model.start("warm") }
-            if h.canReview { tile("Smart Review", "8 for you", "arrow.triangle.2.circlepath", Color(hex: "#2f8cf5"), snug: snug) { model.start("review") }
+            if h.t10?.done == true { tile("Today’s 10", "Done. 10 more?", "bolt.fill", Color(hex: "#2f8cf5"), done: true, snug: snug) { model.start("t10more") }
             } else { tile("Boss of the Week", h.boss.beat ? "Beaten!" : h.boss.name, "shield.lefthalf.filled", Color(hex: h.boss.color), done: h.boss.beat, snug: snug) { model.start("boss") } }
             tile("Mystery", h.mystery.isEmpty ? "One try" : h.mystery == "win" ? "Solved" : "New tomorrow", "questionmark.circle.fill", Color(hex: "#7c4fe0"), done: !h.mystery.isEmpty, snug: snug) { model.start("mystery") }
             tile("Quick Play", h.best > 0 ? "Best: \(h.best)" : "60 seconds", "bolt.fill", Color(hex: "#c49412"), snug: snug) { model.start("rapid") }

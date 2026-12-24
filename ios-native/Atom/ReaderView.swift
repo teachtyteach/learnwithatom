@@ -28,6 +28,7 @@ final class Reader: Identifiable {
     var prefs: ReadPrefs
     var recap: ReaderState.Recap?
     var finished: ReaderState.Finished?
+    var won: ReaderState.Finished?          // the big moment, before the numbers
     var rest = false                        // time to look far away
     @ObservationIgnored weak var model: AppModel?
     @ObservationIgnored private var from = 0
@@ -100,7 +101,7 @@ final class Reader: Identifiable {
         guard playing, mine == run else { return }
         let atEnd = last >= words.count - 1, turn = chapters.contains { $0.start == last + 1 }
         if atEnd || turn || last - from >= 40 { log(to: last) }
-        if atEnd || recap != nil || finished != nil { stop(); return }
+        if atEnd || recap != nil || finished != nil || won != nil { stop(); return }
         cur = last + 1
         if prefs.eyes > 0, tired > Double(prefs.eyes) * 60 { tired = 0; stop(); rest = true; return }
         next()
@@ -110,14 +111,14 @@ final class Reader: Identifiable {
         guard end >= from else { return }
         let now = clock, s = Engine.read.get(ReaderState.self, "read", from, end, (now - since) * 1000, (now - began) * 1000)
         tired += now - since; from = end + 1; since = now; take(s)
-        if let r = s?.recap { recap = r; waitingFinish = s?.finished } else if let f = s?.finished { finished = f }
+        if let r = s?.recap { recap = r; waitingFinish = s?.finished } else if let f = s?.finished { won = f }
         else if s?.ended == true { model?.say("End of the book. Read most of it to count it as finished.") }
     }
     func pause() {
         guard playing else { return }
         if cur > from { log(to: cur - 1) }
         stop()
-        if recap == nil, finished == nil, let s = Engine.read.get(ReaderState.self, "rest") { take(s); if let t = s.tryWpm, t > 0 { state.tryWpm = t } }
+        if recap == nil, finished == nil, won == nil, let s = Engine.read.get(ReaderState.self, "rest") { take(s); if let t = s.tryWpm, t > 0 { state.tryWpm = t } }
     }
     private func stop() {
         playing = false; run += 1; paused = true
@@ -154,7 +155,7 @@ final class Reader: Identifiable {
         if let s = try? JSONDecoder().decode(ReaderState.self, from: Data(t.utf8)) { model?.news(s.toasts ?? [], s.celeb) }
         skipRecap(); return true
     }
-    func skipRecap() { recap = nil; if last < words.count - 1 { cur = last + 1; last = group(cur) }; if let f = waitingFinish { waitingFinish = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.finished = f } } }
+    func skipRecap() { recap = nil; if last < words.count - 1 { cur = last + 1; last = group(cur) }; if let f = waitingFinish { waitingFinish = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.won = f } } }
     func close() {
         pause(); if let s = Engine.read.get(ReaderState.self, "close") { model?.news(s.toasts ?? [], s.celeb) }
     }
@@ -193,6 +194,7 @@ struct ReaderScreen: View {
             }
         }
         .overlay(alignment: .top) { ToastView() }
+        .overlay { if let f = r.won, model.celebration == nil { BigWin(kick: "You finished it", title: f.title, sub: f.books == 1 ? "Your first book. That’s a big one." : "That’s \(f.books) books now.", button: "See how it went") { r.finished = f; r.won = nil }.transition(.opacity) } }
         .overlay { if let c = model.celebration { CelebrationView(c: c) } }
         .onChange(of: phase) { _, p in if p != .active { r.pause() } }
         .sheet(item: $sheet) { s in

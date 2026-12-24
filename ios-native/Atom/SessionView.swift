@@ -55,6 +55,7 @@ struct QuestionScreen: View {
     @State private var shake = 0.0
     @State private var vals: [String] = []
     @State private var at = 0
+    @State private var spots: [CGPoint] = []
     @Environment(\.horizontalSizeClass) private var width
 
     private var q: Question { s.q ?? Question(ask: "", askES: "", eq: "", eq2: "", vis: "", type: "num", fmt: "", choices: [], choicesES: [], topic: "", right: -1, show: "") }
@@ -79,6 +80,7 @@ struct QuestionScreen: View {
             .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8).frame(maxWidth: wide ? 1100 : 640).frame(maxWidth: .infinity)
         }
         .onChange(of: s.id) { _, _ in a = ""; b = ""; second = false; picked = nil; crossed = [] }
+        .onChange(of: s.id, initial: true) { _, _ in spots = s.drag?.start ?? [] }
         .onChange(of: s.ln, initial: true) { old, new in fill(old, new) }
         .onChange(of: s.fb) { _, f in
             guard let f else { return }
@@ -125,6 +127,8 @@ struct QuestionScreen: View {
             if s.mode == "boss" { Bar(value: s.hp ?? 1, color: Color(hex: s.boss ?? "#e8670f"), height: 10).accessibilityLabel("Boss health")
             } else if s.mode == "practice", s.mastered == false, let need = s.need, need > 0 {
                 HStack(spacing: 5) { ForEach(0..<need, id: \.self) { k in Capsule().fill(k < (s.have ?? 0) ? palette.accent : palette.ink.opacity(0.12)).frame(height: 6) } }.animation(.snappy, value: s.have).accessibilityElement().accessibilityLabel("\(s.have ?? 0) of \(need) to master")
+            } else if let t = s.track, let n = s.n, n > 0 {
+                HStack(spacing: 5) { ForEach(0..<n, id: \.self) { k in Capsule().fill(k < t.count ? (t[k] ? palette.good : palette.flame) : k == t.count ? palette.accent.opacity(0.55) : palette.ink.opacity(0.12)).frame(height: 6) } }.animation(.snappy, value: t).accessibilityElement().accessibilityLabel("\(t.count) of \(n) done")
             } else if let n = s.n, n > 0 { Bar(value: (Double(s.i ?? 0) + (done && n < 100 ? 1 : 0)) / Double(n), color: palette.accent) }
         }
     }
@@ -132,7 +136,13 @@ struct QuestionScreen: View {
     // MARK: Question
 
     @ViewBuilder private func middle(_ snug: Bool) -> some View {
-        if let l = s.ln {
+        if let d = s.drag {
+            VStack(spacing: snug ? 8 : 10) {
+                card(snug).fixedSize(horizontal: false, vertical: true)
+                DragGraph(d: d, spots: $spots, done: done) { if model.prefs.haptics { UISelectionFeedbackGenerator().selectionChanged() } }.frame(minHeight: snug ? 190 : 240).modifier(Shake(times: shake))
+                if done || s.fb != nil || !(s.hint ?? "").isEmpty { ViewThatFits(in: .vertical) { VStack(spacing: 8) { notes }; ScrollView { VStack(spacing: 8) { notes } }.scrollIndicators(.hidden) }.frame(maxHeight: snug ? 190 : 260).fixedSize(horizontal: false, vertical: true) }
+            }.frame(maxHeight: .infinity, alignment: .top)
+        } else if let l = s.ln {
             VStack(spacing: snug ? 8 : 10) {
                 ViewThatFits(in: .vertical) {
                     card(snug)
@@ -188,7 +198,7 @@ struct QuestionScreen: View {
                 if let l = s.ln {
                     if let g = l.story, !g.rows.isEmpty { StoryRows(rows: g.rows) }
                     ForEach(Array(l.blocks.enumerated()), id: \.offset) { _, h in RichView(h, size: snug ? 19 : 21, weight: .semibold, center: true).frame(maxWidth: .infinity) }
-                } else if typed { AnswerBoxes(fmt: q.fmt, pair: q.type == "pair", a: a, b: b, second: $second, done: done, right: s.fb?.kind == "good", snug: snug).frame(maxWidth: .infinity).modifier(Shake(times: shake)) }
+                } else if typed, s.drag == nil { AnswerBoxes(fmt: q.fmt, pair: q.type == "pair", a: a, b: b, second: $second, done: done, right: s.fb?.kind == "good", snug: snug).frame(maxWidth: .infinity).modifier(Shake(times: shake)) }
             }
         }
     }
@@ -205,6 +215,15 @@ struct QuestionScreen: View {
                 }
             }.transition(.move(edge: .bottom).combined(with: .opacity))
         }
+        if let id = s.gapOffer {
+            Card(padding: 14) {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) { Text("This one keeps getting in your way.").font(.subheadline.weight(.bold)); Text("A few quick questions will show why. No points lost.").font(.footnote).foregroundStyle(palette.muted) }.fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Button { withAnimation(.snappy) { model.start("gap", id) } } label: { Text("Find out").font(.subheadline.weight(.bold)).foregroundStyle(palette.onAccent).padding(.horizontal, 14).frame(minHeight: 40).background(palette.accent, in: Capsule()) }.buttonStyle(Press())
+                }
+            }.transition(.scale(scale: 0.96).combined(with: .opacity))
+        }
         if let f = s.fb { FeedbackCard(f: f).transition(.move(edge: .bottom).combined(with: .opacity)) }
     }
 
@@ -214,6 +233,8 @@ struct QuestionScreen: View {
         VStack(spacing: 9) {
             if done && s.mode != "rapid" {
                 Button(s.next ?? "Next") { withAnimation(.snappy) { model.call("next") } }.buttonStyle(PrimaryButton(color: s.fb?.kind == "good" ? Color(hex: "#1f8a4c") : nil)).keyboardShortcut(.defaultAction)
+            } else if let d = s.drag {
+                HStack(spacing: 10) { extras; Button("Check") { checkGraph() }.buttonStyle(PrimaryButton()).disabled(spots == d.start).keyboardShortcut(.defaultAction) }
             } else if let l = s.ln {
                 if l.t == "type" {
                     Keypad(tall: tall, pair: l.boxes.count > 1, press: press)
@@ -236,7 +257,7 @@ struct QuestionScreen: View {
     }
 
     @ViewBuilder private var extras: some View {
-        if s.skip == true { Button("Not learned yet") { withAnimation(.snappy) { model.call("skip") } }.buttonStyle(QuietButton()) }
+        if s.skip == true { Button(s.skipLabel ?? "Not learned yet") { withAnimation(.snappy) { model.call("skip") } }.buttonStyle(QuietButton()) }
         if s.ln == nil, !done, let k = s.lnKind, !k.isEmpty, (s.hint ?? "").isEmpty { Button(k == "story" ? "Coach me" : "Line by line") { flip() }.buttonStyle(QuietButton()) }
         else if s.canHint == true { Button(s.hintLabel ?? "Hint") { withAnimation(.snappy) { model.call("hint") } }.buttonStyle(QuietButton()) }
     }
@@ -265,6 +286,11 @@ struct QuestionScreen: View {
         default: if t.count < 12 { t += key }
         }
         return t
+    }
+
+    private func checkGraph() {
+        guard let d = try? JSONEncoder().encode(spots.map { [Double($0.x), Double($0.y)] }), let t = String(data: d, encoding: .utf8) else { return }
+        withAnimation(.snappy) { model.call("drag", t) }
     }
 
     // MARK: Line by line
@@ -527,6 +553,7 @@ struct ResultScreen: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @State private var shown = false
+    @State private var big = true
     var body: some View {
         VStack(spacing: 14) {
             ViewThatFits(in: .vertical) { VStack(spacing: 14) { Spacer(minLength: 0); top; rows; Spacer(minLength: 0) }; ScrollView { VStack(spacing: 14) { top; rows }.padding(.top, 20) }.scrollIndicators(.hidden) }
@@ -536,12 +563,13 @@ struct ResultScreen: View {
             }
         }
         .padding(.horizontal, 20).padding(.bottom, 8).frame(maxWidth: 560)
-        .background { if r.good, !model.prefs.simple { ConfettiView(emoji: model.look.celeb).ignoresSafeArea() } }
+        .background { if r.good, !model.prefs.simple, r.kind != "test" { ConfettiView(emoji: model.look.celeb).ignoresSafeArea() } }
+        .overlay { if big, r.kind == "test", r.good, !model.prefs.simple { BigWin(kick: r.big == "100%" ? "Perfect score" : "Unit test passed", title: model.unit(r.unit)?.name ?? r.title, sub: "\(r.big) right", list: r.unlocks ?? [], button: "See my results") { big = false }.padding(.horizontal, -20).padding(.bottom, -8).transition(.opacity) } }
         .onAppear { withAnimation(.spring(duration: 0.6, bounce: 0.35)) { shown = true } }
     }
     private var top: some View {
         VStack(spacing: 9) {
-            if !model.prefs.simple { AtomView(look: model.look, float: true).frame(height: 130).scaleEffect(shown ? 1 : 0.5) }
+            if model.prefs.simple { EmptyView() } else if r.good, ["t10", "lesson", "gapdone"].contains(r.kind) { FlightView().frame(width: 190, height: 190).padding(.vertical, -14).accessibilityHidden(true) } else { AtomView(look: model.look, float: true).frame(height: 130).scaleEffect(shown ? 1 : 0.5) }
             if !r.big.isEmpty { Text(r.big).font(.system(size: 62, weight: .heavy, design: .rounded)).foregroundStyle(r.good ? palette.accent : palette.ink) }
             Text(r.title).font(.system(.title, design: .serif, weight: .bold)).multilineTextAlignment(.center)
             Text(r.text).foregroundStyle(palette.muted).multilineTextAlignment(.center)
@@ -549,6 +577,9 @@ struct ResultScreen: View {
                 GeometryReader { g in HStack(spacing: 3) { let w = (g.size.width - 6) / CGFloat(k + a + s); Capsule().fill(palette.good).frame(width: w * CGFloat(k)); Capsule().fill(palette.flame).frame(width: w * CGFloat(a)); Capsule().fill(palette.ink.opacity(0.25)) } }.frame(height: 12).padding(.top, 4).accessibilityHidden(true)
             }
             if let rp = r.rp, rp > 0 { Text("+\(Int(rp)) RP").font(.headline).foregroundStyle(palette.good).padding(.horizontal, 14).padding(.vertical, 6).background(palette.good.opacity(0.14), in: Capsule()) }
+            if let n = r.streak, n > 0 { Label("\(n) day\(n == 1 ? "" : "s")", systemImage: "flame.fill").font(.headline).foregroundStyle(palette.flame) }
+            if let p = r.path, !p.isEmpty { GapPath(path: p) }
+            if let k = r.solid, !k.isEmpty { VStack(alignment: .leading, spacing: 6) { ForEach(k, id: \.self) { Label($0, systemImage: "checkmark.circle.fill").font(.subheadline.weight(.semibold)).foregroundStyle(palette.good) } }.padding(.top, 4) }
             if let n = r.note, !n.isEmpty { Text(n).font(.subheadline).multilineTextAlignment(.center) }
             if let u = r.unlocks, !u.isEmpty { Card(padding: 14) { VStack(alignment: .leading, spacing: 4) { Label("New rewards", systemImage: "gift.fill").font(.subheadline.weight(.bold)).foregroundStyle(palette.accent); ForEach(u, id: \.self) { Text($0).font(.subheadline) } } } }
         }
@@ -573,10 +604,28 @@ struct ResultScreen: View {
         switch r.kind {
         case "mastered": model.leave(); if r.topic.isEmpty { model.start("test", r.unit) } else { model.start("practice", r.topic) }
         case "lesson": model.leave(); model.start("practice", r.topic)
+        case "t10": model.start("t10more")
+        case "gap": model.start("gapfix")
+        case "gapdone": model.start("gapback")
         case "pre": model.leave(); model.start("lesson", r.topic)
         case "review", "mist", "rapid", "boss": model.leave(); model.start(r.kind)
         default: model.leave()
         }
+    }
+}
+
+/// The way from the missing skill back up to the topic they were stuck on.
+struct GapPath: View {
+    let path: [String]
+    @Environment(\.palette) private var palette
+    var body: some View {
+        VStack(spacing: 4) {
+            ForEach(Array(path.enumerated()), id: \.offset) { k, p in
+                if k > 0 { Image(systemName: "arrow.down").font(.caption.weight(.bold)).foregroundStyle(palette.muted) }
+                Text(p).font(.subheadline.weight(.bold)).foregroundStyle(k == 0 ? palette.onAccent : palette.ink).padding(.horizontal, 16).padding(.vertical, 8)
+                    .background(k == 0 ? AnyShapeStyle(palette.accent) : AnyShapeStyle(palette.surface), in: Capsule()).overlay(Capsule().stroke(k == 0 ? .clear : palette.line, lineWidth: 1.2))
+            }
+        }.padding(.top, 6).accessibilityElement(children: .combine)
     }
 }
 
@@ -586,6 +635,9 @@ struct CelebrationView: View {
     @Environment(\.palette) private var palette
     @State private var on = false
     var body: some View {
+        if c.tier == true, !model.prefs.simple { BigWin(kick: "New rank", title: c.rank, sub: c.unlocks.isEmpty ? "" : "New in your locker", mark: c.img, list: c.unlocks) { model.celebration = nil }.transition(.opacity) } else { small }
+    }
+    private var small: some View {
         ZStack {
             Rectangle().fill(.ultraThinMaterial).ignoresSafeArea()
             if !model.prefs.simple { ConfettiView(emoji: model.look.celeb).ignoresSafeArea() }

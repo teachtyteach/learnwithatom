@@ -3443,6 +3443,7 @@ function showCeremony(r) {
   $("#cerEmb").innerHTML = emblem(r.i, 110); $("#cerName").textContent = RANKS[rankFam(r.i)][1];
   const ul = []; for (let l = Math.max(0, r.i - 4); l <= r.i; l++) ul.push(...unlockList(l));
   $("#cerList").replaceChildren(...ul.slice(0, 8).map(t => el("li", "", t)));
+  if (window.AtomWow) return AtomWow.show({ kick: "New rank", title: RANKS[rankFam(r.i)][1], mark: emblem(r.i, 110), list: ul, onshow: () => { confetti(); buzz(); chime(); } });
   dlg.showModal(); confetti(); buzz(); chime();
 }
 $("#cerOk").onclick = () => $("#cerDlg").close();
@@ -4595,7 +4596,9 @@ function showFinished() {
     .forEach(([a, v]) => { const r = el("div"); r.append(el("span", "", a), el("b", "", v)); box.append(r); });
   const n = stats.finished || 1;
   $("#doneMsg").textContent = (n === 1 ? "Your first book. That's a big one." : `That's ${n} books now.`) + (isAdult() ? "" : " Atom is proud of you!");
-  confetti(); $("#doneDlg").showModal();
+  const openDone = () => { if (!$("#doneDlg").open) $("#doneDlg").showModal(); };
+  if (window.AtomWow && !isAdult() && !isPlain()) AtomWow.show({ kick: "You finished it", title: m.title, sub: $("#doneMsg").textContent, button: "See how it went", onshow: () => { confetti(); chime(); }, done: openDone });
+  else { confetti(); openDone(); }
 }
 $("#doneLib").onclick = () => { $("#doneDlg").close(); $("#back").click(); };
 $("#doneAgain").onclick = () => { $("#doneDlg").close(); seek(0); };
@@ -7650,7 +7653,7 @@ globalThis.NATR = (function () {
   toastQ = function (m) { m = String(m); if (/^Season reward|^Event reward|^New unlocks/.test(m) && /(bar|bars|bookmark|frame|cover|covers|sound|bookplate|confetti|look|flair|ambience|card|backdrop|effect|icon)$/i.test(m)) return; if (/^Quest done/.test(m)) return; out.toasts.push(m); };
   toastLater = function (m) { toastQ(m); };
   confetti = buzz = chime = sfx = play = pause = ambStart = ambStop = applyGear = renderBoxTile = renderQuestRow = renderShowcase = function () {};
-  showCeremony = function (r) { var ul = []; for (var l = Math.max(0, r.i - 4); l <= r.i; l++) ul.push.apply(ul, unlockList(l)); out.celeb = { rank: r.name, img: rimg(r.i), unlocks: ul.slice(0, 6) }; };
+  showCeremony = function (r) { var ul = []; for (var l = Math.max(0, r.i - 4); l <= r.i; l++) ul.push.apply(ul, unlockList(l)); out.celeb = { rank: r.name, img: rimg(r.i), tier: true, unlocks: ul.slice(0, 6) }; };
   dbPut = async function (rec) { books.push(rec); return true; }; dbGet = async function () { return null; }; dbDel = async function () {};
   if (settings.mode !== "student") { settings.mode = "student"; settings.viewStudent = false; saveSettings(); }
   if (PHOTO[settings.theme]) { settings.theme = "auto"; saveSettings(); }

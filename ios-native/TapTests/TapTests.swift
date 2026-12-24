@@ -9,6 +9,14 @@ final class TapTests: XCTestCase {
         if b.isHittable { b.tap() } else { log("NOT HITTABLE " + label); return false }
         return true
     }
+    func testGraph() {
+        continueAfterFailure = true
+        app.launchArguments = ["-shot", "drag4"]; app.launch(); let c = app.buttons["Check"]; log("check there \(c.waitForExistence(timeout: 30))"); sleep(3); shot("graph"); log("check off at first \(!c.isEnabled)")
+        let w = app.windows.firstMatch, a = w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.52)), b = w.coordinate(withNormalizedOffset: CGVector(dx: 0.38, dy: 0.60)); a.press(forDuration: 0.15, thenDragTo: b); sleep(1); shot("moved"); log("check on after drag \(c.isEnabled)")
+        tap("Check"); sleep(1); shot("checked"); app.terminate()
+        app.launchArguments = ["-shot", "gap"]; app.launch(); sleep(5); shot("gap"); tap("Fix"); sleep(1); shot("lesson"); tap("Show all"); tap("Your turn"); sleep(1); shot("turn"); app.terminate()
+        app.launchArguments = ["-shot", "home"]; app.launch(); sleep(5); tap("Today"); sleep(2); shot("ten"); tap("Close"); sleep(1); shot("back"); log("done")
+    }
     func testReading() {
         continueAfterFailure = true
         app.launch(); sleep(3); shot("welcome"); let f = app.textFields.firstMatch; if f.waitForExistence(timeout: 20) { f.tap(); f.typeText("Maya\n") }; log("typed")
