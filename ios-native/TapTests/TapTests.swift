@@ -18,6 +18,12 @@ final class TapTests: XCTestCase {
         let t = app.textViews.firstMatch; if t.waitForExistence(timeout: 3) { t.tap(); t.typeText("Atom likes to read. He reads every day. One two three four five six."); tap("Read"); sleep(2); shot("r-paste"); tap("Read"); sleep(10); shot("r-end"); tap("Close"); sleep(1) } else { log("no paste box") }
         tap("Rewards"); sleep(1); shot("r-rewards"); tap("Stats"); sleep(1); shot("r-stats"); tap("Reading journal"); sleep(1); tap("Settings"); sleep(1); shot("r-settings"); tap("Home"); sleep(1); tap("Math"); sleep(1); shot("back-math")
     }
+    /// Solve one line: pick moves until the keypad shows, miss once, then switch back.
+    func lines() {
+        for _ in 0..<8 { if app.buttons["Line by line"].exists || app.buttons["Delete"].exists { break }; let m = app.buttons.matching(NSPredicate(format: "label MATCHES '^[−+×÷].*'")); if m.count > 0 { break }; app.buttons.element(boundBy: 2).tap(); sleep(1); tap("Next", 1); sleep(1) }
+        for k in 0..<6 { if app.buttons["Delete"].exists { break }; let m = app.buttons.matching(NSPredicate(format: "label MATCHES '^[−+×÷].*'")); if m.count <= k { log("picks \(m.count)"); break }; let b = m.element(boundBy: k); if b.isEnabled, b.isHittable { b.tap(); sleep(1); shot("line-pick\(k)") } }
+        if app.buttons["Delete"].exists { tap("9"); tap("9"); shot("line-typed"); tap("Check"); sleep(1); shot("line-miss") } else { log("no line keypad") }
+    }
     func testAll() {
         continueAfterFailure = true
         app.launch(); shot("start"); sleep(2); shot("welcome")
@@ -27,6 +33,7 @@ final class TapTests: XCTestCase {
         tap("Learn"); sleep(1); app.staticTexts["Solving Equations"].firstMatch.tap(); sleep(1); shot("unit")
         tap("Lesson: Two-step"); sleep(1); tap("Show all"); sleep(1); shot("lesson"); tap("Your turn"); sleep(1); shot("turn"); tap("Close"); sleep(1)
         tap("One-step equations"); sleep(1); shot("q")
+        lines(); if !app.buttons["Check"].exists || app.buttons["Next box"].exists { tap("Help with this question"); sleep(1); tap("Just type the answer", 2); sleep(1); shot("plain") }
         for _ in 0..<8 { if app.buttons["Check"].exists { break }; app.buttons.element(boundBy: 2).tap(); sleep(1); tap("Next", 1); sleep(1) }
         tap("Hint"); sleep(1); shot("hint"); for k in ["9", "9", "Decimal point", "9", "Delete", "Negative"] { tap(k, 2) }; shot("typed")
         tap("Check"); sleep(1); shot("miss1"); tap("7", 2); tap("7", 2); tap("7", 2); tap("Check"); sleep(1); shot("miss2"); tap("Next"); sleep(1); shot("next")

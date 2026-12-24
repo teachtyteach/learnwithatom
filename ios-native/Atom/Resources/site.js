@@ -6058,10 +6058,10 @@ const LN=(()=>{
     if(a&&c)return Math.min(1+cost([a-c,b],[0,d]),1+cost([0,b],[c-a,d]));
     if(!a&&!c)return 99;const k=a||c,w=a?b:d;return (w?1:0)+(k!==1?1:0)}
   const say=(m,k='')=>{L.msg=m;L.mk=k}, slip=m=>{L.slips++;L.miss++;say(m,'bad')};
-  const ask=(prompt,opts)=>{L.miss=0;L.s={t:'pick',prompt,opts}};
+  const ask=(prompt,opts)=>{L.step=(L.step||0)+1;L.miss=0;L.s={t:'pick',prompt,opts}};
   /* l and r are lists of html strings and {b:value, calc:'22 − 7', abs:true} boxes */
   const type=(prompt,l,r,then,o={})=>{const boxes=[];const seg=a=>a.map(x=>x&&typeof x==='object'?(boxes.push(x),{i:boxes.length-1}):{h:String(x)});
-    const S={t:'type',prompt,l:seg(l),r:r?seg(r):null,boxes,then,sub:o.sub||'',caps:o.caps||null};if(!boxes.length){then();return}L.miss=0;L.s=S};
+    const S={t:'type',prompt,l:seg(l),r:r?seg(r):null,boxes,then,sub:o.sub||'',caps:o.caps||null};if(!boxes.length){then();return}L.step=(L.step||0)+1;L.miss=0;L.s=S};
   const add=h=>{L.blocks.push(h)}, eqs=a=>`<div class="lnsys">${a.map(e=>`<div>${e}</div>`).join('')}</div>`, note=t=>`<div class="lnnote">${t}</div>`;
 
   /* ---------- one equation: ax + b = cx + d ---------- */
@@ -6205,14 +6205,14 @@ const LN=(()=>{
     const cap=a=>a.map(x=>`<span>${x}</span>`).join('');
     const build=()=>{B.at=-1;
       if(s.k==='one'){const bx={r:{b:s.R,calc:s.R<0?`the Rate. It ${s.dn}, so the Rate is negative`:'the Rate',tag:'Rate'},c:{b:s.F,calc:'the Constant',tag:'Constant'}};
-        if(s.find==='v')return type('Build the equation: Total = Rate × Variable + Constant',[{b:s.T,calc:'the Total',tag:'Total'}],[bx.r,'x',' + ',bx.c],()=>{add(note('Your equation'));solve([0,s.T],[s.R,s.F],{},done)},{sub:s.R<0?`It ${s.dn}, so the total goes down. Think about the sign of the Rate.`:''});
-        return type('Build the equation: Total = Rate × Variable + Constant',['y'],[bx.r,'(',{b:s.X,calc:'the Variable',tag:'Variable'},')',' + ',bx.c],()=>{add(note('Your equation'));add(eqs([`y = ${N(s.R)}(${N(s.X)}) + ${N(s.F)}`]));
+        if(s.find==='v')return type('Build the equation: Total = Rate × Variable + Constant',[{b:s.T,calc:'the Total',tag:'Total'}],[bx.r,'x',' + ',bx.c],()=>{B.rows=[];add(note('Your equation'));solve([0,s.T],[s.R,s.F],{},done)},{sub:s.R<0?`It ${s.dn}, so the total goes down. Think about the sign of the Rate.`:''});
+        return type('Build the equation: Total = Rate × Variable + Constant',['y'],[bx.r,'(',{b:s.X,calc:'the Variable',tag:'Variable'},')',' + ',bx.c],()=>{B.rows=[];add(note('Your equation'));add(eqs([`y = ${N(s.R)}(${N(s.X)}) + ${N(s.F)}`]));
           type('Multiply first.',['y'],[{b:s.R*s.X,calc:`${N(s.R)} × ${N(s.X)}`},' + ',N(s.F)],()=>{add(eqs([`y = ${N(s.R*s.X)} + ${N(s.F)}`]));type('Now find the total.',['y'],[{b:s.R*s.X+s.F,calc:`${N(s.R*s.X)} + ${N(s.F)}`}],()=>{add(eqs([`y = ${N(s.R*s.X+s.F)}`]));done(s.R*s.X+s.F)})})},{sub:s.R<0?`It ${s.dn}, so the total goes down. Think about the sign of the Rate.`:''})}
       if(s.k==='two'){const H=[],mk=(i,then)=>{const [r,c]=s.P[i],o=(s.dn||[])[i];type(`Build the equation for ${s.names[i]}.`,['y'],[{b:r,calc:o?`the Rate. It ${o}, so the Rate is negative`:'the Rate',tag:'Rate'},'x',' + ',{b:c,calc:'the Constant',tag:'Constant'}],()=>{H[i]=lin(r,c);add(note(s.names[i]));add(eqs([H[i]]));then()},{sub:`x = ${s.v}, y = ${s.y||'the total'}${o?`. It ${o}, so think about the sign.`:''}`})};
-        return mk(0,()=>mk(1,()=>{L.blocks=[];system({u:1,m:s.P[0][0],k:s.P[0][1]},{u:1,m:s.P[1][0],k:s.P[1][1]},H[0],H[1],['x','y'],{only:0},v=>done(v&&v[0]))}))}
+        return mk(0,()=>mk(1,()=>{B.rows=[];L.blocks=[];system({u:1,m:s.P[0][0],k:s.P[0][1]},{u:1,m:s.P[1][0],k:s.P[1][1]},H[0],H[1],['x','y'],{only:0},v=>done(v&&v[0]))}))}
       const V=s.V,h1=`${V[0]} + ${V[1]} = ${N(s.n)}`,h2=`${N(s.r1)}${V[0]} + ${N(s.r2)}${V[1]} = ${N(s.T)}`;
       type(`Equation 1: count the ${s.unit}.`,[V[0],' + ',V[1]],[{b:s.n,calc:`the total number of ${s.unit}`}],()=>{add(note(`${V[0]} = ${s.w[0]}, ${V[1]} = ${s.w[1]}`));add(eqs([h1]));
-        type(s.money?'Equation 2: count the money.':`Equation 2: count the ${s.tot}.`,[{b:s.r1,calc:s.each?`the ${s.each[0]}`:`the price of one ${s.w[0].replace(/s$/,'')}`},V[0],' + ',{b:s.r2,calc:s.each?`the ${s.each[1]}`:`the price of one ${s.w[1].replace(/s$/,'')}`},V[1]],[{b:s.T,calc:s.cents?'the total in cents':s.money?'the total money':`the total ${s.tot}`}],()=>{L.blocks.pop();add(eqs([h1,h2]));
+        type(s.money?'Equation 2: count the money.':`Equation 2: count the ${s.tot}.`,[{b:s.r1,calc:s.each?`the ${s.each[0]}`:`the price of one ${s.w[0].replace(/s$/,'')}`},V[0],' + ',{b:s.r2,calc:s.each?`the ${s.each[1]}`:`the price of one ${s.w[1].replace(/s$/,'')}`},V[1]],[{b:s.T,calc:s.cents?'the total in cents':s.money?'the total money':`the total ${s.tot}`}],()=>{B.rows=[];L.blocks.pop();add(eqs([h1,h2]));
           system({a:1,b:1,c:s.n},{a:s.r1,b:s.r2,c:s.T},h1,h2,V,{only:s.only,hide:1},v=>done(v&&v[s.only]))},{sub:s.cents?'Use cents, not dollars.':s.each?`Think: how many ${s.each[0].replace(' on ',' are on ').replace(' in ',' are in ')}?`:''})},{sub:`${V[0]} = ${s.w[0]}, ${V[1]} = ${s.w[1]}`})};
     sort()}
 
@@ -6234,7 +6234,7 @@ const LN=(()=>{
     if(b.n>=2){L.slips++;const h=wNf(b.b);b.ok=true;b.typed=plain(String(b.b));s.boxes.forEach(x=>{if(!x.ok)x.typed=''});say(word?`It is ${h}: ${b.calc}.`:`${b.calc} = ${h}. It is filled in for you.`,'bad');return}
     b.typed='';slip(sg&&!/negative/.test(b.calc)?`So close. Check the sign${word?'':` of ${b.calc}`}.`:word?`Look for ${b.calc}.`:`Check that line. What is ${b.calc}?`)}
   function view(){if(!L)return null;const s=L.s||{},b=L.story;
-    return {kind:L.kind,done:L.done,slips:L.slips,good:L.good||0,blocks:L.blocks.filter(Boolean),prompt:s.prompt||'',sub:s.sub||'',msg:L.msg,mk:L.msg?L.mk:'',t:s.t||'',
+    return {kind:L.kind,done:L.done,slips:L.slips,good:L.good||0,blocks:L.blocks.filter(Boolean),prompt:s.prompt||'',step:L.step||0,free:L.slips<=1+Math.floor((L.good||0)/4),sub:s.sub||'',msg:L.msg,mk:L.msg?L.mk:'',t:s.t||'',
       picks:s.t==='pick'?s.opts.map(o=>({h:o.h,off:!!o.off})):[],l:s.t==='type'?s.l:[],r:s.t==='type'&&s.r?s.r:[],
       boxes:s.t==='type'?s.boxes.map(x=>({ok:!!x.ok,typed:x.typed==null?'':String(x.typed),tag:x.tag||''})):[],
       story:b?{segs:b.segs.map(x=>({h:x.h,n:x.r?x.n:-1,on:!!x.done,at:x.r?x.n===b.at:false})),rows:b.rows}:null}}
@@ -6260,15 +6260,15 @@ const LN=(()=>{
   const segs=(v,a)=>a.map(x=>x.h!=null?`<span class="lnt">${x.h}</span>`:box(v,x.i)).join('');
   const hist=v=>v.blocks.length?`<div class="lnhist">${v.blocks.map(h=>`<div class="lnbk">${h}</div>`).join('')}</div>`:'';
   function html(v){
-    return `${v.story?`<div class="lnrows">${v.story.rows.map(r=>`<div class="${r.on?'on':''}"><b>${r.k}</b><span>${r.v||'?'}</span></div>`).join('')}</div>`:''}${hist(v)}
-      ${v.done?'':`<div class="lnq">${v.prompt}${v.sub?`<small>${v.sub}</small>`:''}</div>
-      ${v.t==='pick'?`<div class="lnp${v.picks.some(p=>p.h.replace(/<[^>]+>/g,'').length>13)?' long':''}">${v.picks.map((p,i)=>`<button type="button" class="choice" data-ln="${i}" ${p.off?'disabled':''}>${p.h}</button>`).join('')}</div>`:`<div class="lnline">${segs(v,v.l)}${v.r.length?'<span class="lnt">=</span>'+segs(v,v.r):''}</div>`}
-      ${v.msg?`<div class="lnmsg ${v.mk}" role="status">${v.msg}</div>`:''}`}`}
+    return `${v.story&&v.story.rows.length?`<div class="lnrows">${v.story.rows.map(r=>`<div class="${r.on?'on':''}"><b>${r.k}</b><span>${r.v||'?'}</span></div>`).join('')}</div>`:''}${hist(v)}
+      ${v.done?'':`<div class="lnq${v.msg?' has':''}">${v.prompt}${v.sub?`<small>${v.sub}</small>`:''}</div>${v.msg?`<div class="lnmsg ${v.mk}" role="status">${v.msg}</div>`:''}
+      ${v.t==='pick'?`<div class="lnp${v.picks.some(p=>p.h.replace(/<[^>]+>/g,'').length>13)?' long':v.picks.length===4||v.picks.length===2?' two':''}">${v.picks.map((p,i)=>`<button type="button" class="choice" data-ln="${i}" ${p.off?'disabled':''}>${p.h}</button>`).join('')}</div>`:`<div class="lnline">${segs(v,v.l)}${v.r.length?'<span class="lnt">=</span>'+segs(v,v.r):''}</div>`}
+`}`}
   function draw(focus){
     const card=app.querySelector('.card .actions')&&app.querySelector('.card .actions').closest('.card');if(!card)return;const v=LN.view();if(!v)return;
     let el=card.querySelector('#ln');if(!el){const a=card.querySelector('.answer');if(!a)return;a.id='ln';a.classList.add('ln');el=a;const mb=card.querySelector('.mbhint');if(mb)mb.remove()}
     el.innerHTML=html(v);card.classList.toggle('lnon',!v.done);card.classList.toggle('lnhas',true);
-    card.querySelectorAll('.eq').forEach(e=>{e.hidden=v.blocks.length>0});
+    card.querySelectorAll('.eq').forEach(e=>{if(e.closest('#ln'))return;e.hidden=v.blocks.length>0;const w=e.parentElement;if(w!==card&&!w.querySelector('.ask'))w.hidden=e.hidden});
     if(v.story){const a=card.querySelector('.ask');if(a&&!v.done)a.innerHTML=v.story.segs.map(x=>x.n<0?x.h:`<button type="button" class="lnn${x.on?' on':''}${x.at?' at':''}" data-lnn="${x.n}">${x.h}</button>`).join('')}
     const h=el.querySelector('.lnhist');if(h)h.scrollTop=h.scrollHeight;
     const ck=card.querySelector('#actions [data-act="check"]');if(ck)ck.hidden=v.t!=='type';
@@ -6277,11 +6277,14 @@ const LN=(()=>{
     const f=inp().find(i=>!i.disabled&&!i.value)||inp().find(i=>!i.disabled);if(f&&focus!==false&&ov.hidden){f.focus({preventScroll:true})}
   }
   function after(was){
-    if(LN.L.done){const L=LN.L;if(L.slips&&!st.hintLevel)st.hintLevel=1;
-      grade(true);return}
+    if(LN.L.done){LN.finish();return}
     sfx(LN.L.mk==='bad'?'bad':LN.L.mk==='tip'?'tap':'tap');draw()}
+  /* a slip or two is fine. More than that counts like using a hint: a little less RP, never a miss. */
+  LN.finish=()=>{if(!LN.view().free&&!st.hintLevel)st.hintLevel=1;grade(true)};
+  LN.sync=()=>{if(st.p!==cur){cur=st.p;LN.stop();if(okMode()&&want())LN.start(st.p)}return okMode()?LN.kind(st.p):''};
+  LN.flip=()=>{const on=LN.on&&LN.L.p===st.p;S.pref.lnOff=on;save();if(on)LN.stop();else LN.start(st.p)};
   const p0=practice;practice=function(){
-    if(st.p!==cur){cur=st.p;LN.stop();if(okMode()&&want())LN.start(st.p)}
+    LN.sync();
     p0.apply(this,arguments);
     try{const mine=LN.on&&LN.L.p===st.p;
       if(mine&&(!st.done||LN.L.done))draw(false);
@@ -6290,7 +6293,7 @@ const LN=(()=>{
   const c0=check;check=function(){if(LN.on&&!st.done&&LN.L.p===st.p&&document.getElementById('ln')){const v=[];inp().forEach(i=>{v[+i.dataset.b]=i.value});if(LN.L.s.t==='type'){LN.check(v);after()}return}return c0.apply(this,arguments)};
   const r0=renderActions;renderActions=function(){r0.apply(this,arguments);if(LN.on&&!st.done&&LN.L.p===st.p){const b=app.querySelector('#actions [data-act="check"]');if(b)b.hidden=!LN.L.s||LN.L.s.t!=='type'}};
   app.addEventListener('click',e=>{const b=e.target.closest('[data-ln],[data-lnn],[data-lnsw]');if(!b)return;e.stopPropagation();e.preventDefault();
-    if(b.dataset.lnsw!=null){const on=LN.on&&LN.L.p===st.p;S.pref.lnOff=on;save();if(on)LN.stop();else LN.start(st.p);practice();return}
+    if(b.dataset.lnsw!=null){LN.flip();practice();return}
     if(st.done||!LN.on)return;
     if(b.dataset.lnn!=null){LN.tap(+b.dataset.lnn);draw();return}
     LN.pick(+b.dataset.ln);after()},true);

@@ -108,7 +108,13 @@ struct WelcomeView: View {
         switch shot {
         case "learn", "rewards", "stats", "settings": tab(shot)
         case "unit", "hats", "themes", "season", "badges": Demo.open = shot; tab(shot == "unit" ? "learn" : "rewards")
-        case "num": m.start("practice", "twoStep")
+        case "num": Engine.math.debug("S.pref.lnOff=true"); m.start("practice", "twoStep")
+        case "ln1", "ln2", "ln3", "ln4", "ln5", "ln6", "ln7", "ln8":      // line by line and the story coach, part way in
+            let k = Int(shot.dropFirst(2)) ?? 1, id = [1: "bothSides", 2: "bothSides", 3: "bothSides", 4: "elim", 5: "elim"][k] ?? "sysWord"
+            for _ in 0..<60 { m.start("practice", id); if m.session?.ln != nil, k < 6 || m.session?.q?.ask.contains("saves") == true { break } }
+            let steps = [1: 0, 2: 1, 3: 99, 4: 0, 5: 5, 6: 1, 7: 4, 8: 6][k] ?? 0
+            for _ in 0..<steps where m.session?.done != true { demoLine(m) }
+            if k == 2 { m.call("lnCheck", "[\"99\"]") }
         case "graph": m.start("practice", "sysGraph"); for _ in 0..<40 where m.session?.q?.type != "pair" || m.session?.q?.vis.contains("<svg") != true { m.start("practice", "sysGraph") }
         case "choice": m.start("practice", "numSol")
         case "shape": m.start("practice", "hyp"); for _ in 0..<40 where m.session?.q?.vis.contains("<polygon") != true { m.start("practice", "hyp") }
@@ -123,6 +129,12 @@ struct WelcomeView: View {
         case "rank": m.celebration = Celebration(rank: "Gold III", img: "rk_3_III", unlocks: ["Butter", "Ocean"])
         default: break
         }
+    }
+    /// One right step.
+    static func demoLine(_ m: AppModel) {
+        guard let l = m.session?.ln else { return }
+        if l.t == "type" { m.call("lnCheck", Engine.math.eval("JSON.stringify(LN.L.s.boxes.map(function(b){return String(b.b)}))")); return }
+        for k in l.picks.indices { m.call("lnPick", k); if m.session?.ln?.step != l.step || m.session?.done == true { return } }
     }
 }
 extension Demo {

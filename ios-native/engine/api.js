@@ -61,6 +61,7 @@ var NAT = (function () {
     if (m === 'mystery') { v.sub = 'Mystery problem'; v.next = 'Done'; }
     if (m === 'rapid') { v.sub = 'Quick Play'; v.until = st.run.end || 0; v.score = st.run.score; }
     if (m === 'boss') { var R = st.qr; v.sub = R.B.name; v.i = R.i; v.n = R.queue.length; v.lives = R.lives; v.hp = Math.max(0, BOSS_HP - R.ok) / BOSS_HP; v.boss = R.B.col; v.until = R.end || 0; v.next = R.over ? 'See result' : 'Next'; v.score = R.ok; }
+    if (typeof LN !== 'undefined') { v.lnKind = LN.sync(); v.ln = LN.on && LN.L.p === p && (!st.done || LN.L.done) ? LN.view() : null; }
     if (fb) v.fb = feed(p, m); return pack(v);
   }
   function feed(p, m) {
@@ -101,7 +102,13 @@ var NAT = (function () {
       else if (mode === 'pre') { if (arg && !S.pre) { var L = JSON.parse(arg); preUnits = function () { return L; }; } preStart(); }
       return view(); },
     begin: function () { if (NAT._cd) { var d = NAT._cd; NAT._cd = null; fresh(); d(); } return view(); },   // after the 3-2-1
-    answer: function (a, b) { if (st.done) return view(); fb = null; document.getElementById('a1').value = a; document.getElementById('a2').value = b == null ? '' : b; if (st.mode === 'pre') { var k = S.pre && S.pre.n; preAnswer(null); if (S.pre === null || !S.pre || S.pre.n !== k) fresh(); } else check(); return view(); },
+    answer: function (a, b) { if (st.done) return view(); if (typeof LN !== "undefined" && LN.on) LN.stop(); fb = null; document.getElementById('a1').value = a; document.getElementById('a2').value = b == null ? '' : b; if (st.mode === 'pre') { var k = S.pre && S.pre.n; preAnswer(null); if (S.pre === null || !S.pre || S.pre.n !== k) fresh(); } else check(); return view(); },
+    /* line by line and the story coach */
+    lnPick: function (i) { if (st.done || !LN.on) return view(); fb = null; LN.pick(i); return A._ln(); },
+    lnCheck: function (t) { if (st.done || !LN.on) return view(); fb = null; LN.check(JSON.parse(t)); return A._ln(); },
+    lnTap: function (n) { if (!st.done && LN.on) LN.tap(n); return view(); },
+    lnFlip: function () { if (!st.done) { fb = null; LN.flip(); } return view(); },
+    _ln: function () { if (LN.L.done) LN.finish(); else sfx(LN.L.mk === 'bad' ? 'bad' : 'tick'); return view(); },
     choose: function (i) { if (st.done) return view(); fb = null; st.typed = null; if (st.mode === 'pre') { preAnswer({ dataset: { choice: String(i) } }); fresh(); } else grade(st.p.choices[i] === st.p.a, i); return view(); },
     hint: function () { if (!st.done) { st.hintLevel++; fb = null; } return view(); },
     skip: function () { if (st.mode === 'pre' && !st.done) { st.done = true; preMark(S.pre, st.p.topic, false, true); save(); preAsk(); fresh(); } return view(); },

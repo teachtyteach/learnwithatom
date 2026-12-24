@@ -46,7 +46,7 @@ struct SessionView: Decodable {
     var q: Question?; var done: Bool?; var tries: Int?; var hint: String?; var hintES: String?; var hintSteps: [String]?; var hintWork: String?
     var canHint: Bool?; var hintLabel: String?; var skip: Bool?; var lives: Int?; var hp: Double?; var boss: String?; var until: Double?
     var score: Int?; var correct: Int?; var total: Int?; var streak: Int?; var rp: Double?; var mastered: Bool?; var need: Int?; var have: Int?; var warmStart: Bool?
-    var fb: Feedback?; var next: String?
+    var fb: Feedback?; var next: String?; var lnKind: String?; var ln: LineInfo?
     var lesson: LessonInfo?; var result: ResultInfo?
     var toasts: [[String]]?; var sounds: [String]?; var celeb: Celebration?
 }

@@ -53,6 +53,8 @@ struct QuestionScreen: View {
     @State private var tools = false
     @State private var asking = false
     @State private var shake = 0.0
+    @State private var vals: [String] = []
+    @State private var at = 0
     @Environment(\.horizontalSizeClass) private var width
 
     private var q: Question { s.q ?? Question(ask: "", askES: "", eq: "", eq2: "", vis: "", type: "num", fmt: "", choices: [], choicesES: [], topic: "", right: -1, show: "") }
@@ -77,6 +79,7 @@ struct QuestionScreen: View {
             .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8).frame(maxWidth: wide ? 1100 : 640).frame(maxWidth: .infinity)
         }
         .onChange(of: s.id) { _, _ in a = ""; b = ""; second = false; picked = nil; crossed = [] }
+        .onChange(of: s.ln, initial: true) { old, new in fill(old, new) }
         .onChange(of: s.fb) { _, f in
             guard let f else { return }
             if f.kind == "bad", !f.final { if let p = picked { crossed.insert(p); picked = nil }; a = ""; b = ""; second = false }
@@ -88,6 +91,7 @@ struct QuestionScreen: View {
         .sheet(item: $word) { WordSheet(w: $0).presentationDetents([.height(260)]).presentationDragIndicator(.visible).themed(palette) }
         .sheet(isPresented: $tools) { ToolsSheet().presentationDetents([.large]).themed(palette) }
         .environment(\.openURL, OpenURLAction { url in
+            if url.scheme == "atomnum", let n = Int(url.absoluteString.dropFirst("atomnum:".count)) { withAnimation(.snappy) { model.call("lnTap", n) }; return .handled }
             guard url.scheme == "atomword" else { return .systemAction }
             let w = url.absoluteString.dropFirst("atomword:".count).removingPercentEncoding ?? ""
             if var info = Engine.math.get(WordInfo.self, "word", w), !info.def.isEmpty { info.word = w; word = info }
@@ -127,7 +131,20 @@ struct QuestionScreen: View {
 
     // MARK: Question
 
-    private func middle(_ snug: Bool) -> some View {
+    @ViewBuilder private func middle(_ snug: Bool) -> some View {
+        if let l = s.ln {
+            VStack(spacing: snug ? 8 : 10) {
+                ViewThatFits(in: .vertical) {
+                    card(snug)
+                    ScrollView { card(snug) }.defaultScrollAnchor(.bottom).scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous)).id(l.step)
+                }
+                if !done { LineStep(ln: l, vals: vals, at: $at, snug: snug).modifier(Shake(times: shake)) }
+                if done || !(s.hint ?? "").isEmpty { notes }
+            }.frame(maxHeight: .infinity, alignment: .top)
+        } else { plain(snug) }
+    }
+
+    private func plain(_ snug: Bool) -> some View {
         ViewThatFits(in: .vertical) {
             if width == .regular { fixed(430, snug) }; fixed(300, snug); fixed(230, snug); fixed(175, snug); fixed(140, snug)
             ScrollViewReader { proxy in
@@ -146,7 +163,7 @@ struct QuestionScreen: View {
             VStack(alignment: .leading, spacing: snug ? 8 : 14) {
                 HStack(alignment: .top, spacing: 10) {
                     VStack(alignment: .leading, spacing: 8) {
-                        RichView(q.ask, size: snug ? 19 : 21, words: !game)
+                        if let g = s.ln?.story { StoryText(segs: g.segs, size: snug ? 18 : 20, live: !done) } else { RichView(q.ask, size: snug ? 19 : 21, words: !game) }
                         if !q.askES.isEmpty { RichView(q.askES, size: snug ? 15 : 17, serif: false).foregroundStyle(palette.muted) }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     if !game {
@@ -154,20 +171,24 @@ struct QuestionScreen: View {
                             Button { model.speak(q.ask + ". " + q.eq + ". " + q.eq2) } label: { Label("Read it to me", systemImage: "speaker.wave.2") }
                             if !q.askES.isEmpty { Button { model.speak(q.askES, spanish: true) } label: { Label("Escuchar en español", systemImage: "speaker.wave.2") } }
                             Button { model.set("spanish", !model.prefs.spanish); model.call("view") } label: { Label(model.prefs.spanish ? "Hide Spanish" : "Show Spanish", systemImage: "globe") }
+                            if !done, let k = s.lnKind, !k.isEmpty { Button { flip() } label: { Label(s.ln != nil ? "Just type the answer" : flipName, systemImage: s.ln != nil ? "number" : "list.number") } }
                             if !tests { Button { tools = true } label: { Label("Number line and graph", systemImage: "chart.xyaxis.line") } }
                             if s.mode == "practice" { Button { model.leave(); model.start("lesson", q.topic) } label: { Label("Open the lesson", systemImage: "book") } }
                         } label: { Image(systemName: "ellipsis").font(.system(size: 16, weight: .bold)).frame(width: 36, height: 36).background(palette.ink.opacity(0.07), in: Circle()).contentShape(Circle()) }
                         .foregroundStyle(palette.ink).accessibilityLabel("Help with this question")
                     }
                 }
-                if !q.eq.isEmpty {
+                if !q.eq.isEmpty, s.ln?.blocks.isEmpty != false {
                     HStack(spacing: 8) {
                         if !q.eq2.isEmpty { Image(systemName: "curlybraces").hidden().frame(width: 0); Text("{").font(.system(size: 58, weight: .ultraLight, design: .serif)).accessibilityHidden(true) }
                         VStack(alignment: q.eq2.isEmpty ? .center : .leading, spacing: 8) { RichView(q.eq, size: snug ? 25 : 28, weight: .semibold, center: q.eq2.isEmpty); if !q.eq2.isEmpty { RichView(q.eq2, size: 28, weight: .semibold) } }
                     }.frame(maxWidth: .infinity)
                 }
                 if !q.vis.isEmpty { RichView(q.vis, size: 18, center: true).frame(maxWidth: .infinity) }
-                if typed { AnswerBoxes(fmt: q.fmt, pair: q.type == "pair", a: a, b: b, second: $second, done: done, right: s.fb?.kind == "good", snug: snug).frame(maxWidth: .infinity).modifier(Shake(times: shake)) }
+                if let l = s.ln {
+                    if let g = l.story, !g.rows.isEmpty { StoryRows(rows: g.rows) }
+                    ForEach(Array(l.blocks.enumerated()), id: \.offset) { _, h in RichView(h, size: snug ? 19 : 21, weight: .semibold, center: true).frame(maxWidth: .infinity) }
+                } else if typed { AnswerBoxes(fmt: q.fmt, pair: q.type == "pair", a: a, b: b, second: $second, done: done, right: s.fb?.kind == "good", snug: snug).frame(maxWidth: .infinity).modifier(Shake(times: shake)) }
             }
         }
     }
@@ -193,6 +214,14 @@ struct QuestionScreen: View {
         VStack(spacing: 9) {
             if done && s.mode != "rapid" {
                 Button(s.next ?? "Next") { withAnimation(.snappy) { model.call("next") } }.buttonStyle(PrimaryButton(color: s.fb?.kind == "good" ? Color(hex: "#1f8a4c") : nil)).keyboardShortcut(.defaultAction)
+            } else if let l = s.ln {
+                if l.t == "type" {
+                    Keypad(tall: tall, pair: l.boxes.count > 1, press: press)
+                    HStack(spacing: 10) { extras; Button("Check") { checkLine() }.buttonStyle(PrimaryButton()).disabled(l.boxes.indices.contains { !l.boxes[$0].ok && (vals.indices.contains($0) ? vals[$0] : "").isEmpty }).keyboardShortcut(.defaultAction) }
+                } else {
+                    LinePicks(picks: l.picks, snug: !tall) { k in withAnimation(.snappy) { model.call("lnPick", k) } }
+                    if s.canHint == true { HStack(spacing: 10) { extras } }
+                }
             } else if typed {
                 Keypad(tall: tall, pair: q.type == "pair", press: press)
                 HStack(spacing: 10) { extras; Button("Check") { check() }.buttonStyle(PrimaryButton()).disabled(a.isEmpty || (q.type == "pair" && b.isEmpty)).keyboardShortcut(.defaultAction) }
@@ -208,7 +237,8 @@ struct QuestionScreen: View {
 
     @ViewBuilder private var extras: some View {
         if s.skip == true { Button("Not learned yet") { withAnimation(.snappy) { model.call("skip") } }.buttonStyle(QuietButton()) }
-        if s.canHint == true { Button(s.hintLabel ?? "Hint") { withAnimation(.snappy) { model.call("hint") } }.buttonStyle(QuietButton()) }
+        if s.ln == nil, !done, let k = s.lnKind, !k.isEmpty, (s.hint ?? "").isEmpty { Button(k == "story" ? "Coach me" : "Line by line") { flip() }.buttonStyle(QuietButton()) }
+        else if s.canHint == true { Button(s.hintLabel ?? "Hint") { withAnimation(.snappy) { model.call("hint") } }.buttonStyle(QuietButton()) }
     }
 
     private func state(_ k: Int) -> ChoiceButton.Look {
@@ -219,17 +249,38 @@ struct QuestionScreen: View {
     private func check() { withAnimation(.snappy) { model.call("answer", a, b) } }
     private func press(_ key: String) {
         if model.prefs.haptics { UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.6) }
-        var t = second ? b : a
+        if let l = s.ln, !l.boxes.isEmpty { if key == "next" { hop(l); return }; guard vals.indices.contains(at) else { return }; vals[at] = typing(key, vals[at]); return }
+        if key == "del", second, b.isEmpty { second = false; return }
+        if key == "next" { second.toggle(); return }
+        if second { b = typing(key, b) } else { a = typing(key, a) }
+    }
+    private func typing(_ key: String, _ was: String) -> String {
+        var t = was
         switch key {
-        case "del": if t.isEmpty, second { second = false; return }; if !t.isEmpty { t.removeLast() }
-        case "next": second.toggle(); return
+        case "del": if !t.isEmpty { t.removeLast() }
         case "clear": t = ""
         case "−": t = t.hasPrefix("−") ? String(t.dropFirst()) : "−" + t
-        case ".": if (t.split(separator: "/", omittingEmptySubsequences: false).last ?? "").contains(".") { return }; t += "."
-        case "/": if t.contains("/") || t.isEmpty || t == "−" { return }; t += "/"
+        case ".": if (t.split(separator: "/", omittingEmptySubsequences: false).last ?? "").contains(".") { return t }; t += "."
+        case "/": if t.contains("/") || t.isEmpty || t == "−" { return t }; t += "/"
         default: if t.count < 12 { t += key }
         }
-        if second { b = t } else { a = t }
+        return t
+    }
+
+    // MARK: Line by line
+
+    private var flipName: String { s.lnKind == "story" ? "Coach me through it" : "Solve it line by line" }
+    private func flip() { withAnimation(.snappy) { model.call("lnFlip") } }
+    private func hop(_ l: LineInfo) { let open = l.boxes.indices.filter { !l.boxes[$0].ok }; at = open.first { $0 > at } ?? open.first ?? 0 }
+    private func checkLine() {
+        guard let d = try? JSONEncoder().encode(vals), let t = String(data: d, encoding: .utf8) else { return }
+        withAnimation(.snappy) { model.call("lnCheck", t) }
+    }
+    /// A new step starts with empty boxes. After a miss, the right boxes stay and the wrong one is cleared.
+    private func fill(_ old: LineInfo?, _ new: LineInfo?) {
+        guard let new else { vals = []; return }
+        vals = new.boxes.map(\.typed); at = new.boxes.firstIndex { !$0.ok && $0.typed.isEmpty } ?? new.boxes.firstIndex { !$0.ok } ?? 0
+        if new.mk == "bad", !new.msg.isEmpty, old != nil { withAnimation(.linear(duration: 0.35)) { shake += 1 } }
     }
 }
 

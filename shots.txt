@@ -1,3 +1,3 @@
-iPhone 17 Pro|r-home r-books r-reader r-playing r-rewards r-stats r-settings r-recap r-done r-home+dress r-season welcome home
-iPhone SE (3rd generation)|r-home r-new r-reader r-stats
-iPad Pro 11-inch (M5)|r-home r-reader r-books
+iPhone 17 Pro|ln1 ln2 ln3 ln4 ln5 ln6 ln7 ln8 r-home r-books r-reader r-playing r-stats r-recap r-done r-home+dress welcome
+iPhone SE (3rd generation)|ln2 ln3 ln5 ln6 ln7 ln8 r-home r-new r-reader r-rewards r-stats r-settings
+iPad Pro 11-inch (M5)|ln1 ln8 r-home r-reader r-books
