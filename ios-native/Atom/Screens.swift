@@ -92,7 +92,7 @@ struct HomeView: View {
         Button(action: go) {
             HStack(spacing: 10) {
                 Image(systemName: done ? "checkmark" : icon).font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: 34, height: 34).background(done ? palette.good : c, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                VStack(alignment: .leading, spacing: 0) { Text(t).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75); Text(s).font(.caption).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.8) }
+                VStack(alignment: .leading, spacing: 0) { Text(t).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.62); Text(s).font(.caption).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.8) }
                 Spacer(minLength: 0)
             }.padding(.horizontal, 11).padding(.vertical, snug ? 7 : 11).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
         }.buttonStyle(Press())
@@ -146,7 +146,7 @@ struct StartingCheckSheet: View {
                 }.buttonStyle(PrimaryButton())
             }.padding(22).frame(maxHeight: .infinity).background(palette.bg.ignoresSafeArea())
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Not now") { dismiss() } } }.navigationBarTitleDisplayMode(.inline)
-        }.presentationDetents([.medium, .large])
+        }.presentationDetents([.height(500)])
     }
 }
 
