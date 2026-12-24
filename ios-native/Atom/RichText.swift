@@ -172,7 +172,7 @@ struct InlineMath: View {
 /// Math words students can tap to see what they mean.
 @MainActor enum Glossary {
     private static let pattern: NSRegularExpression? = {
-        guard let list = try? JSONDecoder().decode([String].self, from: Data(Engine.shared.raw("words").utf8)), !list.isEmpty else { return nil }
+        guard let list = try? JSONDecoder().decode([String].self, from: Data(Engine.math.raw("words").utf8)), !list.isEmpty else { return nil }
         return try? NSRegularExpression(pattern: "\\b(" + list.map(NSRegularExpression.escapedPattern).joined(separator: "|") + ")(?:s|es)?\\b", options: .caseInsensitive)
     }()
     static func link(_ text: AttributedString, ink: Color, dots: Color) -> AttributedString {

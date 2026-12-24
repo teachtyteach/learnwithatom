@@ -30,7 +30,15 @@ final class Reader: Identifiable {
     var finished: ReaderState.Finished?
     var rest = false                        // time to look far away
     @ObservationIgnored weak var model: AppModel?
-    @ObservationIgnored private var from = 0, since = 0.0, began = 0.0, step = 0, due = 0.0, tired = 0.0, run = 0, paused = false, waitingFinish: ReaderState.Finished?
+    @ObservationIgnored private var from = 0
+    @ObservationIgnored private var since = 0.0
+    @ObservationIgnored private var began = 0.0
+    @ObservationIgnored private var step = 0
+    @ObservationIgnored private var due = 0.0
+    @ObservationIgnored private var tired = 0.0
+    @ObservationIgnored private var run = 0
+    @ObservationIgnored private var paused = false
+    @ObservationIgnored private var waitingFinish: ReaderState.Finished?
 
     init?(_ id: String, _ model: AppModel) {
         guard let book = Shelf.text(id) else { return nil }
