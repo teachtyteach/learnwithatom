@@ -281,7 +281,7 @@
 .sheet .xcard .xrar[data-r=uncommon]{color:#46d17f}.sheet .xcard .xrar[data-r=rare]{color:#4aa3ff}.sheet .xcard .xrar[data-r=epic]{color:#b86bff}.sheet .xcard .xrar[data-r=legendary]{color:#ffbf45}.sheet .xcard .xrar[data-r=limited]{color:#ff5fa8}
 </style>
 <style id="lookCss"></style>
-<meta name="atom-build" content="6191adcc91"><!--ATOM-GEAR--><script>/* Season pass gear, second take (Dec 2026). Drawn on Atom's head itself: 0,0 is the middle of his face, his head runs -37 to 37.
+<meta name="atom-build" content="4c30860468"><!--ATOM-GEAR--><script>/* Season pass gear, second take (Dec 2026). Drawn on Atom's head itself: 0,0 is the middle of his face, his head runs -37 to 37.
    Eyes sit near (-16,0) and (16,0). Anything with opacity under .45 is a glow and gets no outline. */
 var NEWG = (function () {
   var lg = function (id, a, st) { return '<linearGradient id="' + id + '" ' + (a || 'x1="0" y1="0" x2="0" y2="1"') + '>' + st.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"' + (s[2] != null ? ' stop-opacity="' + s[2] + '"' : '') + '/>'; }).join('') + '</linearGradient>'; };
@@ -2091,6 +2091,16 @@ html.as-read #shelf .shelfbar{margin:8px 0 10px}html.as-wide.as-read #shelfGrid{
  html.as.as-tight.as-read #shelfGrid .bt{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}}
 @media(max-width:999px){html.as.as-tight.as-read #shelf{gap:8px}html.as.as-tight.as-read #shelf .as-row,html.as.as-tight.as-read #shelf .shelfbar{margin:0}html.as.as-tight.as-read #shelfNote:empty{display:none}html.as.as-tight.as-read #shelfGrid .cover{height:100px;aspect-ratio:auto}html.as.as-tight.as-read #shelfGrid{margin-top:4px}html.as.as-tight.as-read #shelfGrid .btile .bar{display:none}}
 @media(max-height:760px){html.as-wide.as-read #badges{zoom:.8;gap:4px}}
+/* hands-on graphs: the graph on the left when the screen is wide and short. On phones the equations share a line */
+@media(min-width:800px) and (max-height:860px){html.as.as-math #app:has(.qcard #dg.dgw){max-width:calc(1040px/var(--asz,1))}
+ html.as.as-math .qcard:has(#dg.dgw):has(#actions){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:24px;align-content:start;grid-auto-rows:min-content}
+ html.as.as-math .qcard:has(#dg.dgw):has(#actions)>*{grid-column:2;grid-row:auto}html.as.as-math .qcard:has(#dg.dgw):has(#actions)>#dg{grid-column:1;grid-row:1/span 16;align-self:start;margin:0}html.as.as-math .qcard:has(#dg.dgw):has(#actions)>#fb{grid-column:2;grid-row:auto}
+ html.as.as-math .qcard #dg .dgsv{width:100%;height:auto;max-height:calc(100dvh - 150px)}}
+@media(max-width:799px){html.as.as-tight.as-math .qcard:has(#dg.dgw) .cardtop .mchip,html.as.as-tight.as-math .qcard:has(#dg.dgw) .cardtop .wchip,html.as.as-tight.as-math .qcard:has(#dg.dgw) .fchip{display:none}
+ html.as.as-tight.as-math .qcard:has(#dg.dgw) .ask{font-size:17px;line-height:1.35;margin-bottom:4px}html.as.as-tight.as-math .qcard:has(#dg.dgw) .eq{display:inline-block;margin:0 18px 6px 0;padding:0;font-size:20px}html.as.as-tight.as-math .qcard:has(#dg.dgw) .eqs,html.as.as-tight.as-math .qcard:has(#dg.dgw) .eqs>div{display:block;margin:0;padding:0;border:0;text-align:left}
+ html.as.as-tight.as-math .qcard #dg .dgsv{max-height:46vh}html.as.as-tight.as-math .qcard:has(#fb .fb.bad) #dg .dgsv{max-height:32vh}}
+@media(min-width:800px) and (max-height:860px){html.as.as-math .qcard:has(#dg.dgw):has(#actions) .cardtop .mchip{display:none}}
+@media(max-width:799px){html.as.as-tight.as-math .qcard:has(#dg.dgw):has(#fb .fb.bad) :is(.why,.dgtip){display:none!important}html.as.as-tight.as-math .qcard:has(#dg.dgw):has(#fb .fb.bad) .ask{font-size:15px;margin-top:0}html.as.as-tight.as-math .qcard:has(#dg.dgw):has(#fb .fb.bad) .cardtop{position:static}html.as.as-tight.as-math .qcard:has(#dg.dgw) .eq{padding-right:20px!important}}
 </style><script>/* App layout (Dec 2026). Runs on the website too since Dec 24 (html.as-web). In the old wrapper app html.as-app is set.
    Wide screens (Chromebooks, laptops) show the parts side by side. Narrow ones use tabs.
    Rules: nothing moves sideways. A screen fits on one page. If it can't, it is split into tabs. Only then may it scroll. */

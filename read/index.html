@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><link rel="preload" as="image" href="/atom-fly.webp"><script>try{document.documentElement.style.background=localStorage.getItem('atom:load:read').split('|')[0]}catch(e){}</script>
 <meta name="atom-app" content="1">
-<meta name="atom-build" content="atom-v168-kc01406"><!-- keep the same as CACHE in sw.js -->
+<meta name="atom-build" content="atom-v171-k1544a8"><!-- keep the same as CACHE in sw.js -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atom</title>
 <meta name="description" content="Atom is a free speed reader. Words show up one at a time so your eyes stay still. No account, no ads, works offline. Made for STEM Launch.">
@@ -12495,6 +12495,16 @@ html.as-read #shelf .shelfbar{margin:8px 0 10px}html.as-wide.as-read #shelfGrid{
  html.as.as-tight.as-read #shelfGrid .bt{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}}
 @media(max-width:999px){html.as.as-tight.as-read #shelf{gap:8px}html.as.as-tight.as-read #shelf .as-row,html.as.as-tight.as-read #shelf .shelfbar{margin:0}html.as.as-tight.as-read #shelfNote:empty{display:none}html.as.as-tight.as-read #shelfGrid .cover{height:100px;aspect-ratio:auto}html.as.as-tight.as-read #shelfGrid{margin-top:4px}html.as.as-tight.as-read #shelfGrid .btile .bar{display:none}}
 @media(max-height:760px){html.as-wide.as-read #badges{zoom:.8;gap:4px}}
+/* hands-on graphs: the graph on the left when the screen is wide and short. On phones the equations share a line */
+@media(min-width:800px) and (max-height:860px){html.as.as-math #app:has(.qcard #dg.dgw){max-width:calc(1040px/var(--asz,1))}
+ html.as.as-math .qcard:has(#dg.dgw):has(#actions){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:24px;align-content:start;grid-auto-rows:min-content}
+ html.as.as-math .qcard:has(#dg.dgw):has(#actions)>*{grid-column:2;grid-row:auto}html.as.as-math .qcard:has(#dg.dgw):has(#actions)>#dg{grid-column:1;grid-row:1/span 16;align-self:start;margin:0}html.as.as-math .qcard:has(#dg.dgw):has(#actions)>#fb{grid-column:2;grid-row:auto}
+ html.as.as-math .qcard #dg .dgsv{width:100%;height:auto;max-height:calc(100dvh - 150px)}}
+@media(max-width:799px){html.as.as-tight.as-math .qcard:has(#dg.dgw) .cardtop .mchip,html.as.as-tight.as-math .qcard:has(#dg.dgw) .cardtop .wchip,html.as.as-tight.as-math .qcard:has(#dg.dgw) .fchip{display:none}
+ html.as.as-tight.as-math .qcard:has(#dg.dgw) .ask{font-size:17px;line-height:1.35;margin-bottom:4px}html.as.as-tight.as-math .qcard:has(#dg.dgw) .eq{display:inline-block;margin:0 18px 6px 0;padding:0;font-size:20px}html.as.as-tight.as-math .qcard:has(#dg.dgw) .eqs,html.as.as-tight.as-math .qcard:has(#dg.dgw) .eqs>div{display:block;margin:0;padding:0;border:0;text-align:left}
+ html.as.as-tight.as-math .qcard #dg .dgsv{max-height:46vh}html.as.as-tight.as-math .qcard:has(#fb .fb.bad) #dg .dgsv{max-height:32vh}}
+@media(min-width:800px) and (max-height:860px){html.as.as-math .qcard:has(#dg.dgw):has(#actions) .cardtop .mchip{display:none}}
+@media(max-width:799px){html.as.as-tight.as-math .qcard:has(#dg.dgw):has(#fb .fb.bad) :is(.why,.dgtip){display:none!important}html.as.as-tight.as-math .qcard:has(#dg.dgw):has(#fb .fb.bad) .ask{font-size:15px;margin-top:0}html.as.as-tight.as-math .qcard:has(#dg.dgw):has(#fb .fb.bad) .cardtop{position:static}html.as.as-tight.as-math .qcard:has(#dg.dgw) .eq{padding-right:20px!important}}
 </style><script>/* App layout (Dec 2026). Runs on the website too since Dec 24 (html.as-web). In the old wrapper app html.as-app is set.
    Wide screens (Chromebooks, laptops) show the parts side by side. Narrow ones use tabs.
    Rules: nothing moves sideways. A screen fits on one page. If it can't, it is split into tabs. Only then may it scroll. */
