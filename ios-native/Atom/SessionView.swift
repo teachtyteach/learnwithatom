@@ -126,12 +126,16 @@ struct QuestionScreen: View {
 
     private var middle: some View {
         ViewThatFits(in: .vertical) {
-            VStack(spacing: 10) { card; if done || s.fb?.kind == "bad" || !(s.hint ?? "").isEmpty || s.fb?.kind == "info" { notes } }.frame(maxHeight: .infinity, alignment: .top)
+            fixed(300); fixed(230); fixed(175); fixed(140)
             ScrollViewReader { proxy in
-                ScrollView { VStack(spacing: 10) { card; notes.id("notes") } }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
+                ScrollView { VStack(spacing: 10) { card; notes.id("notes") } }.environment(\.pictureRoom, CGSize(width: 310, height: 210)).scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
                     .onChange(of: s.fb) { _, f in if f != nil { withAnimation(.snappy) { proxy.scrollTo("notes", anchor: .bottom) } } }
             }
-        }
+        }.frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private func fixed(_ height: CGFloat) -> some View {
+        VStack(spacing: 10) { card; if done || s.fb != nil || !(s.hint ?? "").isEmpty { notes } }.fixedSize(horizontal: false, vertical: true).environment(\.pictureRoom, CGSize(width: 310, height: height))
     }
 
     private var card: some View {
@@ -139,7 +143,7 @@ struct QuestionScreen: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top, spacing: 10) {
                     VStack(alignment: .leading, spacing: 8) {
-                        RichView(q.ask, size: 20, words: !game)
+                        RichView(q.ask, size: 21, words: !game)
                         if !q.askES.isEmpty { RichView(q.askES, size: 17, serif: false).foregroundStyle(palette.muted) }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     if !game {
@@ -156,10 +160,10 @@ struct QuestionScreen: View {
                 if !q.eq.isEmpty {
                     HStack(spacing: 8) {
                         if !q.eq2.isEmpty { Image(systemName: "curlybraces").hidden().frame(width: 0); Text("{").font(.system(size: 58, weight: .ultraLight, design: .serif)).accessibilityHidden(true) }
-                        VStack(alignment: q.eq2.isEmpty ? .center : .leading, spacing: 8) { RichView(q.eq, size: 25, weight: .semibold, center: q.eq2.isEmpty); if !q.eq2.isEmpty { RichView(q.eq2, size: 25, weight: .semibold) } }
+                        VStack(alignment: q.eq2.isEmpty ? .center : .leading, spacing: 8) { RichView(q.eq, size: 28, weight: .semibold, center: q.eq2.isEmpty); if !q.eq2.isEmpty { RichView(q.eq2, size: 28, weight: .semibold) } }
                     }.frame(maxWidth: .infinity)
                 }
-                if !q.vis.isEmpty { RichView(q.vis, size: 18, center: true).frame(maxWidth: .infinity).frame(maxHeight: 330) }
+                if !q.vis.isEmpty { RichView(q.vis, size: 18, center: true).frame(maxWidth: .infinity) }
                 if typed { AnswerBoxes(fmt: q.fmt, pair: q.type == "pair", a: a, b: b, second: $second, done: done, right: s.fb?.kind == "good").frame(maxWidth: .infinity).modifier(Shake(times: shake)) }
             }
         }
@@ -216,6 +220,7 @@ struct QuestionScreen: View {
         switch key {
         case "del": if t.isEmpty, second { second = false; return }; if !t.isEmpty { t.removeLast() }
         case "next": second.toggle(); return
+        case "clear": t = ""
         case "−": t = t.hasPrefix("−") ? String(t.dropFirst()) : "−" + t
         case ".": if (t.split(separator: "/", omittingEmptySubsequences: false).last ?? "").contains(".") { return }; t += "."
         case "/": if t.contains("/") || t.isEmpty || t == "−" { return }; t += "/"
@@ -271,13 +276,13 @@ struct AnswerBoxes: View {
 struct Keypad: View {
     let tall: Bool, pair: Bool, press: (String) -> Void
     @Environment(\.palette) private var palette
-    private var rows: [[String]] { [["1", "2", "3", "del"], ["4", "5", "6", "/"], ["7", "8", "9", "−"], pair ? [".", "0", "next"] : [".", "0", "00"]] }
+    private var rows: [[String]] { [["1", "2", "3", "del"], ["4", "5", "6", "/"], ["7", "8", "9", "−"], pair ? [".", "0", "next"] : [".", "0", "clear"]] }
     var body: some View {
         Grid(horizontalSpacing: 7, verticalSpacing: 7) {
             ForEach(rows.indices, id: \.self) { r in
                 GridRow {
                     ForEach(rows[r], id: \.self) { k in
-                        if k != "00" { key(k).gridCellColumns(k == "next" ? 2 : k == "0" && !pair ? 2 : 1) } else { Color.clear.frame(height: 1) }
+                        key(k).gridCellColumns(k == "next" || k == "clear" ? 2 : 1)
                     }
                 }
             }
@@ -285,9 +290,9 @@ struct Keypad: View {
     }
     private func key(_ k: String) -> some View {
         Button { press(k) } label: {
-            Group { switch k { case "del": Image(systemName: "delete.left"); case "next": Text("Next box").font(.system(size: 17, weight: .semibold)); case "/": Text("a/b").font(.system(size: 19, weight: .semibold, design: .serif)); default: Text(k) } }
+            Group { switch k { case "del": Image(systemName: "delete.left"); case "next", "clear": Text(k == "next" ? "Next box" : "Clear").font(.system(size: 17, weight: .semibold)); case "/": Text("a/b").font(.system(size: 19, weight: .semibold, design: .serif)); default: Text(k) } }
                 .font(.system(size: 25, weight: .medium, design: .rounded)).frame(maxWidth: .infinity, minHeight: tall ? 52 : 43)
-                .background(["del", "/", "−", "next", "."].contains(k) ? palette.ink.opacity(0.1) : palette.surface.opacity(0.96), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .background(["del", "/", "−", "next", "clear", "."].contains(k) ? palette.ink.opacity(0.1) : palette.surface.opacity(0.96), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                 .shadow(color: .black.opacity(palette.dark ? 0 : 0.06), radius: 1, y: 1).foregroundStyle(palette.ink).contentShape(Rectangle())
         }.buttonStyle(Press()).buttonRepeatBehavior(k == "del" ? .enabled : .disabled)
         .accessibilityLabel(["del": "Delete", "/": "Fraction bar", "−": "Negative", ".": "Decimal point", "next": "Next box"][k] ?? k)
@@ -430,7 +435,7 @@ struct LessonScreen: View {
                 Spacer()
                 Button { model.speak(lesson.idea + " " + lesson.keys.joined(separator: " ")) } label: { Image(systemName: "speaker.wave.2.fill").frame(width: 40, height: 40).background(palette.ink.opacity(0.08), in: Circle()) }.buttonStyle(Press()).accessibilityLabel("Read it to me")
             }
-            ViewThatFits(in: .vertical) { content.frame(maxHeight: .infinity, alignment: .top); ScrollView { content }.scrollIndicators(.hidden) }
+            Group { ViewThatFits(in: .vertical) { content.fixedSize(horizontal: false, vertical: true); content.fixedSize(horizontal: false, vertical: true).environment(\.pictureRoom, CGSize(width: 310, height: 160)); ScrollView { content }.scrollIndicators(.hidden) } }.frame(maxHeight: .infinity, alignment: .top)
             HStack(spacing: 10) {
                 if all { Button("New example") { withAnimation(.snappy) { model.call("example") } }.buttonStyle(QuietButton()); Button("Your turn") { withAnimation(.snappy) { model.call("next") } }.buttonStyle(PrimaryButton())
                 } else { if lesson.shown == 0 { Button("Show all") { withAnimation(.snappy) { model.call("step", true) } }.buttonStyle(QuietButton()) }; Button(lesson.shown == 0 ? "Show step 1" : "Next step") { withAnimation(.snappy) { model.call("step", false) } }.buttonStyle(PrimaryButton()) }
@@ -451,7 +456,7 @@ struct LessonScreen: View {
                     RichView(lesson.q.ask, size: 18)
                     if !lesson.q.eq.isEmpty, lesson.sol.work.isEmpty { RichView(lesson.q.eq, size: 22, weight: .semibold, center: true).frame(maxWidth: .infinity) }
                     if !lesson.q.eq2.isEmpty { RichView(lesson.q.eq2, size: 22, weight: .semibold, center: true).frame(maxWidth: .infinity) }
-                    if !lesson.q.vis.isEmpty { RichView(lesson.q.vis, size: 17, center: true).frame(maxWidth: .infinity).frame(maxHeight: 280) }
+                    if !lesson.q.vis.isEmpty { RichView(lesson.q.vis, size: 17, center: true).frame(maxWidth: .infinity) }
                     SolutionView(s: lesson.sol)
                     if all { HStack(spacing: 6) { Text("Answer:").font(.body.weight(.semibold)); RichView(lesson.answer, size: 19, weight: .bold) } }
                 }

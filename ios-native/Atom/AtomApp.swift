@@ -83,6 +83,7 @@ struct WelcomeView: View {
 #if DEBUG
 /// Opens a screen straight from the command line, for taking pictures of the app while building it.
 @MainActor enum Demo {
+    static var open = ""
     static func run(_ m: AppModel, tab: (String) -> Void, welcomed: () -> Void) {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "-shot"), i + 1 < a.count else { return }
@@ -92,6 +93,7 @@ struct WelcomeView: View {
         m.refresh(); m.toast = nil
         switch shot {
         case "learn", "rewards", "stats", "settings": tab(shot)
+        case "unit", "hats", "themes", "season", "badges": Demo.open = shot; tab(shot == "unit" ? "learn" : "rewards")
         case "num": m.start("practice", "twoStep")
         case "graph": m.start("practice", "sysGraph"); for _ in 0..<40 where m.session?.q?.type != "pair" || m.session?.q?.vis.contains("<svg") != true { m.start("practice", "sysGraph") }
         case "choice": m.start("practice", "numSol")

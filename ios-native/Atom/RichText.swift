@@ -111,10 +111,16 @@ struct InlineMath: View {
         a.font = f; if sup { a.baselineOffset = size * 0.38 }
         return a
     }
+    /// Keeps short equations like 3 = −2 on one line.
+    private static func together(_ s: String) -> String {
+        guard s.contains(" = ") || s.contains(" + ") || s.contains(" − ") else { return s }
+        var t = s; for op in ["=", "+", "−", "×", "÷", "<", ">", "≤", "≥"] { t = t.replacingOccurrences(of: " \(op) ", with: "\u{a0}\(op)\u{a0}") }
+        return t
+    }
     private func whole(_ list: [Node], bold: Bool = false, sup: Bool = false, italic: Bool = false) -> AttributedString {
         list.reduce(into: AttributedString()) { out, n in
             switch n {
-            case .text(let s): out += styled(s, bold: bold, sup: sup, italic: italic)
+            case .text(let s): out += styled(Self.together(s), bold: bold, sup: sup, italic: italic)
             case .tag("br", _, _): out += AttributedString("\n")
             case .tag(let name, _, let kids): out += whole(kids, bold: bold || name == "b" || name == "strong", sup: sup || name == "sup", italic: italic || name == "i" || name == "em")
             }
@@ -158,7 +164,7 @@ struct InlineMath: View {
             }
             .accessibilityElement(children: .ignore).accessibilityLabel(nodes.map(\.plain).joined())
         } else {
-            Text(words ? Glossary.link(whole(nodes), color: palette.accent) : whole(nodes)).lineSpacing(3).multilineTextAlignment(center ? .center : .leading).fixedSize(horizontal: false, vertical: true)
+            Text(words ? Glossary.link(whole(nodes), ink: palette.ink, dots: palette.accent) : whole(nodes)).lineSpacing(3).multilineTextAlignment(center ? .center : .leading).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -169,13 +175,13 @@ struct InlineMath: View {
         guard let list = try? JSONDecoder().decode([String].self, from: Data(Engine.shared.raw("words").utf8)), !list.isEmpty else { return nil }
         return try? NSRegularExpression(pattern: "\\b(" + list.map(NSRegularExpression.escapedPattern).joined(separator: "|") + ")(?:s|es)?\\b", options: .caseInsensitive)
     }()
-    static func link(_ text: AttributedString, color: Color) -> AttributedString {
+    static func link(_ text: AttributedString, ink: Color, dots: Color) -> AttributedString {
         guard let pattern else { return text }
         var out = text; let plain = String(text.characters)
         for m in pattern.matches(in: plain, range: NSRange(plain.startIndex..., in: plain)) {
             guard let r = Range(m.range, in: plain), let word = String(plain[r]).addingPercentEncoding(withAllowedCharacters: .alphanumerics) else { continue }
             let a = out.index(out.startIndex, offsetByCharacters: plain.distance(from: plain.startIndex, to: r.lowerBound)), b = out.index(a, offsetByCharacters: plain.distance(from: r.lowerBound, to: r.upperBound))
-            out[a..<b].link = URL(string: "atomword:" + word); out[a..<b].underlineStyle = Text.LineStyle(pattern: .dot, color: color)
+            out[a..<b].link = URL(string: "atomword:" + word); out[a..<b].underlineStyle = Text.LineStyle(pattern: .dot, color: dots); out[a..<b].foregroundColor = ink
         }
         return out
     }
@@ -316,8 +322,15 @@ struct WorkView: View {
 
 // MARK: - Graphs and shapes
 
+private struct RoomKey: EnvironmentKey { static let defaultValue = CGSize(width: 310, height: 300) }
+extension EnvironmentValues {
+    /// The most space a picture may take. Screens lower it when things are tight.
+    var pictureRoom: CGSize { get { self[RoomKey.self] } set { self[RoomKey.self] = newValue } }
+}
+
 struct Drawing: View {
     let svg: Node
+    @Environment(\.pictureRoom) private var room
     @Environment(\.palette) private var palette
 
     private var box: CGRect {
@@ -340,7 +353,7 @@ struct Drawing: View {
     }
 
     var body: some View {
-        let box = box
+        let box = box, width = min(box.width * 1.2, room.width, room.height * box.width / box.height)
         Canvas { ctx, size in
             let k = min(size.width / box.width, size.height / box.height)
             ctx.translateBy(x: (size.width - box.width * k) / 2 - box.minX * k, y: (size.height - box.height * k) / 2 - box.minY * k); ctx.scaleBy(x: k, y: k)
@@ -349,7 +362,7 @@ struct Drawing: View {
             collect(svg)
             for n in svg.kids { draw(n, ctx, clips) }
         }
-        .aspectRatio(box.width / box.height, contentMode: .fit).frame(maxWidth: min(box.width * 1.25, 380))
+        .frame(width: width, height: width * box.height / box.width)
         .accessibilityLabel(svg.attr("aria-label") ?? "Picture for this problem")
     }
 

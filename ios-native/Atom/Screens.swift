@@ -109,7 +109,7 @@ struct HomeView: View {
     private func line(_ t: String, _ have: Int, _ of: Int) -> some View {
         HStack(spacing: 10) {
             Image(systemName: have >= of ? "checkmark.circle.fill" : "circle").foregroundStyle(have >= of ? palette.good : palette.muted.opacity(0.6))
-            Text(t).font(.subheadline).lineLimit(1).minimumScaleFactor(0.7); Spacer(minLength: 4); Text("\(have)/\(of)").font(.footnote.monospacedDigit()).foregroundStyle(palette.muted)
+            Text(t).font(.subheadline).lineLimit(1).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 4); Text("\(have)/\(of)").font(.footnote.monospacedDigit()).foregroundStyle(palette.muted)
         }.accessibilityElement(children: .combine)
     }
 
@@ -162,20 +162,23 @@ struct LearnView: View {
                     ForEach(model.units) { u in
                         NavigationLink(value: u.n) {
                             HStack(spacing: 13) {
-                                Text(u.glyph).font(.system(size: 14, weight: .bold, design: .serif)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5).padding(3).frame(width: 42, height: 42).background(Color(hex: u.color).gradient, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(u.name).font(.headline).lineLimit(1).minimumScaleFactor(0.75)
+                                Text(u.glyph).font(.system(size: 14, weight: .bold, design: .serif)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5).padding(3).frame(width: 36, height: 36).background(Color(hex: u.color).gradient, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(u.name).font(.callout.weight(.semibold)).lineLimit(1)
                                     HStack(spacing: 8) { Bar(value: Double(u.mastered) / Double(max(1, u.topics.count)), color: Color(hex: u.color), height: 5).frame(maxWidth: 130); Text("\(u.mastered) of \(u.topics.count)").font(.caption.monospacedDigit()).foregroundStyle(palette.muted) }
                                 }
                                 Spacer(minLength: 0)
                                 if u.passed { Image(systemName: u.perfect ? "star.circle.fill" : "checkmark.seal.fill").font(.title3).foregroundStyle(u.perfect ? Color(hex: "#d69a0c") : palette.good).accessibilityLabel(u.perfect ? "Perfect test" : "Test passed") }
-                            }.padding(.vertical, 1)
-                        }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
+                            }
+                        }.listRowInsets(EdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14)).listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
                     }
                 }
             }
-            .scrollContentBackground(.hidden).background { ThemeBackground() }.navigationTitle("Learn").environment(\.defaultMinListRowHeight, 50)
+            .scrollContentBackground(.hidden).background { ThemeBackground() }.contentMargins(.top, 4, for: .scrollContent).navigationTitle("Learn").navigationBarTitleDisplayMode(.inline).environment(\.defaultMinListRowHeight, 44)
             .navigationDestination(for: Double.self) { n in UnitView(n: n) }
+            #if DEBUG
+            .onAppear { if Demo.open == "unit" { Demo.open = ""; path = [4] } }
+            #endif
         }
     }
 }
@@ -233,38 +236,57 @@ struct RewardsView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @State private var cats: [RewardCat] = []
+    #if DEBUG
+    @State private var demo: String?
+    #endif
     private let icons = ["theme": "paintpalette.fill", "title": "textformat", "accent": "circle.lefthalf.filled", "celeb": "party.popper.fill", "sound": "music.note", "stamp": "seal.fill"]
     private let tints = ["theme": "#2f8cf5", "title": "#7c4fe0", "accent": "#d6327f", "celeb": "#e8670f", "sound": "#0f9aa8", "stamp": "#c8281f"]
+    private let dress = ["hat": ("crown.fill", "#8b5a2b"), "face": ("eyeglasses", "#3b4a63"), "neck": ("bag.fill", "#1c9a5c"), "atomc": ("paintbrush.pointed.fill", "#d7372b")]
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    HStack(spacing: 14) {
-                        AtomView(look: model.look, float: !model.prefs.simple).frame(width: 104, height: 112)
-                        VStack(alignment: .leading, spacing: 5) { Text(model.prefs.name.isEmpty ? "Your Atom" : model.prefs.name + "’s Atom").font(.system(.title3, design: .serif, weight: .bold)); Text(model.look.title).foregroundStyle(palette.muted); if let h = model.home { HStack(spacing: 6) { ArtImage(name: h.img).frame(width: 28, height: 28); Text(h.rank).font(.subheadline.weight(.semibold)) } } }
-                        Spacer(minLength: 0)
-                    }
-                    NavigationLink { SeasonView() } label: { Label { VStack(alignment: .leading) { Text("Season pass"); if let s = model.home?.season { Text("\(s.name) · Level \(s.level)").font(.caption).foregroundStyle(palette.muted) } } } icon: { icon("ticket.fill", model.home?.season.color ?? "#c8281f") } }
-                    NavigationLink { BadgesView() } label: { Label { Text("Badges") } icon: { icon("medal.fill", "#d69a0c") } }
-                }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
-                Section("Dress up Atom") { ForEach(cats.filter { ["hat", "face", "neck", "atomc"].contains($0.id) }) { row($0) } }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
-                Section("Make it yours") { ForEach(cats.filter { !["hat", "face", "neck", "atomc"].contains($0.id) }) { row($0) } }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
+            ZStack {
+                ThemeBackground()
+                ViewThatFits(in: .vertical) { page.fixedSize(horizontal: false, vertical: true); ScrollView { page }.scrollIndicators(.hidden) }.frame(maxWidth: 760, maxHeight: .infinity, alignment: .top)
             }
-            .listSectionSpacing(14).scrollContentBackground(.hidden).background { ThemeBackground() }.navigationTitle("Rewards")
+            .navigationTitle("Rewards").navigationBarTitleDisplayMode(.inline)
             .onAppear(perform: load).onChange(of: model.look) { _, _ in load() }
+            #if DEBUG
+            .navigationDestination(item: $demo) { d in switch d { case "season": SeasonView(); case "badges": BadgesView(); case "themes": RewardListView(cat: RewardCat(id: "theme", name: "Themes", sub: "", have: 0, of: 0, using: "")); default: RewardListView(cat: RewardCat(id: "hat", name: "Hats", sub: "", have: 0, of: 0, using: "")) } }
+            .onAppear { if !Demo.open.isEmpty { demo = Demo.open; Demo.open = "" } }
+            #endif
         }
+    }
+    private var page: some View {
+        VStack(spacing: 12) {
+            Card(padding: 14) {
+                HStack(spacing: 14) {
+                    AtomView(look: model.look, float: !model.prefs.simple).frame(width: 96, height: 102)
+                    VStack(alignment: .leading, spacing: 4) { Text(model.prefs.name.isEmpty ? "Your Atom" : model.prefs.name + "’s Atom").font(.system(.title3, design: .serif, weight: .bold)); Text(model.look.title).foregroundStyle(palette.muted); if let h = model.home { HStack(spacing: 6) { ArtImage(name: h.img).frame(width: 28, height: 28); Text(h.rank).font(.subheadline.weight(.semibold)) } } }
+                    Spacer(minLength: 0)
+                }
+            }
+            HStack(spacing: 10) {
+                NavigationLink { SeasonView() } label: { wide("ticket.fill", model.home?.season.color ?? "#c8281f", "Season pass", "Level \(model.home?.season.level ?? 1)") }.buttonStyle(Press())
+                NavigationLink { BadgesView() } label: { wide("medal.fill", "#d69a0c", "Badges", "See them all") }.buttonStyle(Press())
+            }
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                ForEach(cats) { c in
+                    NavigationLink { RewardListView(cat: c) } label: {
+                        HStack(spacing: 10) {
+                            icon(dress[c.id]?.0 ?? icons[c.id] ?? "star.fill", dress[c.id]?.1 ?? tints[c.id] ?? "#5b6b8c")
+                            VStack(alignment: .leading, spacing: 3) { Text(c.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8); HStack(spacing: 6) { Bar(value: Double(c.have) / Double(max(1, c.of)), color: palette.accent, height: 4); Text("\(c.have)/\(c.of)").font(.caption2.monospacedDigit()).foregroundStyle(palette.muted).fixedSize() } }
+                        }.padding(11).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
+                    }.buttonStyle(Press()).accessibilityLabel("\(c.name), \(c.have) of \(c.of)")
+                }
+            }
+        }.padding(.horizontal, 16).padding(.vertical, 6)
+    }
+    private func wide(_ i: String, _ hex: String, _ t: String, _ s: String) -> some View {
+        HStack(spacing: 10) { icon(i, hex); VStack(alignment: .leading, spacing: 0) { Text(t).font(.subheadline.weight(.semibold)).lineLimit(1); Text(s).font(.caption).foregroundStyle(palette.muted).lineLimit(1) }; Spacer(minLength: 0); Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(palette.muted) }
+            .padding(12).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
     }
     private func load() { cats = model.engine.get([RewardCat].self, "cats") ?? [] }
     private func icon(_ name: String, _ hex: String) -> some View { Image(systemName: name).font(.system(size: 14, weight: .bold)).foregroundStyle(.white).frame(width: 30, height: 30).background(Color(hex: hex).gradient, in: RoundedRectangle(cornerRadius: 8, style: .continuous)) }
-    private func row(_ c: RewardCat) -> some View {
-        NavigationLink { RewardListView(cat: c) } label: {
-            HStack(spacing: 12) {
-                switch c.id { case "hat": icon("crown.fill", "#8b5a2b"); case "face": icon("eyeglasses", "#3b4a63"); case "neck": icon("bag.fill", "#1c9a5c"); case "atomc": icon("paintbrush.pointed.fill", "#d7372b"); default: icon(icons[c.id] ?? "star.fill", tints[c.id] ?? "#5b6b8c") }
-                VStack(alignment: .leading, spacing: 0) { Text(c.name); Text(c.using).font(.caption).foregroundStyle(palette.muted).lineLimit(1) }
-                Spacer(); Text("\(c.have)/\(c.of)").font(.footnote.monospacedDigit()).foregroundStyle(palette.muted)
-            }
-        }
-    }
 }
 
 struct RewardListView: View {
@@ -430,7 +452,7 @@ struct StatsView: View {
             ZStack {
                 ThemeBackground()
                 if let s { ViewThatFits(in: .vertical) { page(s).frame(maxHeight: .infinity, alignment: .top); ScrollView { page(s) }.scrollIndicators(.hidden) }.frame(maxWidth: 1000) }
-            }.navigationTitle("Stats").onAppear { s = model.engine.get(StatsInfo.self, "stats") }.onChange(of: model.home?.rp) { _, _ in s = model.engine.get(StatsInfo.self, "stats") }
+            }.navigationTitle("Stats").navigationBarTitleDisplayMode(.inline).onAppear { s = model.engine.get(StatsInfo.self, "stats") }.onChange(of: model.home?.rp) { _, _ in s = model.engine.get(StatsInfo.self, "stats") }
         }
     }
     @ViewBuilder private func page(_ s: StatsInfo) -> some View {
@@ -516,14 +538,13 @@ struct SettingsView: View {
                         if remind { DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute).onChange(of: time) { _, t in model.setReminder(t) } }
                     }
                     Section("Feel") { Toggle("Sounds", isOn: flag("sound", model.prefs.sound)); Toggle("Vibration", isOn: flag("haptics", model.prefs.haptics)); Toggle("Simple mode (no confetti)", isOn: flag("simple", model.prefs.simple)) }
-                    Section("Backup") {
-                        Button { out = BackupFile(text: model.engine.raw("exportAll")); exporting = true } label: { Label("Save a backup", systemImage: "square.and.arrow.down") }
-                        Button { importing = true } label: { Label("Load a backup", systemImage: "arrow.counterclockwise") }
+                    Section {
+                        Menu { Button { out = BackupFile(text: model.engine.raw("exportAll")); exporting = true } label: { Label("Save a backup", systemImage: "square.and.arrow.down") }; Button { importing = true } label: { Label("Load a backup", systemImage: "arrow.counterclockwise") } } label: { HStack { Text("Backup").foregroundStyle(palette.ink); Spacer(); Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(palette.muted) } }
+                        NavigationLink("Privacy and about") { AboutView() }
                     }
-                    Section { NavigationLink("Privacy and about") { AboutView() } }
                 }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
             }
-            .listSectionSpacing(14).scrollContentBackground(.hidden).background { ThemeBackground() }.navigationTitle("Settings")
+            .listSectionSpacing(14).scrollContentBackground(.hidden).background { ThemeBackground() }.contentMargins(.top, 4, for: .scrollContent).navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
             .onAppear { name = model.prefs.name; let p = model.prefs.reminder.split(separator: ":").compactMap { Int($0) }; remind = p.count == 2; if p.count == 2 { time = Calendar.current.date(bySettingHour: p[0], minute: p[1], second: 0, of: Date()) ?? time } }
             .onChange(of: model.prefs.reminder) { _, r in remind = !r.isEmpty }
             .onDisappear { if name != model.prefs.name { model.set("name", name) } }
