@@ -238,7 +238,10 @@ private struct BlockView: View {
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
         default:
-            if node.cls.contains("work") { WorkView(node: node) } else { AnyView(RichView(nodes: node.kids, size: size, weight: weight, serif: serif, center: center || node.cls.contains("ask"))) }
+            if node.cls.contains("work") { WorkView(node: node) }
+            else if node.cls.contains("lnnote") { InlineMath(nodes: node.kids, size: 15, serif: false, center: true).foregroundStyle(palette.muted) }
+            else if node.cls.contains("lnfin") { InlineMath(nodes: node.kids, size: size, weight: .bold, center: true).foregroundStyle(palette.good).fixedSize().padding(.horizontal, 16).padding(.vertical, 5).background(palette.good.opacity(0.14), in: Capsule()) }
+            else { AnyView(RichView(nodes: node.kids, size: size, weight: weight, serif: serif, center: center || node.cls.contains("ask"))) }
         }
     }
 }

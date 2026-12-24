@@ -6517,13 +6517,13 @@ window.AtomStatLooks = (function () {
   const SLOT = () => L.missions();
   const myIds = () => SLOT().filter(m => m.app === "read").map(m => m.id);
   questDay = function () {
-    const k = todayKey(); let q = store.get("pace:q", null);
+    const k = todayKey(); let q = store.get("pace:q", null); if (q && q.nat && q.d === k) return q;
     if (!q || q.d !== k) q = { d: k, ids: myIds(), c: {}, done: {}, shared: 1 };
     else if (!q.shared) { q.ids = myIds(); q.shared = 1; const d = {}; q.ids.forEach(id => { if (q.done[id]) d[id] = q.done[id]; }); q.done = d; q.all = 0; }
     store.set("pace:q", q); return q;
   };
   questCheck = function (announce) {
-    if (!qOn()) return; const q = questDay(); let got = 0;
+    if (!qOn()) return; const q = questDay(); if (q.nat) return; let got = 0;
     SLOT().forEach(m => {
       if (m.app !== "read") return; const Q = QUESTS[m.id]; if (!Q) return;
       if (!q.done[m.id] && Q.get(q) >= Q.need) { q.done[m.id] = Date.now(); got += Q_REWARD; if (announce) toastLater(`Mission done: ${Q.txt}. +${fmt(Q_REWARD)} season points`); }

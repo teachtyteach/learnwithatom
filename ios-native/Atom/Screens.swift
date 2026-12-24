@@ -18,7 +18,7 @@ struct HomeView: View {
                     GeometryReader { g in
                         let wide = g.size.width > 700
                         ViewThatFits(in: .vertical) {
-                            page(h, wide, false).frame(minHeight: 0, maxHeight: .infinity, alignment: wide && g.size.height > 800 ? .center : .top)
+                            page(h, wide, false).frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
                             page(h, wide, true).frame(maxHeight: .infinity, alignment: .top)
                             ScrollView { page(h, wide, true) }.scrollIndicators(.hidden)
                         }.frame(maxWidth: wide ? 1040 : 640).frame(maxWidth: .infinity)

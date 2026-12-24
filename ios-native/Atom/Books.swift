@@ -7,7 +7,7 @@ import SwiftUI
 
 struct BookInfo: Decodable, Identifiable, Hashable {
     var id: String; var title: String; var author: String; var pct: Int; var pos: Int; var total: Int; var mins: Int; var state: String; var color: Int; var cover: Bool; var goal: String
-    var left: String { state == "done" ? "Finished" : pos == 0 ? "About \(Self.time(mins))" : "\(pct)% · \(Self.time(mins)) left" }
+    var left: String { state == "done" ? "Finished" : pos == 0 ? "About \(Self.time(mins))" : pct >= 100 ? "At the end" : "\(pct)% · \(Self.time(mins)) left" }
     static func time(_ m: Int) -> String { m < 60 ? "\(max(1, m)) min" : m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(m % 60) min" }
 }
 struct ReadHome: Decodable {

@@ -6054,6 +6054,7 @@ const LN=(()=>{
   const wq=v=>{const w=Math.round(v*1e9)/1e9;if(Number.isInteger(w))return w;const f=wFrac(w);return f?f[0]/f[1]:w};
   const near=(a,b)=>a!=null&&Math.abs(a-b)<1e-6, vr=(h,v)=>v==='x'?h:String(h).replace(/x(?![a-z])/g,v), plain=h=>String(h).replace(/<[^>]+>/g,'');
   const side=(s,c)=>wSide([[s[0],1],[s[1],0]],c.mode).map(t=>({k:t.k,h:vr(t.h,c.v)}));
+  const line1=t=>typeof t==='string'?t:wToks(t).map(x=>x.k==='s'?` ${x.h} `:x.h).join('');
   const num=(v,c)=>wNf(v,c&&c.mode), xt=(a,c)=>vr(wXt(a,c.mode),c.v), sig=(a,b,c)=>(b<0?' − ':' + ')+num(Math.abs(b),c);
   /* how many moves until x is alone */
   function cost([a,b],[c,d]){a=wq(a);b=wq(b);c=wq(c);d=wq(d);
@@ -6072,7 +6073,7 @@ const LN=(()=>{
     L.blocks.push('');draw(C);
     const pre=o.pre||[];
     if(pre.length===1&&pre[0].kind==='note'){const m=pre[0],same=[0,1].map(i=>o.start&&plain(wSideH(o.start[i]))===plain(wSideH(m.to[i])));
-      const go=()=>{C.w.moves.push({kind:'note',note:m.note});draw(C);const mk=(s,i)=>{if(same[i])return [wSideH(m.to[i])];const out=[];if(wq(s[0]))out.push({b:s[0],calc:`the number in front of ${C.v}`},C.v);if(wq(s[1])||!out.length){if(out.length)out.push(' + ');out.push({b:s[1],calc:'the plain number'})}return out};
+      const go=()=>{C.w.moves.push({kind:'note',note:m.note});draw(C);const mk=(s,i)=>{if(same[i])return [line1(m.to[i])];const out=[];if(wq(s[0]))out.push({b:s[0],calc:`the number in front of ${C.v}`},C.v);if(wq(s[1])||!out.length){if(out.length)out.push(' + ');out.push({b:s[1],calc:'the plain number'})}return out};
         type(`${m.note}. Type the new line.`,mk(C.l,0),mk(C.r,1),()=>{setLine(C);next(C)},{sub:wq(C.l[0])&&wq(C.l[1])&&!same[0]||wq(C.r[0])&&wq(C.r[1])&&!same[1]?'If a number is negative, type the − too.':''})};
       const D=/^Distribute −?\d+$/.test(plain(m.note))&&plain(wSideH(o.start[0])).match(/^(−?\d+)\(x ([+−]) (\d+)\)$/);
       if(D&&!wq(C.r[0])){const a=+D[1].replace('−','-'),b=(D[2]==='−'?-1:1)*D[3],q=C.r[1]/a,whole=Number.isInteger(wq(q));
@@ -6111,7 +6112,7 @@ const LN=(()=>{
     if(cost(l,r)>=cost(C.l,C.r))return say(`You can, but ${C.v} doesn't get closer to being alone. Look at the side with ${C.v}.`,'tip');
     const old=[C.l,C.r].map(x=>x.slice());C.l=l;C.r=r;const op=wOp(-s,o.k==='x',C.mode);C.w.moves.push({kind:'op',tg:o.k,l:vr(op,C.v),r:vr(op,C.v)});draw(C);
     const mk=(n,z)=>{const p=old[z],ch=wq(p[t])&&wq(n[t]),w=o.k==='x'?q=>xt(q,C):q=>num(q,C),calc=`${w(p[t])} ${o.op} ${w(o.n)}`,out=[],T=side(n,C);
-      if(!ch)return [wSideH(T)];
+      if(!ch)return [line1(T)];
       if(t===0){out.push({b:n[0],calc},C.v);if(wq(n[1]))out.push(sig(0,n[1],C))}
       else if(wq(n[0]))out.push(xt(n[0],C),n[1]<0?' − ':' + ',{b:n[1],abs:true,calc});else out.push({b:n[1],calc});
       return out};

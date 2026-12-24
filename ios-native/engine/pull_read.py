@@ -19,6 +19,11 @@ for m in re.finditer(r'<script(?![^>]*src=)[^>]*>(.*?)</script>',s,re.S):
 j='\n;\n'.join(out); n=len(j)
 assert j.count('if (!takeProfile()) {')==1; j=j.replace('if (!takeProfile()) {','globalThis.__take = takeProfile; if (!takeProfile()) {')
 j=re.sub(r'data:[a-z/+]+;base64,[A-Za-z0-9+/=]{200,}','x',j)
+# the app has its own three Reading missions: the site's shared ones must not replace them while loading
+x='const k = todayKey(); let q = store.get("pace:q", null);\n    if (!q || q.d !== k) q = { d: k, ids: myIds()'
+assert j.count(x)==1; j=j.replace(x,'const k = todayKey(); let q = store.get("pace:q", null); if (q && q.nat && q.d === k) return q;\n    if (!q || q.d !== k) q = { d: k, ids: myIds()')
+x='if (!qOn()) return; const q = questDay(); let got = 0;\n    SLOT()'
+assert j.count(x)==1; j=j.replace(x,'if (!qOn()) return; const q = questDay(); if (q.nat) return; let got = 0;\n    SLOT()')
 nf={a:re.findall(r'#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b',b)[:6] for a,b in re.findall(r'\[data-nflair="?([\w]+)"?\] \.nflair\{[^}]*?linear-gradient\(([^}]*?)\)[;}]',s)}
 j='var __NF='+json.dumps(nf)+';\n'+j
 j='var __TN='+json.dumps(names)+',__TG='+json.dumps(groups)+';\n'+j

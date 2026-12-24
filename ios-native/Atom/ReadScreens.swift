@@ -3,10 +3,11 @@ import UniformTypeIdentifiers
 
 /// Math or Reading. The same switch sits at the top of both home screens.
 struct SubjectSwitch: View {
+    @Environment(\.palette) private var palette
     @EnvironmentObject private var model: AppModel
     var body: some View {
         Picker("Subject", selection: Binding(get: { model.subject }, set: { s in withAnimation(.easeOut(duration: 0.2)) { model.show(s) } })) { Text("Math").tag("math"); Text("Reading").tag("read") }
-            .pickerStyle(.segmented).frame(maxWidth: 420)
+            .pickerStyle(.segmented).frame(maxWidth: 420).environment(\.colorScheme, palette.dark ? .dark : .light)
     }
 }
 
@@ -46,7 +47,7 @@ struct ReadHomeView: View {
                     GeometryReader { g in
                         let wide = g.size.width > 700
                         ViewThatFits(in: .vertical) {
-                            page(h, wide, false).frame(minHeight: 0, maxHeight: .infinity, alignment: wide && g.size.height > 800 ? .center : .top)
+                            page(h, wide, false).frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
                             page(h, wide, true).frame(maxHeight: .infinity, alignment: .top)
                             ScrollView { page(h, wide, true) }.scrollIndicators(.hidden)
                         }.frame(maxWidth: wide ? 1040 : 640).frame(maxWidth: .infinity)
