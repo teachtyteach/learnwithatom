@@ -7,7 +7,7 @@ import WebKit
 /// The site saves itself for offline use, so after the first launch the app works without internet.
 final class WebViewController: UIViewController {
     static let home = URL(string: "https://learnwithatom.org")!
-    var startPath = "/"
+    var startPath = "/math/"
 
     private var webView: WKWebView!
     private let cover = CoverView()
@@ -15,6 +15,10 @@ final class WebViewController: UIViewController {
     private let network = NWPathMonitor()
     private var themeWatch: NSKeyValueObservation?
     private var loaded = false
+<<<<<<< HEAD
+=======
+    private var still: UIView?
+>>>>>>> origin/main
     private var downloads: [ObjectIdentifier: URL] = [:]
     private var lightText = false { didSet { if oldValue != lightText { setNeedsStatusBarAppearanceUpdate() } } }
 
@@ -61,16 +65,45 @@ final class WebViewController: UIViewController {
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         webView.navigationDelegate = self
         webView.uiDelegate = self
+<<<<<<< HEAD
         webView.allowsBackForwardNavigationGestures = true
+=======
+        webView.allowsBackForwardNavigationGestures = false   // pages never slide left or right
+>>>>>>> origin/main
         webView.allowsLinkPreview = false
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.contentInsetAdjustmentBehavior = .never   // the site already leaves room for the notch
+<<<<<<< HEAD
+=======
+        // no web-page habits: no pinch zoom, no sideways drag, no scroll bars, no bounce on screens that already fit
+        let scroll = webView.scrollView
+        scroll.delegate = self
+        scroll.pinchGestureRecognizer?.isEnabled = false
+        scroll.minimumZoomScale = 1
+        scroll.maximumZoomScale = 1
+        scroll.bouncesZoom = false
+        scroll.alwaysBounceHorizontal = false
+        scroll.alwaysBounceVertical = false
+        scroll.bounces = false
+        scroll.showsHorizontalScrollIndicator = false
+        scroll.showsVerticalScrollIndicator = false
+        scroll.isDirectionalLockEnabled = true
+>>>>>>> origin/main
         #if DEBUG
         webView.isInspectable = true
         #endif
         view.addSubview(webView)
 
+<<<<<<< HEAD
+=======
+        // a swipe from the left edge taps the screen's own back button
+        let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe))
+        edge.edges = .left
+        webView.addGestureRecognizer(edge)
+        scroll.panGestureRecognizer.require(toFail: edge)
+
+>>>>>>> origin/main
         // the area behind the page and the clock follow the student's theme
         themeWatch = webView.observe(\.themeColor, options: [.new]) { [weak self] web, _ in
             guard let self, let color = web.themeColor else { return }
@@ -94,9 +127,41 @@ final class WebViewController: UIViewController {
       try { Object.defineProperty(navigator, 'vibrate', { value: function (p) { send({ do: 'buzz', ms: [].concat(p)[0] || 0, n: [].concat(p).length }); return true; } }); } catch (e) {}
       window.print = function () { send({ do: 'print' }); };
       window.ATOM_APP = true;
+      var at = function (ms, f) { setTimeout(function () { try { f(); } catch (e) {} }, ms); };
+      if (location.pathname === '/math/') { at(5000, function () { S.welcomed = true; S.name = 'Maya'; S.whatsVer = WHATS_VER; save(); document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); }); goTab('play'); });
+        at(17000, function () { document.querySelector('.urow').click(); }); at(29000, function () { goTab('home'); }); at(41000, function () { location.replace('/read/'); }); }
+      if (location.pathname === '/read/') at(4000, function () { document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); }); Array.from(document.querySelectorAll('button')).find(function (b) { return b.offsetParent && b.textContent.trim() === 'Rewards'; }).click(); });
     })();
     """
 
+<<<<<<< HEAD
+=======
+    // MARK: Moving around
+
+    @objc private func edgeSwipe(_ swipe: UIScreenEdgePanGestureRecognizer) {
+        guard swipe.state == .ended, swipe.translation(in: view).x > 60 || swipe.velocity(in: view).x > 500 else { return }
+        webView.evaluateJavaScript("window.atomBack && window.atomBack()")
+    }
+
+    /// Home, Reading and Math are separate pages. Hold a picture of the old one until the new one is ready, so there is never a blank flash.
+    private func holdPicture() {
+        guard loaded, still == nil, let picture = webView.snapshotView(afterScreenUpdates: false) else { return }
+        picture.frame = webView.frame
+        picture.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.insertSubview(picture, aboveSubview: webView)
+        still = picture
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self, weak picture] in
+            if let self, let picture, self.still === picture { self.dropPicture() }
+        }
+    }
+
+    private func dropPicture() {
+        guard let picture = still else { return }
+        still = nil
+        UIView.animate(withDuration: 0.22, delay: 0.05, options: .curveEaseOut) { picture.alpha = 0 } completion: { _ in picture.removeFromSuperview() }
+    }
+
+>>>>>>> origin/main
     // MARK: Native helpers
 
     private func printPage() {
@@ -149,6 +214,10 @@ extension WebViewController: WKScriptMessageHandler {
         switch action {
         case "buzz": haptics.play(ms: (body["ms"] as? NSNumber)?.intValue ?? 0, count: (body["n"] as? NSNumber)?.intValue ?? 1)
         case "print": printPage()
+<<<<<<< HEAD
+=======
+        case "ready": dropPicture()
+>>>>>>> origin/main
         default: break
         }
     }
@@ -169,7 +238,14 @@ extension WebViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { return decisionHandler(.cancel) }
         if action.shouldPerformDownload { return decisionHandler(.download) }
+<<<<<<< HEAD
         if ["about", "blob", "data"].contains(url.scheme ?? "") || Self.isOurs(url) { return decisionHandler(.allow) }
+=======
+        if ["about", "blob", "data"].contains(url.scheme ?? "") || Self.isOurs(url) {
+            if action.targetFrame?.isMainFrame == true, Self.isOurs(url), url.path() != webView.url?.path() { holdPicture() }
+            return decisionHandler(.allow)
+        }
+>>>>>>> origin/main
         if action.targetFrame?.isMainFrame == false { return decisionHandler(.allow) }
         decisionHandler(.cancel)
         openOutside(url)
@@ -182,6 +258,10 @@ extension WebViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         loaded = true
         cover.hide()
+<<<<<<< HEAD
+=======
+        dropPicture()
+>>>>>>> origin/main
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { failed(error) }
@@ -193,6 +273,10 @@ extension WebViewController: WKNavigationDelegate {
         if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled { return }
         if error.domain == "WebKitErrorDomain" && error.code == 102 { return }
         if let url = error.userInfo[NSURLErrorFailingURLErrorKey] as? URL, Self.isOurs(url) { startPath = url.path().isEmpty ? "/" : url.path() }
+<<<<<<< HEAD
+=======
+        dropPicture()
+>>>>>>> origin/main
         cover.showProblem(firstTime: !loaded)
     }
 
@@ -229,6 +313,19 @@ extension WebViewController: WKDownloadDelegate {
     }
 }
 
+<<<<<<< HEAD
+=======
+// MARK: - Never sideways, never zoomed
+
+extension WebViewController: UIScrollViewDelegate {
+    func scrollViewDidScroll(_ scroll: UIScrollView) {
+        if scroll.contentOffset.x != 0 { scroll.contentOffset.x = 0 }
+    }
+
+    func scrollViewWillBeginZooming(_ scroll: UIScrollView, with view: UIView?) { scroll.pinchGestureRecognizer?.isEnabled = false }
+}
+
+>>>>>>> origin/main
 // MARK: - Pop-ups and new windows
 
 extension WebViewController: WKUIDelegate {

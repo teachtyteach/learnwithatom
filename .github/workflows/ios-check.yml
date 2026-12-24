@@ -21,7 +21,7 @@ jobs:
             [ -z "$U" ] && { echo "no $D" >> ../out/log.txt; continue; }
             xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b > /dev/null
             xcrun simctl install "$U" /tmp/sim/Build/Products/Debug-iphonesimulator/Atom.app
-            xcrun simctl launch "$U" com.teachtyteach.atom >> ../out/log.txt 2>&1; sleep 3; xcrun simctl io "$U" screenshot ../out/$N-1.png; sleep 25; xcrun simctl io "$U" screenshot ../out/$N-2.png
+            xcrun simctl launch "$U" com.teachtyteach.atom >> ../out/log.txt 2>&1; for K in 1 2 3 4 5; do sleep 11; xcrun simctl io "$U" screenshot ../out/$N-$K.png; done
             xcrun simctl spawn "$U" launchctl list | grep -c teachtyteach.atom >> ../out/log.txt
             xcrun simctl shutdown "$U"
           done
