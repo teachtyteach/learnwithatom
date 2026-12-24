@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="atom-app" content="1">
-<meta name="atom-build" content="atom-v145-k793999"><!-- keep the same as CACHE in sw.js -->
+<meta name="atom-build" content="atom-v148-k9d3d2b"><!-- keep the same as CACHE in sw.js -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atom</title>
 <meta name="description" content="Atom is a free speed reader. Words show up one at a time so your eyes stay still. No account, no ads, works offline. Made for STEM Launch.">
@@ -11937,7 +11937,7 @@ html.as-long .as-top{opacity:1}
 html.as button:active,html.as .card:active{transition:transform .08s}
 html.as button:not(:disabled):active{transform:scale(.97)}
 /* home: the page is exactly one screen tall */
-html.as-home .wrap{box-sizing:border-box;min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+html.as-home .wrap{box-sizing:border-box;min-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(14px,env(safe-area-inset-bottom)) - 1px);display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding-top:0;padding-bottom:0}
 html.as-home .wrap>*{margin-top:0!important;margin-bottom:0!important}
 html.as-home header{display:flex;align-items:center;gap:8px}
 .as-more{all:unset;box-sizing:border-box;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);color:var(--ink);flex:none}
@@ -11945,7 +11945,7 @@ html.as-home header{display:flex;align-items:center;gap:8px}
 .as-sheet[open]{animation:as-up .28s cubic-bezier(.2,.9,.2,1)}.as-sheet::backdrop{background:rgba(0,0,0,.42)}.as-sheet h2{font-size:20px;margin:10px 0 14px}
 .as-grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto}
 @keyframes as-up{from{transform:translateY(100%)}}
-html.as-tight.as-home .wrap{gap:9px;padding-top:calc(8px + env(safe-area-inset-top))}
+html.as-tight.as-home .wrap{gap:9px}
 html.as-tight.as-home .hero{padding-top:12px;padding-bottom:12px}
 /* math */
 html.as-math #app{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
@@ -11999,6 +11999,19 @@ html.as-tight .rkrule,html.as-tight .bhl{display:none}html.as-tight .qrbar{paddi
 html.as-tight .rvl .rvr{padding-top:7px;padding-bottom:7px;min-height:0}html.as-tight .rvl .rvr .btn{min-height:36px;padding-top:6px;padding-bottom:6px}
 /* no strip under the clock unless the screen scrolls */
 html.as-read body::after{display:none}
+/* side strip (iPhone Duo): content stays clear of the clock, tabs stand under it */
+html.as-rail.as-math body,html.as-rail.as-read body{padding-left:var(--rl);padding-right:var(--rr);box-sizing:border-box}
+html.as-rail #tabbar{left:auto!important;right:0!important;top:176px!important;bottom:0!important;width:var(--rr);flex-direction:column;justify-content:flex-start!important;align-items:center;gap:4px!important;padding:0 6px!important;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.as-rail-l #tabbar{right:auto!important;left:0!important;width:var(--rl)}
+html.as-rail #tabbar button{flex:none!important;width:72px;min-height:58px!important}
+html.as-rail.as-math #app{padding-bottom:calc(16px + env(safe-area-inset-bottom))}html.as-rail.as-read .screen{padding-bottom:calc(16px + env(safe-area-inset-bottom))!important}html.as-rail.as-read #reader.screen{padding-bottom:0!important}
+html.as-rail #kpad{left:var(--rl);right:var(--rr);padding-left:8px;padding-right:8px}
+html.as-rail #overlay{padding-left:var(--rl);padding-right:var(--rr)}html.as-rail .rwsheet{left:var(--rl);right:var(--rr)}
+html.as-rail dialog{left:var(--rl)!important;right:var(--rr)!important;margin-left:auto!important;margin-right:auto!important;max-width:calc(100vw - var(--rr) - var(--rl))!important}
+html.as-rail :is(.toast,#toast,#atomUpd,#atomUpdT,.undobar){left:calc((100vw - var(--rr) + var(--rl))/2)}html.as-rail #kpshow,html.as-rail #fab{right:calc(var(--rr) + 14px)}
+/* the page may be drawn a little smaller: keep room for the full-size number pad, and keep boxes big enough that iPhone never zooms */
+html.as body.haskp #app{padding-bottom:calc((var(--kph,230px) + 26px)/var(--asz,1))!important}html.as input:not([type=checkbox]):not([type=radio]),html.as textarea{font-size:max(calc(16.5px/var(--asz,1)),1em)}
+@media(max-height:700px){html.as #kpad button:not(.kphide){height:40px}html.as-tight .qcard .vis svg{max-height:150px}html.as-tight .qcard .cardtop{margin-bottom:4px}}
 </style><script>/* App layout (Dec 2026). Runs only inside the iPhone/iPad app (window.ATOM_APP). The website is not changed.
    Rules: nothing moves sideways. A screen fits on one page. If it can't, it is split into tabs. Only then may it scroll. */
 (function () {
@@ -12007,6 +12020,12 @@ html.as-read body::after{display:none}
   R.classList.add('as', 'as-' + page);
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var strip = document.createElement('div'); strip.className = 'as-top'; document.body.appendChild(strip);
+
+  /* iPhone zooms in by itself when you tap a box with small text. Never allow that. */
+  var vp = $('meta[name=viewport]'); if (vp) vp.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+  /* iPhone Duo keeps the clock on the side. Then the tabs go on that side too. */
+  var probe = document.createElement('div'); probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)'; document.body.appendChild(probe);
+  function rail() { var c = getComputedStyle(probe), r = parseFloat(c.paddingRight) || 0, l = parseFloat(c.paddingLeft) || 0; R.classList.toggle('as-rail', Math.max(r, l) >= 60); R.classList.toggle('as-rail-l', l >= 60 && l > r); R.style.setProperty('--rr', r + 'px'); R.style.setProperty('--rl', l + 'px'); }
 
   /* ---- which box holds the screen ---- */
   function box() {
@@ -12090,13 +12109,14 @@ html.as-read body::after{display:none}
   function fit() {
     var b = box(); if (!b) return;
     if (page === 'read' && document.body.dataset.screen === 'reader') { R.classList.remove('as-lock', 'as-tight'); return; }
+    var Z = function (v) { b.style.zoom = v; R.style.setProperty('--asz', v || 1); };
     var H = window.innerHeight, y = window.scrollY, over = function () { return document.scrollingElement.scrollHeight > H + 1; };
-    R.classList.remove('as-lock', 'as-tight', 'as-long', 'as-min'); b.style.zoom = '';
+    R.classList.remove('as-lock', 'as-tight', 'as-long', 'as-min'); Z('');
     if (over()) { R.classList.add('as-tight');
-      for (var i = 0, z = H < 700 ? [.94, .88, .82] : [.94, .88]; i < z.length && over(); i++) b.style.zoom = z[i];
-      if (over() && page === 'home') { R.classList.add('as-min'); b.style.zoom = ''; for (i = 0; i < z.length && over(); i++) b.style.zoom = z[i]; }   // drop the three small facts first
-      if (over()) { b.style.zoom = ''; R.classList.add('as-long'); } }
-    else if (window.innerWidth >= 800 && H >= 900 && !typing()) { b.style.zoom = 1.18; if (over() || document.scrollingElement.scrollWidth > window.innerWidth) b.style.zoom = ''; }   // iPad: use the room
+      for (var i = 0, z = H < 700 ? [.94, .88, .82] : [.94, .88]; i < z.length && over(); i++) Z(z[i]);
+      if (over() && page === 'home') { R.classList.add('as-min'); Z(''); for (i = 0; i < z.length && over(); i++) Z(z[i]); }   // drop the three small facts first
+      if (over()) { Z(''); R.classList.add('as-long'); } }
+    else if (window.innerWidth >= 800 && H >= 900 && !typing()) { Z(1.18); if (over() || document.scrollingElement.scrollWidth > window.innerWidth) Z(''); }   // iPad: use the room
     if (!over()) { if (!typing()) { R.classList.add('as-lock'); if (y) window.scrollTo(0, 0); } }
     else if (y !== window.scrollY) window.scrollTo(0, y);
   }
@@ -12124,7 +12144,7 @@ html.as-read body::after{display:none}
   /* ---- keep up with the page ---- */
   var busy = false, mo = new MutationObserver(function () { if (!busy) run(); }), late;
   function run() {
-    busy = true; try { arrange(); fit(); move(); } catch (e) { R.classList.remove('as-lock'); }
+    busy = true; try { rail(); arrange(); fit(); move(); } catch (e) { R.classList.remove('as-lock'); }
     mo.takeRecords(); busy = false; clearTimeout(late); late = setTimeout(function () { busy = true; try { fit(); } catch (e) {} mo.takeRecords(); busy = false; }, 260);
   }
   var target = page === 'math' ? $('#app') : document.body;
