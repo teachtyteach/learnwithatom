@@ -6,7 +6,7 @@ struct SessionScreen: View {
     var body: some View {
         ZStack {
             ThemeBackground()
-            if let s = model.session {
+            if let s = model.session ?? model.lastSession {      // stays while the screen slides away
                 switch s.screen {
                 case "lesson": if let l = s.lesson { LessonScreen(lesson: l) }
                 case "count": CountdownView()
@@ -16,7 +16,7 @@ struct SessionScreen: View {
                 }
             }
         }
-        .animation(.snappy(duration: 0.28), value: model.session?.screen)
+        .animation(.snappy(duration: 0.28), value: (model.session ?? model.lastSession)?.screen)
         .overlay(alignment: .top) { ToastView(notes: model.notes, look: model.look, under: 58) }
         .overlay { ZStack { if let c = model.celebration { CelebrationView(c: c).transition(.opacity) } }.animation(.easeOut(duration: 0.25), value: model.celebration) }
     }

@@ -6,7 +6,7 @@ struct SubjectSwitch: View {
     @Environment(\.palette) private var palette
     @EnvironmentObject private var model: AppModel
     var body: some View {
-        Picker("Subject", selection: Binding(get: { model.subject }, set: { s in withAnimation(.easeOut(duration: 0.2)) { model.show(s) } })) { Text("Math").tag("math"); Text("Reading").tag("read") }
+        Picker("Subject", selection: Binding(get: { model.subject }, set: { s in Fade.over { model.show(s) } })) { Text("Math").tag("math"); Text("Reading").tag("read") }
             .pickerStyle(.segmented).frame(maxWidth: 420).environment(\.colorScheme, palette.dark ? .dark : .light).id(palette.dark)
     }
 }
@@ -45,6 +45,7 @@ struct ReadHomeView: View {
                 let wide = g.size.width > 700
                 ViewThatFits(in: .vertical) {
                     page(h, wide, false).frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
+                    page(h, wide, true, true).frame(maxHeight: .infinity, alignment: .top)
                     page(h, wide, true).frame(maxHeight: .infinity, alignment: .top)
                     ScrollView { page(h, wide, true) }.scrollIndicators(.hidden)
                 }.frame(maxWidth: wide ? 1040 : 640).frame(maxWidth: .infinity)
@@ -58,12 +59,13 @@ struct ReadHomeView: View {
         #endif
     }
 
-    @ViewBuilder private func page(_ h: ReadHome, _ wide: Bool, _ snug: Bool) -> some View {
-        VStack(spacing: snug ? 8 : 12) {
+    @ViewBuilder private func page(_ h: ReadHome, _ wide: Bool, _ snug: Bool, _ tall: Bool = false) -> some View {
+        VStack(spacing: 0) {
             if wide { HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { hero(h, snug); book(h, snug); goal(h, snug) }; VStack(spacing: 12) { recent(h, snug); missions(h, snug); extras(h) } }
-            } else { hero(h, snug); book(h, snug); goal(h, snug); if !snug { recent(h, snug) }; missions(h, snug); extras(h) }
+            } else { hero(h, snug && !tall); gap(snug); book(h, snug && !tall); gap(snug); goal(h, snug); gap(snug); if !snug, !h.recent.isEmpty { recent(h, snug); gap(snug) }; missions(h, snug && !tall); gap(snug); extras(h) }
         }.padding(.horizontal, 16).padding(.bottom, snug ? 4 : 8)
     }
+    private func gap(_ snug: Bool) -> some View { Gap(least: snug ? 8 : 12, most: 16) }
 
     private func hero(_ h: ReadHome, _ snug: Bool) -> some View {
         Card(padding: snug ? 10 : 14) {
@@ -137,19 +139,7 @@ struct ReadHomeView: View {
     }
 
     private func missions(_ h: ReadHome, _ snug: Bool) -> some View {
-        Card(padding: snug ? 10 : 14) {
-            VStack(spacing: snug ? 5 : 9) {
-                HStack { Text("Today’s missions").font(.subheadline.weight(.bold)); Spacer(); Text("\(h.missions.filter(\.done).count) of 3").font(.footnote).foregroundStyle(palette.muted) }
-                ForEach(h.missions) { m in line(m.text, m.have, m.of) }
-                Divider(); line("This week: " + h.weekly.text.replacingOccurrences(of: " this week", with: ""), h.weekly.have, h.weekly.of)
-            }
-        }
-    }
-    private func line(_ t: String, _ have: Int, _ of: Int) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: have >= of ? "checkmark.circle.fill" : "circle").foregroundStyle(have >= of ? palette.good : palette.muted.opacity(0.6))
-            Text(t).font(.subheadline).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 4); Text("\(have.formatted())/\(of.formatted())").font(.footnote.monospacedDigit()).foregroundStyle(palette.muted)
-        }.accessibilityElement(children: .combine)
+        MissionCard(today: h.missions.map { ($0.text, $0.have, $0.of) }, week: (h.weekly.text, h.weekly.have, h.weekly.of), snug: snug)
     }
 
     private func extras(_ h: ReadHome) -> some View {
@@ -314,7 +304,7 @@ struct ClassLibraryView: View {
         List {
             section("Short stories", list.filter { $0.shelf == "stories" }); section("Classic books", list.filter { $0.shelf != "stories" })
         }
-        .listSectionSpacing(12).scrollContentBackground(.hidden).background { ThemeBackground() }.contentMargins(.top, 4, for: .scrollContent).navigationTitle("Stories and classics").navigationBarTitleDisplayMode(.inline)
+        .listSectionSpacing(12).pageList().navigationTitle("Stories and classics").navigationBarTitleDisplayMode(.inline)
         .overlay { if list.isEmpty { ProgressView() } }
         .task { let ids = Set((Engine.read.get([BookInfo].self, "books") ?? []).map(\.id)); have = (Engine.read.get([String: String].self, "have") ?? [:]).filter { ids.contains($0.value) }; list = await Shelf.classLibrary() }
     }
@@ -325,7 +315,7 @@ struct ClassLibraryView: View {
                     HStack(spacing: 13) {
                         BookCover.made(b.title, b.author, k(b), 46).frame(width: 46, height: 69).clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(b.title).font(.system(.headline, design: .serif)).lineLimit(2); Text(b.blurb).font(.subheadline).foregroundStyle(palette.muted).lineLimit(2)
+                            Text(b.title).font(.system(.headline, design: .serif)).lineLimit(2); Text(b.blurb).font(.subheadline).foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true)
                             Text("\(b.author) · \(BookInfo.time(max(1, b.words / max(50, wpm))))" + (b.grade.map { " · Grade \($0)" } ?? "")).font(.caption).foregroundStyle(palette.muted)
                         }
                         Spacer(minLength: 0); Text(have[b.id] == nil ? "Read" : "Open").font(.subheadline.weight(.bold)).foregroundStyle(palette.accent)
@@ -368,7 +358,7 @@ struct FreeBooksView: View {
                             Spacer(minLength: 0); if getting == h.id { ProgressView() } else { Text("Read").font(.subheadline.weight(.bold)).foregroundStyle(palette.accent) }
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain).disabled(getting != nil).listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
-                }.scrollContentBackground(.hidden)
+                }.scrollContentBackground(.hidden).contentMargins(.horizontal, 16, for: .scrollContent).contentMargins(.top, 4, for: .scrollContent)
             }
         }
         .background { ThemeBackground() }.navigationTitle("Find free books").navigationBarTitleDisplayMode(.inline)
@@ -394,7 +384,7 @@ struct JournalView: View {
             ForEach(list) { b in Section(b.title) { ForEach(b.notes) { n in VStack(alignment: .leading, spacing: 3) { Text((n.chapter.isEmpty ? "" : n.chapter + " · ") + n.day).font(.caption).foregroundStyle(palette.muted); Text(n.ask).font(.subheadline.weight(.semibold)); Text(n.text) } } }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1)) }
         }
         .overlay { if list.isEmpty { Text("Finish a chapter and Atom asks one quick question. Your answers land here.").multilineTextAlignment(.center).foregroundStyle(palette.muted).padding(40) } }
-        .scrollContentBackground(.hidden).background { ThemeBackground() }.navigationTitle("Reading journal").navigationBarTitleDisplayMode(.inline)
+        .pageList().navigationTitle("Reading journal").navigationBarTitleDisplayMode(.inline)
         .toolbar { if !list.isEmpty { ShareLink(item: plain).accessibilityLabel("Share journal") } }
         .onAppear { list = Engine.read.get([Book].self, "journal") ?? [] }
     }
@@ -446,7 +436,7 @@ struct ReadStatsView: View {
         NavigationStack {
             ZStack {
                 ThemeBackground()
-                if let s { ViewThatFits(in: .vertical) { page(s).frame(maxHeight: .infinity, alignment: .top); ScrollView { page(s) }.scrollIndicators(.hidden) }.frame(maxWidth: 1000) }
+                if let s { ViewThatFits(in: .vertical) { ForEach(MonthCard.fits, id: \.self) { k in page(s, k).frame(maxHeight: .infinity, alignment: .top) }; ScrollView { page(s, MonthCard.fits[1]) }.scrollIndicators(.hidden) }.frame(maxWidth: 1000) }
             }
             .navigationTitle("Stats").navigationBarTitleDisplayMode(.inline)
             .toolbar { NavigationLink { JournalView() } label: { Image(systemName: "book.closed") }.accessibilityLabel("Reading journal") }
@@ -454,10 +444,10 @@ struct ReadStatsView: View {
         }
     }
     private func load() { s = Engine.read.get(Info.self, "stats") }
-    @ViewBuilder private func page(_ s: Info) -> some View {
+    @ViewBuilder private func page(_ s: Info, _ k: MonthCard.Size) -> some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { numbers(s); WeekCard(week: s.week, unit: "words") }.frame(minWidth: 360); MonthCard(days: s.days, full: s.goal, unit: "words").frame(minWidth: 340) }
-            VStack(spacing: 12) { numbers(s); WeekCard(week: s.week, unit: "words"); MonthCard(days: s.days, full: s.goal, unit: "words") }
+            HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { numbers(s); WeekCard(week: s.week, unit: "words", bars: k.bars) }.frame(minWidth: 360); MonthCard(days: s.days, full: s.goal, unit: "words", grid: k.grid).frame(minWidth: 340) }
+            VStack(spacing: 12) { numbers(s); WeekCard(week: s.week, unit: "words", bars: k.bars); MonthCard(days: s.days, full: s.goal, unit: "words", grid: k.grid) }
         }.padding(.horizontal, 16).padding(.bottom, 10)
     }
     private func numbers(_ s: Info) -> some View {

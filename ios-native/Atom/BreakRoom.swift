@@ -17,7 +17,7 @@ struct BreakView: View {
     @State private var game: FunInfo.Game?
     @State private var spot: FunInfo.Spot?
     @State private var story = false
-    private let icons = ["scramble": "shuffle", "missing": "character.magnify", "match": "square.grid.2x2.fill"]
+    private let icons = ["scramble": "shuffle", "missing": "character.cursor.ibeam", "match": "square.grid.2x2.fill"]
 
     var body: some View {
         ZStack {
@@ -25,6 +25,7 @@ struct BreakView: View {
             if let info {
                 ViewThatFits(in: .vertical) {
                     page(info, false).frame(maxHeight: .infinity, alignment: .top)
+                    page(info, true, 80).frame(maxHeight: .infinity, alignment: .top)
                     page(info, true).frame(maxHeight: .infinity, alignment: .top)
                     ScrollView { page(info, false) }.scrollIndicators(.hidden)
                 }.frame(maxWidth: 760)
@@ -46,13 +47,13 @@ struct BreakView: View {
     }
     private func load() { info = Engine.read.get(FunInfo.self, "fun") }
 
-    private func page(_ f: FunInfo, _ snug: Bool) -> some View {
+    private func page(_ f: FunInfo, _ snug: Bool, _ calmHigh: CGFloat = 54) -> some View {
         VStack(spacing: snug ? 8 : 12) {
             arcade(f, snug)
             Card(padding: snug ? 10 : 14) {
                 VStack(alignment: .leading, spacing: snug ? 7 : 10) {
                     HStack { Text("Calm corner").font(.headline); Spacer(); Text("Always open").font(.footnote).foregroundStyle(palette.muted) }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: snug ? 7 : 10) { ForEach(f.calm) { s in calm(s, snug ? 54 : 92) } }
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: snug ? 7 : 10) { ForEach(f.calm) { s in calm(s, snug ? calmHigh : 92) } }
                 }
             }
             wrapped(f, snug)
@@ -86,7 +87,7 @@ struct BreakView: View {
     }
     private func calm(_ s: FunInfo.Spot, _ h: CGFloat) -> some View {
         Button { if s.need.isEmpty { spot = s } else { model.say("\(s.name) opens at \(s.need)") } } label: {
-            CalmScene(kind: s.id, still: 5.2).frame(height: h).overlay { if !s.need.isEmpty { Color.black.opacity(0.45).overlay { Image(systemName: "lock.fill").font(.footnote) } } }
+            CalmScene(kind: s.id, still: 5.2).frame(height: h).overlay { if !s.need.isEmpty { Color.black.opacity(0.45).overlay(alignment: .topTrailing) { Image(systemName: "lock.fill").font(.caption).opacity(0.85).padding(8) } } }
                 .overlay(alignment: .bottomLeading) { Text(s.need.isEmpty ? s.name : s.need).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7).shadow(color: .black.opacity(0.5), radius: 3).padding(8) }
                 .foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous)).contentShape(Rectangle())
         }.buttonStyle(Press()).accessibilityLabel(s.need.isEmpty ? s.name : "\(s.name). Opens at \(s.need)")

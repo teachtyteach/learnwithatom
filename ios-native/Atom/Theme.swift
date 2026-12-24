@@ -227,3 +227,28 @@ extension View {
         environment(\.palette, palette).tint(palette.accent).foregroundStyle(palette.ink).preferredColorScheme(palette.id == "light" || palette.id == "dark" ? nil : (palette.dark ? .dark : .light))
     }
 }
+
+/// Math to Reading, or one theme to another: everything changes at once under a picture of how it looked, and the picture fades.
+/// Two color sets never show half mixed.
+@MainActor enum Fade {
+    static func over(_ time: Double = 0.26, _ change: () -> Void) {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive }
+        guard let w = scene?.keyWindow, let old = w.snapshotView(afterScreenUpdates: false) else { change(); return }
+        old.isUserInteractionEnabled = false; old.frame = w.bounds; w.addSubview(old)
+        var t = Transaction(); t.disablesAnimations = true; withTransaction(t, change)
+        UIView.animate(withDuration: time, delay: 0.03, options: [.curveEaseInOut, .allowUserInteraction]) { old.alpha = 0 } completion: { _ in old.removeFromSuperview() }
+    }
+}
+
+extension View {
+    /// Lists line up with the cards on the other screens.
+    func pageList(_ top: CGFloat = 4) -> some View {
+        scrollContentBackground(.hidden).background { ThemeBackground() }.contentMargins(.horizontal, 16, for: .scrollContent).contentMargins(.top, top, for: .scrollContent)
+    }
+}
+
+/// The space between cards: it can grow a little, so a page fills its screen without scrolling.
+struct Gap: View {
+    var least: CGFloat = 8, most: CGFloat = 16
+    var body: some View { Spacer(minLength: least).frame(maxHeight: most) }
+}

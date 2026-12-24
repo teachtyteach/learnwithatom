@@ -56,6 +56,7 @@ final class AppModel: ObservableObject {
     @Published var look = Look()
     @Published var prefs = Prefs()
     @Published var session: SessionView?
+    private(set) var lastSession: SessionView?
     @Published var celebration: Celebration?
     /// Which half is on screen: "math" or "read". Rewards, badges and the season page ask this one.
     @Published var subject = UserDefaults.standard.string(forKey: "subject") ?? "math"
@@ -100,7 +101,7 @@ final class AppModel: ObservableObject {
     // MARK: Practice sessions
 
     func start(_ mode: String, _ args: Any...) { take(Engine.math.get(SessionView.self, "go", array: [mode] + args)) }
-    func call(_ name: String, _ args: Any...) { take(Engine.math.get(SessionView.self, name, array: args)) }
+    func call(_ name: String, _ args: Any...) { guard session != nil else { return }; take(Engine.math.get(SessionView.self, name, array: args)) }
 
     private func take(_ v: SessionView?) {
         guard let v else { return }
@@ -108,7 +109,7 @@ final class AppModel: ObservableObject {
         for s in v.sounds ?? [] { sound.play(s); if prefs.haptics { Haptic.play(s) } }
         notes.say((v.toasts ?? []).compactMap(\.first))
         if let c = v.celeb { celebration = c }
-        if v.screen == "none" { session = nil; refresh() } else { session = v }
+        if v.screen == "none" { session = nil; refresh() } else { lastSession = v; session = v }
     }
 
     func leave() { Engine.math.raw("leave"); voice.hush(); session = nil; refresh() }

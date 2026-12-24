@@ -282,6 +282,7 @@ struct ReaderScreen: View {
             .onTapGesture { if !r.playing, hints < 3 { hints += 1 }; r.toggle() }
             .gesture(DragGesture(minimumDistance: 30).onEnded { v in guard abs(v.translation.width) > abs(v.translation.height) else { return }; if v.translation.width > 0 { r.backSentence() } else { r.nextSentence() } })
             .accessibilityElement().accessibilityLabel(r.playing ? "Reading" : r.text).accessibilityHint("Double tap to \(r.playing ? "pause" : "read")").accessibilityAddTraits(.isButton)
+            .overlay(alignment: .bottomTrailing) { if !r.playing { round("arrow.up.left.and.arrow.down.right", "See the page") { sheet = .page }.transition(.opacity) } }
     }
 
     /// Its place is kept while the words play, so the big word never moves.
@@ -300,9 +301,6 @@ struct ReaderScreen: View {
         // the text may be longer than its place: it is cut off softly at the bottom
         return Color.clear.overlay(alignment: .top) { text }.clipped().frame(maxWidth: 640)
         .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.78), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-        .overlay(alignment: .bottomTrailing) {
-            Button { sheet = .page } label: { Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 14, weight: .bold)).frame(width: 42, height: 42).background(palette.surface, in: Circle()).shadow(color: .black.opacity(0.14), radius: 5, y: 2).contentShape(Circle()) }.buttonStyle(Press()).accessibilityLabel("See the page")
-        }
         .environment(\.openURL, OpenURLAction { u in if u.scheme == "atomjump", let i = Int(u.absoluteString.dropFirst(9)) { r.jump(i) }; return .handled })
     }
     private func line(_ p: Para, _ sent: ClosedRange<Int>, _ id: String) -> AttributedString {

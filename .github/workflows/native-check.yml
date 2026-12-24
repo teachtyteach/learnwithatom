@@ -31,14 +31,14 @@ jobs:
               xcrun simctl terminate "$U" com.teachtyteach.atom 2>/dev/null; xcrun simctl launch "$U" com.teachtyteach.atom $A > /dev/null 2>&1; sleep 5
               xcrun simctl io "$U" screenshot --type=jpeg "out/$N-$K.jpg" >/dev/null 2>&1
             done
-            xcrun simctl spawn "$U" log show --last 14m --predicate 'eventMessage CONTAINS "ATOM"' --style compact 2>/dev/null | grep "ATOM " | sed 's/.*ATOM /ATOM /' | cut -c1-300 | sort | uniq -c | sort -rn | head -50 >> $L
+            DD0=$(xcrun simctl get_app_container "$U" com.teachtyteach.atom data); grep -v still "$DD0/tmp/atom.txt" | cut -d" " -f2- | sed -E 's/ [0-9.]+ ms//' | sort | uniq -c | sort -rn | head -30 >> $L; cp "$DD0/tmp/atom.txt" out/trace-$N.txt
             F=$(ls -t ~/Library/Logs/DiagnosticReports/Atom* 2>/dev/null | head -1); [ -n "$F" ] && head -c 6000 "$F" > out/crash.txt
             echo "shots $NAME $(date +%T)" >> $L
             if grep -qF "$NAME" motion.txt; then
               (cd ios-native; perl -e 'alarm 420; exec @ARGV' xcodebuild build-for-testing -project Atom.xcodeproj -scheme TapTests -destination "id=$U" CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/ui-build > /tmp/ui0.txt 2>&1; echo "TEST BUILD $?" >> $L)
               (xcrun simctl io "$U" recordVideo --codec h264 --force /tmp/motion.mp4 > /dev/null 2>&1 & echo $! > /tmp/rec.pid); sleep 1; python3 -c "import time;print('film %.2f'%time.time())" >> $L
               (cd ios-native; perl -e 'alarm 420; exec @ARGV' xcodebuild test-without-building -project Atom.xcodeproj -scheme TapTests -only-testing:TapTests/MotionTests/testMotion -destination "id=$U" -derivedDataPath /tmp/ui-build > /tmp/ui.txt 2>&1; echo "MOTION exit $?" >> $L; grep -E "error:|failed|Failure" /tmp/ui.txt /tmp/ui0.txt | sort -u | head -12 | cut -c1-300 >> $L)
-              kill -INT $(cat /tmp/rec.pid); sleep 4; cp /tmp/motion.mp4 out/$N-motion.mp4; cat /tmp/ui/motion.txt >> $L; ls -la /tmp/motion.mp4 >> $L
+              kill -INT $(cat /tmp/rec.pid); sleep 4; cp /tmp/motion.mp4 out/$N-motion.mp4; cat /tmp/ui/motion.txt >> $L; DD0=$(xcrun simctl get_app_container "$U" com.teachtyteach.atom data); cp "$DD0/tmp/atom.txt" out/trace-$N-motion.txt; ls -la /tmp/motion.mp4 >> $L
             fi
             xcrun simctl shutdown "$U"
           done < shots2.txt
@@ -87,7 +87,7 @@ jobs:
               if [ $V = 1 ]; then sleep 3; kill -INT $(cat /tmp/rec.pid); sleep 2; cp "/tmp/$N-$K.mp4" out/; fi
               for D in $DS; do DD=""; [ "$D" != none ] && DD="--display=$D"; xcrun simctl io "$U" screenshot --type=jpeg $DD "out/$N-$K-$D.jpg" >/dev/null 2>&1; done
             done
-            xcrun simctl spawn "$U" log show --last 14m --predicate 'eventMessage CONTAINS "ATOM"' --style compact 2>/dev/null | grep "ATOM " | sed 's/.*ATOM /ATOM /' | cut -c1-300 | sort | uniq -c | sort -rn | head -50 >> $L
+            DD0=$(xcrun simctl get_app_container "$U" com.teachtyteach.atom data); grep -v still "$DD0/tmp/atom.txt" | cut -d" " -f2- | sed -E 's/ [0-9.]+ ms//' | sort | uniq -c | sort -rn | head -30 >> $L; cp "$DD0/tmp/atom.txt" out/trace-$N.txt
             F=$(ls -t ~/Library/Logs/DiagnosticReports/Atom* 2>/dev/null | head -1); [ -n "$F" ] && head -c 6000 "$F" > out/crash.txt
             echo "shots $NAME $(date +%T)" >> $L
             if [ -f motion.txt ] && grep -qF "$NAME" motion.txt; then
@@ -95,11 +95,46 @@ jobs:
               (cd ios-native; perl -e 'alarm 420; exec @ARGV' xcodebuild build-for-testing -project Atom.xcodeproj -scheme TapTests -destination "id=$U" CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/ui-build > /tmp/ui0.txt 2>&1; echo "TEST BUILD $?" >> $L)
               (xcrun simctl io "$U" recordVideo $DF --codec h264 --force /tmp/motion.mp4 > /dev/null 2>&1 & echo $! > /tmp/rec.pid); sleep 1; python3 -c "import time;print('film %.2f'%time.time())" >> $L
               (cd ios-native; perl -e 'alarm 420; exec @ARGV' xcodebuild test-without-building -project Atom.xcodeproj -scheme TapTests -only-testing:TapTests/MotionTests/testMotion -destination "id=$U" -derivedDataPath /tmp/ui-build > /tmp/ui.txt 2>&1; echo "MOTION exit $?" >> $L; grep -E "error:|failed|Failure" /tmp/ui.txt /tmp/ui0.txt | sort -u | head -12 | cut -c1-300 >> $L)
-              kill -INT $(cat /tmp/rec.pid); sleep 4; cp /tmp/motion.mp4 out/$N-motion.mp4; cat /tmp/ui/motion.txt >> $L; ls -la /tmp/motion.mp4 >> $L
+              kill -INT $(cat /tmp/rec.pid); sleep 4; cp /tmp/motion.mp4 out/$N-motion.mp4; cat /tmp/ui/motion.txt >> $L; DD0=$(xcrun simctl get_app_container "$U" com.teachtyteach.atom data); cp "$DD0/tmp/atom.txt" out/trace-$N-motion.txt; ls -la /tmp/motion.mp4 >> $L
             fi
             xcrun simctl shutdown "$U"
           done < shots.txt
           cp /tmp/ui/epub.txt out/ 2>/dev/null; true
+      - name: Fold
+        timeout-minutes: 9
+        continue-on-error: true
+        run: |
+          set +e; L=$PWD/out/fold.txt; X=$(xcode-select -p); (xcrun simctl help; for h in io ui device status_bar; do echo "--- $h"; xcrun simctl help $h; done) > out/simctl.txt 2>&1
+          strings "$(xcrun -f simctl)" | grep -iE "fold|hinge|posture" | sort -u | head -30 >> $L
+          for A in Simulator DeviceHub; do for B in "$X/Applications/$A.app/Contents/MacOS/$A"; do [ -f "$B" ] && { echo "== $B" >> $L; strings "$B" | grep -iE "fold|hinge|posture" | sort -u | head -60 >> $L; }; done; done; ls "$X/Applications" >> $L
+          grep -rniE "fold|hinge|posture" "$X/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCUIAutomation.framework/Headers" 2>/dev/null | cut -c1-260 | head -30 >> $L
+          find "$X/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks" -name "*.swiftinterface" | xargs grep -hniE "fold|hinge|posture" 2>/dev/null | cut -c1-260 | head -30 >> $L
+          U=$(xcrun simctl list devices available | grep -F "iPhone Duo (" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1); xcrun simctl boot "$U"; perl -e "alarm 200; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1
+          open -a "$X/Applications/Simulator.app" --args -CurrentDeviceUDID "$U" || open -a Simulator; sleep 12
+          cat > /tmp/menus.scpt <<'S'
+          tell application "System Events"
+            set out to ""
+            repeat with p in (every process whose background only is false)
+              if name of p is in {"Simulator", "DeviceHub", "Device Hub"} then
+                repeat with m in menu bar items of menu bar 1 of p
+                  set out to out & "## " & (name of m) & linefeed
+                  try
+                    repeat with i in menu items of menu 1 of m
+                      set out to out & "   " & (name of i) & linefeed
+                      try
+                        repeat with j in menu items of menu 1 of i
+                          set out to out & "      " & (name of j) & linefeed
+                        end repeat
+                      end try
+                    end repeat
+                  end try
+                end repeat
+              end if
+            end repeat
+            return out
+          end tell
+          S
+          perl -e "alarm 60; exec @ARGV" osascript /tmp/menus.scpt > out/menus.txt 2>&1; screencapture -x out/mac.png
       - name: Save results
         if: always()
         run: |

@@ -69,20 +69,20 @@ final class Engine {
         js.exceptionHandler = { _, error in
             let text = error?.toString() ?? "unknown"
             let line = error?.objectForKeyedSubscript("line")?.toString() ?? ""
-            NSLog("ATOM engine: %@ line %@", text, line)
+            Trace.add("engine: \(text) line \(line)")
         }
         js.setObject(store, forKeyedSubscript: "__store" as NSString)
         js.setObject(app, forKeyedSubscript: "__app" as NSString)
         js.evaluateScript("var __dirty=false,__touched={},__dark=false;var __saved=function(k){__dirty=true;__touched[k]=1};")
         for name in files {
-            guard let url = Bundle.main.url(forResource: name, withExtension: "js"), let code = try? String(contentsOf: url, encoding: .utf8) else { NSLog("ATOM missing %@", name); continue }
+            guard let url = Bundle.main.url(forResource: name, withExtension: "js"), let code = try? String(contentsOf: url, encoding: .utf8) else { Trace.add("missing \(name)"); continue }
             js.evaluateScript(code, withSourceURL: url)
         }
     }
 
     @discardableResult func raw(_ call: String, _ args: [Any] = []) -> String {
         #if DEBUG
-        let began = CACurrentMediaTime(); defer { let ms = (CACurrentMediaTime() - began) * 1000; if ms > 6 { NSLog("ATOM slow %@.%@ %.1f ms", app, call, ms) } }
+        let began = CACurrentMediaTime(); defer { let ms = (CACurrentMediaTime() - began) * 1000; if ms > 6 { Trace.add(String(format: "slow %@.%@ %.1f ms", app, call, ms)) } }
         #endif
         catchUp()
         let answer = js.objectForKeyedSubscript(name)?.objectForKeyedSubscript(call)?.call(withArguments: args)?.toString() ?? ""
@@ -94,7 +94,7 @@ final class Engine {
     func get<T: Decodable>(_ type: T.Type, _ name: String, array: [Any]) -> T? {
         let text = raw(name, array)
         do { return try JSONDecoder().decode(T.self, from: Data(text.utf8)) } catch {
-            NSLog("ATOM decode %@ %@ %@", name, String(describing: error), String(text.prefix(400)))
+            Trace.add("decode \(name) \(error) \(text.prefix(400))")
             return nil
         }
     }
@@ -120,5 +120,26 @@ final class Engine {
 
     #if DEBUG
     func debug(_ code: String) { js.evaluateScript(code); saveIfNeeded() }
+    #endif
+}
+
+/// Notes for the person building the app. They go nowhere in the finished app.
+enum Trace {
+    #if DEBUG
+    private static let file = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("atom.txt"), line = DispatchQueue(label: "trace")
+    static func add(_ s: String) {
+        let text = String(format: "%.2f ", Date().timeIntervalSince1970) + s + "\n"
+        line.async { if let h = try? FileHandle(forWritingTo: file) { h.seekToEndOfFile(); h.write(Data(text.utf8)); try? h.close() } else { try? text.write(to: file, atomically: true, encoding: .utf8) } }
+    }
+    /// Writes down every time the screen stood still.
+    @MainActor static func watch() { _ = watcher }
+    @MainActor private static let watcher = Watcher()
+    private final class Watcher: NSObject {
+        var last = CACurrentMediaTime()
+        override init() { super.init(); CADisplayLink(target: self, selector: #selector(tick)).add(to: .main, forMode: .common) }
+        @objc func tick() { let now = CACurrentMediaTime(), gap = (now - last) * 1000; last = now; if gap > 90 { Trace.add(String(format: "still %.0f ms", gap)) } }
+    }
+    #else
+    static func add(_ s: String) {}
     #endif
 }

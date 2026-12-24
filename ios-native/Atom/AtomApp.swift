@@ -34,7 +34,7 @@ struct RootView: View {
         .overlay { ZStack { if model.session == nil, model.reader == nil, let c = model.celebration { CelebrationView(c: c).environment(\.palette, palette).transition(.opacity) } }.animation(.easeOut(duration: 0.25), value: model.celebration) }
         .onChange(of: phase) { _, now in if now == .background { Store.shared.flush() }; if now == .active, model.session == nil, model.reader == nil, model.ready { if model.subject == "read" { Engine.read.raw("wake") }; model.refresh() } }
         #if DEBUG
-        .task(id: model.ready) { if model.ready { Demo.run(model) { tab = $0 } welcomed: { welcomed = true; shown = true; if !Demo.keep { model.takeoff = false } } } }
+        .task(id: model.ready) { Trace.watch(); if model.ready { Demo.run(model) { tab = $0 } welcomed: { welcomed = true; shown = true; if !Demo.keep { model.takeoff = false } } } }
         #endif
     }
 
@@ -149,6 +149,7 @@ struct WelcomeView: View {
         case "shape": m.start("practice", "hyp"); for _ in 0..<40 where m.session?.q?.vis.contains("<polygon") != true { m.start("practice", "hyp") }
         case "table": m.start("practice", "slopeTable"); for _ in 0..<40 where m.session?.q?.vis.contains("<table") != true { m.start("practice", "slopeTable") }
         case "wrong": for _ in 0..<60 { m.start("practice", "bothSides"); m.call("answer", "991"); m.call("answer", "992"); if m.session?.fb?.sol?.work.isEmpty == false { break } }
+        case "right0": Engine.math.debug("S.pref.lnOff=true"); for _ in 0..<40 { m.start("practice", "twoStep"); if m.session?.q?.type == "num" { break } }
         case "right": m.start("practice", "twoStep"); Engine.math.debug("st.p=gen('twoStep');while(st.p.type!=='num')st.p=gen('twoStep')"); m.call("answer", Engine.math.eval("String(st.p.a)"))
         case "lesson": m.start("lesson", "bothSides"); m.call("step", true)
         case "boss": m.start("boss")
