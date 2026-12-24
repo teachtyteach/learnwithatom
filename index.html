@@ -281,7 +281,7 @@
 .sheet .xcard .xrar[data-r=uncommon]{color:#46d17f}.sheet .xcard .xrar[data-r=rare]{color:#4aa3ff}.sheet .xcard .xrar[data-r=epic]{color:#b86bff}.sheet .xcard .xrar[data-r=legendary]{color:#ffbf45}.sheet .xcard .xrar[data-r=limited]{color:#ff5fa8}
 </style>
 <style id="lookCss"></style>
-<meta name="atom-build" content="2a079c3db8"><!--ATOM-GEAR--><script>/* Season pass gear, second take (Dec 2026). Drawn on Atom's head itself: 0,0 is the middle of his face, his head runs -37 to 37.
+<meta name="atom-build" content="c4c926387d"><!--ATOM-GEAR--><script>/* Season pass gear, second take (Dec 2026). Drawn on Atom's head itself: 0,0 is the middle of his face, his head runs -37 to 37.
    Eyes sit near (-16,0) and (16,0). Anything with opacity under .45 is a glow and gets no outline. */
 var NEWG = (function () {
   var lg = function (id, a, st) { return '<linearGradient id="' + id + '" ' + (a || 'x1="0" y1="0" x2="0" y2="1"') + '>' + st.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"' + (s[2] != null ? ' stop-opacity="' + s[2] + '"' : '') + '/>'; }).join('') + '</linearGradient>'; };
@@ -1947,7 +1947,8 @@ window.AtomRank = (function () {
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - last > 120000) check(false); });
   setInterval(function () { check(false); }, 600000);
 })();
-</script><!--ATOM-SHELL--><style>html.as{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:pan-y}
+</script><!--ATOM-SHELL--><style>html.as-app{-webkit-user-select:none;user-select:none}
+html.as{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:pan-y}
 html.as input,html.as textarea{-webkit-user-select:text;user-select:text;font-size:max(16px,1em)}
 html.as,html.as body{overflow-x:clip;max-width:100vw}
 html.as img,html.as a{-webkit-user-drag:none}
@@ -1955,7 +1956,8 @@ html.as button,html.as a,html.as label{touch-action:manipulation}
 html.as.as-lock,html.as.as-lock body{overflow:hidden!important;height:100dvh;touch-action:none}
 html.as.as-lock dialog,html.as.as-lock .sheet,html.as.as-lock .rwsheet,html.as.as-lock #overlay,html.as.as-lock .welcome{touch-action:pan-y}
 html.as:not(.as-kb) :focus,html.as:not(.as-kb) :focus-visible{outline:none!important}
-html.as ::-webkit-scrollbar{display:none}
+html.as-app ::-webkit-scrollbar{display:none}
+html.as-web.as-lock,html.as-web.as-lock body{touch-action:pinch-zoom}
 html.as .as-off,html.as .as-gone,html.as .foot,html.as .made{display:none!important}
 .as-top{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);z-index:45;pointer-events:none;opacity:0;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);background:color-mix(in srgb,var(--bg) 70%,transparent)}
 html.as-long .as-top{opacity:1}
@@ -2040,17 +2042,56 @@ html.as-rail :is(.toast,#toast,#atomUpd,#atomUpdT,.undobar){left:calc((100vw - v
 /* the page may be drawn a little smaller: keep room for the full-size number pad, and keep boxes big enough that iPhone never zooms */
 html.as body.haskp #app{padding-bottom:calc((var(--kph,230px) + 26px)/var(--asz,1))!important}html.as input:not([type=checkbox]):not([type=radio]),html.as textarea{font-size:max(calc(16.5px/var(--asz,1)),1em)}
 @media(max-height:700px){html.as #kpad button:not(.kphide){height:40px}html.as-tight .qcard .vis svg{max-height:150px}html.as-tight .qcard .cardtop{margin-bottom:4px}}
-</style><script>/* App layout (Dec 2026). Runs only inside the iPhone/iPad app (window.ATOM_APP). The website is not changed.
+
+/* ---- the website (Dec 24 2026): wide screens show the parts side by side ---- */
+html.as-wide.as-math #app:has(>.as-cb),html.as-wide.as-read .screen.as-cols{max-width:calc(1160px/var(--asz,1))}
+html.as #app.as-cols,html.as.as-read body[data-screen=rewards] #rewards.as-cols{display:block!important}
+html.as .as-cols{column-count:var(--asc,2);column-gap:22px;column-fill:balance}
+html.as #app.as-cols>*,html.as .screen.as-cols>*{width:100%;box-sizing:border-box;margin:0 0 12px!important;break-inside:avoid;vertical-align:top}
+html.as .as-cols>.as-span{column-span:all;-webkit-column-span:all}html.as .as-cols>.as-cb{break-before:column;-webkit-column-break-before:always}
+html.as #app.as-cols>.linkb{width:auto;display:block;margin:4px auto!important}
+html.as-wide.as-math .as-cols .sect{padding-top:2px}
+html.as-wide.as-math .ulist{gap:7px}html.as-wide.as-math .urow{min-height:0;padding-top:7px;padding-bottom:7px}
+html.as-wide.as-math #app:has(>.rw){max-width:calc(1000px/var(--asz,1))}html.as-wide .rw .xtiles,html.as-wide .rw .rwlist{grid-template-columns:repeat(3,minmax(0,1fr))}html.as-wide .rw .rwlist{display:grid;gap:10px}
+html.as-wide .rw .xtile{padding:10px 14px 12px}html.as-wide .rw .xtile .xart{margin-bottom:2px}
+/* a miss: the problem on the left, how to do it on the right */
+html.as-wide.as-math #app{transition:max-width .22s ease}
+html.as-wide.as-math #app:has(.qcard #fb .fb.bad .work){max-width:1120px}
+html.as-wide .qcard:has(#fb .fb.bad .work){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:22px;align-content:start;grid-auto-rows:min-content}
+html.as-wide .qcard:has(#fb .fb.bad .work)>*{grid-column:1}html.as-wide .qcard:has(#fb .fb.bad .work)>#fb{grid-column:2;grid-row:1/span 14;margin:0}
+/* phones after a miss: keep what helps, drop the rest */
+@media(max-width:999px){html.as-tight .qcard:has(#fb .fb.bad .work) :is(.mchip2,.cardtop .lbtn,.cardtop .esbtn,.tlbtn){display:none}html.as-tight .qcard:has(#fb .fb.bad .work) .answer:has(input:disabled){display:none}html.as-tight .qcard:has(#fb .fb.bad .work) .eq{margin-top:0;margin-bottom:8px;padding:0}
+ html.as-tight .qcard:has(#fb .fb.bad .work) .why{font-size:14px;padding:8px 10px;margin:0 0 8px}html.as-tight .qcard:has(#fb .fb.bad .work) .cardtop{position:absolute;right:12px;top:10px}html.as-tight .qcard:has(#fb .fb.bad .work){position:relative}
+ html.as-tight .qcard #fb .fb.bad{padding:10px 12px}html.as-tight .qcard #fb .work{gap:2px}}
+/* rewards on small phones: icon beside the name */
+@media(max-width:999px) and (max-height:760px){html.as-math .rw .xtiles{gap:9px}html.as-math .rw .xtile{grid-template-columns:auto minmax(0,1fr);column-gap:10px;padding:10px 12px;align-items:center}html.as-math .rw .xtile .xart{grid-row:1/3;width:36px;height:36px;margin:0}html.as-math .rw .xtile .xart :is(svg,img){width:36px;height:auto}
+ html.as-math .rw .xtile b{font-size:15.5px;line-height:1.15;align-self:end}html.as-math .rw .xtile .xcount{margin:0;align-self:start}html.as-math .rw .xtile .rwbar{grid-column:1/-1;margin-top:4px}html.as-math .rw .xtile .newdot{top:-1px;right:-1px;border-radius:0 0 0 10px;padding:2px 7px}
+ html.as-math #rwPv{padding-top:8px;padding-bottom:8px}}
+/* Reading home on phones: one screen */
+html.as-read .madeby{display:none!important}
+@media(max-width:999px){html.as-tight.as-read #library{gap:9px}html.as-tight.as-read #library #nudge{padding-top:7px;padding-bottom:7px}
+ html.as-tight.as-read #dayCard .dayrow{display:flex;align-items:center;justify-content:space-between;gap:10px}html.as-tight.as-read #dayCard .clab,html.as-tight.as-read .hstat .clab.today{display:none}}
+html.as-wide.as-read #library{max-width:1000px}
+/* long settings: one part open at a time */
+.as-fold{display:flex!important;align-items:center;justify-content:space-between;min-height:50px;margin:0!important;padding:0 14px!important;border-radius:14px;background:color-mix(in srgb,var(--ink) 5%,transparent);cursor:pointer;font:600 16px/1.2 system-ui,sans-serif!important;color:var(--ink)!important;text-transform:none!important;letter-spacing:0!important}.as-fold::after{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2.400px 2.400px 0;transform:rotate(45deg);opacity:.55;transition:transform .18s}.as-fold[aria-expanded=true]::after{transform:rotate(225deg)}.as-fold:focus-visible{outline:3px solid var(--accent)}
+@media(max-width:999px){html.as.as-tight.as-read #library #nudge{padding-top:4px!important;padding-bottom:4px!important;min-height:0}html.as.as-tight.as-read #nudgeTxt span{display:none}
+ html.as.as-tight.as-read .hstat>.daybox{padding:9px 14px 10px;gap:7px}html.as.as-tight.as-read .hstat>.daybox::before{display:none}html.as.as-tight.as-read .hstat .dayrow{display:flex!important;align-items:center;justify-content:space-between}html.as.as-tight.as-read .hstat #dayStreak{font-size:13px!important}
+ html.as.as-tight.as-read #continue>.sect{display:none}html.as.as-tight.as-read #continue .hero{padding:10px 12px;gap:14px;align-items:center}html.as.as-tight.as-read #continue .hero .cover{height:92px;width:auto;aspect-ratio:2/3;align-self:center}
+ html.as.as-tight.as-read #continue .hbody{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 12px}html.as.as-tight.as-read #continue .hbody>.bk-title{grid-column:1/-1}html.as.as-tight.as-read #continue .hbody>.hrow{margin:0}html.as.as-tight.as-read #continue .hbody>.go{margin:0;justify-self:stretch}
+ html.as.as-tight.as-read #recent .cover{height:92px;aspect-ratio:auto}html.as.as-tight.as-read #recent .btile .bar{display:none}html.as.as-tight.as-read .recenthead{margin-bottom:-2px}}
+@media(max-width:999px){html.as.as-tight.as-read #continue .hbody>.go{white-space:nowrap;padding-left:12px;padding-right:12px;font-size:16px}html.as.as-tight.as-read #continue .hrow{gap:8px}html.as.as-tight.as-read #continue .hrow :is(svg,.ring){width:38px!important;height:38px!important}}
+@media(max-width:999px){html.as.as-tight.as-read #continue .hbody>:not(.hrow):not(.go){grid-column:1/-1}html.as.as-tight.as-read #continue .hbody>.bk-author{margin-top:-6px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+</style><script>/* App layout (Dec 2026). Runs on the website too since Dec 24 (html.as-web). In the old wrapper app html.as-app is set.
+   Wide screens (Chromebooks, laptops) show the parts side by side. Narrow ones use tabs.
    Rules: nothing moves sideways. A screen fits on one page. If it can't, it is split into tabs. Only then may it scroll. */
 (function () {
-  if (!window.ATOM_APP) return;
-  var R = document.documentElement, page = document.getElementById('app') ? 'math' : document.getElementById('library') ? 'read' : 'home';
-  R.classList.add('as', 'as-' + page);
+  var APP = !!window.ATOM_APP, R = document.documentElement, page = document.getElementById('app') ? 'math' : document.getElementById('library') ? 'read' : 'home';
+  R.classList.add('as', 'as-' + page, APP ? 'as-app' : 'as-web');
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var strip = document.createElement('div'); strip.className = 'as-top'; document.body.appendChild(strip);
 
   /* iPhone zooms in by itself when you tap a box with small text. Never allow that. */
-  var vp = $('meta[name=viewport]'); if (vp) vp.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+  var vp = $('meta[name=viewport]'); if (vp && APP) vp.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
   /* iPhone Duo keeps the clock on the side. Then the tabs go on that side too. */
   var probe = document.createElement('div'); probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)'; document.body.appendChild(probe);
   function rail() { var c = getComputedStyle(probe), r = parseFloat(c.paddingRight) || 0, l = parseFloat(c.paddingLeft) || 0; R.classList.toggle('as-rail', Math.max(r, l) >= 60); R.classList.toggle('as-rail-l', l >= 60 && l > r); R.style.setProperty('--rr', r + 'px'); R.style.setProperty('--rl', l + 'px'); }
@@ -2063,7 +2104,21 @@ html.as body.haskp #app{padding-bottom:calc((var(--kph,230px) + 26px)/var(--asz,
   }
 
   /* ---- tabs for screens that hold too much ---- */
-  var picked = {}, listed = false;
+  var picked = {}, listed = false, wideNow = null;
+  function wide() { return window.innerWidth >= 1000 && window.innerHeight >= 480 && !R.classList.contains('as-rail'); }
+  /* side by side: each part gets a column. The parts must follow each other on the page (Math can be put in order, Reading already is) */
+  function cols(b, after, parts, order) {
+    parts = parts.map(function (p) { return p.filter(Boolean); }).filter(function (p) { return p.length; }); if (parts.length < 2) return;
+    var al = kids(b), at = al.indexOf(after), foot = al.filter(function (e) { return /foot/.test(e.className); });
+    al.slice(0, at + 1).forEach(function (e) { e.classList.add('as-span'); });
+    if (order) { parts.forEach(function (p) { p.forEach(function (e) { b.appendChild(e); }); }); foot.forEach(function (e) { b.appendChild(e); }); }
+    parts.forEach(function (p, i) { if (i) p[0].classList.add('as-cb'); }); b.style.setProperty('--asc', parts.length); b.classList.add('as-cols');
+  }
+  function undo() {
+    $$('.as-seg').forEach(function (e) { e.remove(); });
+    ['as-off', 'as-gone', 'as-cb', 'as-span', 'as-cols'].forEach(function (c) { $$('.' + c).forEach(function (e) { e.classList.remove(c); }); });
+    $$('[data-as-tab]').forEach(function (e) { delete e.dataset.asTab; });
+  }
   function tabs(id, after, parts) {   // parts: [[label, [elements]]]
     parts = parts.map(function (p) { return [p[0], p[1].filter(Boolean)]; }).filter(function (p) { return p[1].length; });
     if (parts.length < 2 || !after || $('.as-seg', after.parentNode)) return;
@@ -2091,36 +2146,54 @@ html.as body.haskp #app{padding-bottom:calc((var(--kph,230px) + 26px)/var(--asz,
     return out;
   }
   function arrange() {
-    var b = box(); if (!b) return;
+    var b = box(); if (!b) return; var W = wide();
+    if (wideNow !== null && wideNow !== W) undo(); wideNow = W; R.classList.toggle('as-wide', W);
+    if (b.classList.contains('as-cols')) { if ($(':scope > .as-cb', b)) return; b.classList.remove('as-cols'); }
     var had = $(':scope > .as-seg', b); if (had) late1(b, had);
     var hd0 = page === 'read' && b.id === 'rewards' && $(':scope > header', b);
     if (had && hd0 && hd0.nextElementSibling !== had) hd0.after(had); var nb = hd0 && $('#rdNewBar'); if (nb && nb.parentNode !== hd0) hd0.appendChild(nb);   // Reading re-orders this screen now and then
     if (page === 'math') {
       var gr = $(':scope > .greetrow', b);
+      if (gr && W) { var al0 = kids(b), a0 = al0.findIndex(function (e) { return e.matches('h2.sect'); }), nf = function (e) { return !/foot/.test(e.className); }; if (a0 > 0) cols(b, gr, [al0.slice(al0.indexOf(gr) + 1, a0), al0.slice(a0).filter(nf)]); return; }
       if (gr && window.innerHeight < 700 && !$(':scope > .as-seg', b)) { var al = kids(b), at = al.findIndex(function (e) { return e.matches('h2.sect'); }); if (at > 0) tabs('home', gr, [['Start', al.slice(al.indexOf(gr) + 1, at)], ['Today', al.slice(at).filter(function (e) { return !/foot/.test(e.className); })]]); return; }
       var h = $(':scope > .ahead', b), name = h ? ($('h1,.ah1,b', h) || h).textContent.trim() : ''; if (!h || $(':scope > .as-seg', b)) return;
       var rest = kids(b).filter(function (e) { return e !== h && !/foot/.test(e.className); });
       if (name === 'Play' && $('.ulist', b)) {
         var ul = $('.ulist', b), k = rest.indexOf(ul), games = [], units = [ul].concat(rest.slice(k + 1));
+        if (W) { var uh = rest[k - 1] && rest[k - 1].matches('h2') ? [rest[k - 1]] : []; cols(b, h, [rest.slice(0, k - uh.length), uh.concat(units)]); return; }
         rest.slice(0, k).forEach(function (e) { if (e.matches('h2') && /^Units/.test(e.textContent)) e.classList.add('as-gone'); else games.push(e); });
         tabs('play', h, [['Units', units], ['Class & games', games]]);
+      } else if (name === 'Stats' && W) { var sp = sort(rest, [['o', /\.card empty|\.tiles|Answers right\d|math story/i], ['w', /^(?![^]*math story)(?=[^]*(this week|last 7 days|vs\.? your|average))/i], ['c', null]]); cols(b, h, sp.map(function (p) { return p[1]; }), true);
       } else if (name === 'Stats') tabs('stats', h, sort(rest, [['Overview', /\.card empty|\.tiles|Answers right\d/], ['Week', /^(?![^]*math story)(?=[^]*(this week|last 7 days|vs\.? your|average))/i], ['Calendar', /^\s*My calendar/i], ['More', null]]));
       else if (/^Unit [\d.]+$/.test(name) && $('.topics', b)) {
         if (!listed) { listed = true; var lb = $('[data-view=list][aria-pressed=false]', b); if (lb) { lb.click(); return arrange(); } }   // the list fits on one page, the path can't
         var hero = $('.uhero', b), tp = [$('.tphead', b), $('.topics', b)];
+        if (W) { cols(b, h, [rest.filter(function (e) { return tp.indexOf(e) < 0; }), tp], true); return; }
         tabs('unit', hero || h, [['Topics', tp], ['Tests', rest.filter(function (e) { return e !== hero && tp.indexOf(e) < 0; })]]);
       } else if (/Teacher mode$/.test(name) && $('.bk', b)) {
         var tp2 = sort(rest.filter(function (e) { return e.matches('.bk'); }), [['Spring', /^\s*Spring/i], ['Demo', /^\s*(Demo|Season)/i], ['Class', null]]);
         tabs('teacher', $(':scope > .lede', b) || h, [tp2[2], tp2[0], tp2[1]]);
-      } else if (name === 'Rewards' && $('.rw', b)) {
+      } else if (name === 'Rewards' && $('.rw', b) && !W) {
         var rw = kids($('.rw', b)), sh = rw.findIndex(function (e) { return e.matches('.rwsh'); });
         if (sh > 0) { rw[sh].classList.add('as-gone'); tabs('rewards', h, [['Collect', rw.slice(0, sh)], ['Progress', rw.slice(sh + 1)]]); }
       }
     } else if (page === 'read' && b.id === 'rewards' && !$(':scope > .as-seg', b)) {
       var hd = $(':scope > header', b), fl = $('#funTiles'); if (!hd || !fl) return; $('#rdProg') && $('#rdProg').classList.add('as-gone');
+      if (W) { cols(b, hd, [[$('#rwPv')], [$('#rwQuests')], [$('#boxTile')]]); return; }
       tabs('rrewards', hd, [['Collect', [$('#rwPv'), $('#xTiles')]], ['Missions', [$('#rwQuests')]], ['More', [$('#nextCard'), $('#boxTile'), fl.previousElementSibling, fl]]]);
     } else if (page === 'home' && !$('.as-more')) homeMenu(b);
   }
+
+  /* ---- settings that hold too much: tap a part to open it, one at a time ---- */
+  function folds() {
+    var dl = document.getElementById('setDlg'); if (page !== 'read' || !dl || !dl.open) return;
+    var sh = $('.sheet', dl) || dl, pane = $$('.pane', dl).filter(function (p) { return p.offsetParent; })[0]; if (!pane || pane.dataset.folds || sh.scrollHeight <= sh.clientHeight + 4) return; pane.dataset.folds = 1;
+    var L = [], c = null; kids(pane).forEach(function (e) { if (e.matches('p.gt,h2') && !e.hidden) { c = [e, []]; L.push(c); } else if (c) c[1].push(e); }); if (L.length < 2) return;
+    var set = function (k, move) { L.forEach(function (s, i) { var on = i === k; s[0].setAttribute('aria-expanded', String(on)); s[1].forEach(function (e) { e.classList.toggle('as-off', !on); }); }); if (move && k >= 0) L[k][0].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    L.forEach(function (s, i) { var h = s[0], go = function () { set(h.getAttribute('aria-expanded') === 'true' ? -1 : i, true); }; h.classList.add('as-fold'); h.setAttribute('role', 'button'); h.tabIndex = 0; h.addEventListener('click', go); h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
+    set(0); if (sh.scrollHeight > sh.clientHeight + 4) set(-1);
+  }
+  document.addEventListener('click', function () { setTimeout(folds, 60); }, true);
 
   /* ---- home: backups move out of the page and into a small sheet ---- */
   function homeMenu(b) {
@@ -2160,20 +2233,23 @@ html.as body.haskp #app{padding-bottom:calc((var(--kph,230px) + 26px)/var(--asz,
   function buzz() { try { navigator.vibrate(6); } catch (e) {} }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#tabbar button,.tabbar button,.seg button,.lrow,.urow,.xtile,[data-tab-go]')) buzz(); }, true);
   /* links between Home, Reading and Math don't pile up as web history */
-  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (!a || a.download || a.target === '_blank' || e.defaultPrevented) return; if (a.origin === location.origin && a.pathname !== location.pathname) { e.preventDefault(); buzz(); location.replace(a.href); } });
+  if (APP) document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (!a || a.download || a.target === '_blank' || e.defaultPrevented) return; if (a.origin === location.origin && a.pathname !== location.pathname) { e.preventDefault(); buzz(); location.replace(a.href); } });
   /* swiping in from the left edge (the app calls this) taps the back button on the screen */
   window.atomBack = function () {
     var d = $$('dialog[open]').pop(); if (d) { d.close(); return true; }
     var b = $$('.ahead .back,.back,.ahead button[aria-label^="Back"],.screen header .icon[aria-label^="Back"]').filter(function (x) { return x.offsetParent; })[0]; if (b) { b.click(); return true; } return false;
   };
   document.addEventListener('keydown', function (e) { if (e.key === 'Tab') R.classList.add('as-kb'); });
-  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  if (APP) document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 
   /* ---- keep up with the page ---- */
-  var busy = false, mo = new MutationObserver(function () { if (!busy) run(); }), late;
+  var busy = false, mo = new MutationObserver(function (L) {
+    if (busy) return; var b = box(), SH = document.scrollingElement.scrollHeight;   // a ticking clock or a typed digit changes nothing here
+    if (b === lastB && SH === lastH && L.every(function (r) { return r.type === 'childList' && r.target !== b && r.target.parentNode !== b; })) return;
+    run(); }), late, lastB = null, lastH = 0;
   function run() {
     busy = true; try { rail(); arrange(); fit(); move(); } catch (e) { R.classList.remove('as-lock'); }
-    mo.takeRecords(); busy = false; clearTimeout(late); late = setTimeout(function () { busy = true; try { fit(); } catch (e) {} mo.takeRecords(); busy = false; }, 260);
+    lastB = box(); lastH = document.scrollingElement.scrollHeight; mo.takeRecords(); busy = false; clearTimeout(late); late = setTimeout(function () { busy = true; try { fit(); } catch (e) {} lastH = document.scrollingElement.scrollHeight; mo.takeRecords(); busy = false; }, 260);
   }
   var target = page === 'math' ? $('#app') : document.body;
   mo.observe(target, page === 'math' ? { childList: true, subtree: true } : page === 'read' ? { childList: true, subtree: true, attributes: true, attributeFilter: ['data-screen', 'data-tab', 'hidden'] } : { childList: true, subtree: true });
