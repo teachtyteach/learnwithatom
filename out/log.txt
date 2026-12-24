@@ -1,0 +1,97 @@
+Xcode 16.4
+Build version 16F6
+RELEASE OK
+2026-12-24 03:24:46.821 appintentsmetadataprocessor[2062:9543] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+SIM OK
+{
+  "BuildMachineOSBuild" => "24H241"
+  "CFBundleDevelopmentRegion" => "en"
+  "CFBundleDisplayName" => "Atom"
+  "CFBundleExecutable" => "Atom"
+  "CFBundleIcons" => {
+    "CFBundlePrimaryIcon" => {
+      "CFBundleIconFiles" => [
+        0 => "AppIcon60x60"
+      ]
+      "CFBundleIconName" => "AppIcon"
+    }
+  }
+  "CFBundleIcons~ipad" => {
+    "CFBundlePrimaryIcon" => {
+      "CFBundleIconFiles" => [
+        0 => "AppIcon60x60"
+        1 => "AppIcon76x76"
+      ]
+      "CFBundleIconName" => "AppIcon"
+    }
+  }
+  "CFBundleIdentifier" => "com.teachtyteach.atom"
+  "CFBundleInfoDictionaryVersion" => "6.0"
+  "CFBundleName" => "Atom"
+  "CFBundlePackageType" => "APPL"
+  "CFBundleShortVersionString" => "1.0"
+  "CFBundleSupportedPlatforms" => [
+    0 => "iPhoneOS"
+  ]
+  "CFBundleVersion" => "2"
+  "DTCompiler" => "com.apple.compilers.llvm.clang.1_0"
+  "DTPlatformBuild" => "22F76"
+  "DTPlatformName" => "iphoneos"
+  "DTPlatformVersion" => "18.5"
+  "DTSDKBuild" => "22F76"
+  "DTSDKName" => "iphoneos18.5"
+  "DTXcode" => "1640"
+  "DTXcodeBuild" => "16F6"
+  "ITSAppUsesNonExemptEncryption" => 0
+  "LSApplicationCategoryType" => "public.app-category.education"
+  "LSRequiresIPhoneOS" => 1
+  "MinimumOSVersion" => "17.0"
+  "NSAccentColorName" => "AccentColor"
+  "NSCameraUsageDescription" => "Only used if you choose to take a picture for a file you are adding."
+  "NSPhotoLibraryAddUsageDescription" => "Saves pictures you make in Atom, like your stats card."
+  "UIApplicationSceneManifest" => {
+    "UIApplicationSupportsMultipleScenes" => 0
+  }
+  "UIApplicationShortcutItems" => [
+    0 => {
+      "UIApplicationShortcutItemIconSymbolName" => "book"
+      "UIApplicationShortcutItemTitle" => "Atom Reading"
+      "UIApplicationShortcutItemType" => "org.learnwithatom.read"
+    }
+    1 => {
+      "UIApplicationShortcutItemIconSymbolName" => "plus.forwardslash.minus"
+      "UIApplicationShortcutItemTitle" => "Atom Math"
+      "UIApplicationShortcutItemType" => "org.learnwithatom.math"
+    }
+  ]
+  "UIApplicationSupportsIndirectInputEvents" => 1
+  "UIDeviceFamily" => [
+    0 => 1
+    1 => 2
+  ]
+  "UILaunchScreen" => {
+    "UIColorName" => "Paper"
+    "UIImageName" => "Launch"
+  }
+  "UIRequiredDeviceCapabilities" => [
+    0 => "arm64"
+  ]
+  "UISupportedInterfaceOrientations~ipad" => [
+    0 => "UIInterfaceOrientationPortrait"
+    1 => "UIInterfaceOrientationPortraitUpsideDown"
+    2 => "UIInterfaceOrientationLandscapeLeft"
+    3 => "UIInterfaceOrientationLandscapeRight"
+  ]
+  "UISupportedInterfaceOrientations~iphone" => [
+    0 => "UIInterfaceOrientationPortrait"
+    1 => "UIInterfaceOrientationLandscapeLeft"
+    2 => "UIInterfaceOrientationLandscapeRight"
+  ]
+  "WKAppBoundDomains" => [
+    0 => "learnwithatom.org"
+  ]
+}
+com.teachtyteach.atom: 5085
+1
+com.teachtyteach.atom: 11675
+1
