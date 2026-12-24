@@ -2,72 +2,107 @@ import Foundation
 @preconcurrency import JavaScriptCore
 import SwiftUI
 
-/// Runs the same problem makers, ranks and rewards as learnwithatom.org, with no web page involved.
-/// Everything a student earns is one small file on this device.
+/// Everything a student earns: one small file on this device, shared by Math and Reading.
 @MainActor
-final class Engine {
-    static let shared = Engine()
-    private var js = JSContext()!
-    private var dirty = false
+final class Store {
+    static let shared = Store()
+    private(set) var data: [String: String] = [:]
+    private weak var math: Engine?, read: Engine?
 
-    nonisolated private static var file: URL {
+    nonisolated static var folder: URL {
         let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return folder.appendingPathComponent("atom.json")
+        return folder
     }
+    private var file: URL { Store.folder.appendingPathComponent("atom.json") }
 
-    private init() {}
+    private init() {
+        if let raw = try? Data(contentsOf: file), let saved = try? JSONSerialization.jsonObject(with: raw) as? [String: String] { data = saved }
+    }
+    fileprivate func join(_ e: Engine) { if e.app == "math" { math = e } else { read = e } }
+    fileprivate func change(_ list: [String: Any], from e: Engine) {
+        for (k, v) in list { data[k] = v as? String }
+        (e === math ? read : math)?.waiting.merge(list) { _, new in new }
+        write()
+    }
+    func replace(_ all: [String: String]) { data = all; write() }
+    private func write() {
+        guard let raw = try? JSONSerialization.data(withJSONObject: data) else { return }
+        try? raw.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+}
+
+/// Runs the same problem makers, ranks and rewards as learnwithatom.org, with no web page involved.
+@MainActor
+final class Engine {
+    static let math = Engine("math", ["shim", "site", "api"], "NAT")
+    static let read = Engine("read", ["shim", "read"], "NATR")
+    let app: String
+    private let files: [String], name: String
+    private var js = JSContext()!
+    fileprivate var waiting: [String: Any] = [:]
+
+    private init(_ app: String, _ files: [String], _ name: String) { self.app = app; self.files = files; self.name = name; Store.shared.join(self) }
 
     /// Reading in the problem makers takes a moment, so it happens off to the side while Atom flies in.
     func load(_ done: @escaping @MainActor () -> Void) {
-        let js = JSContext()!; self.js = js
-        let work = Thread { Self.fill(js); DispatchQueue.main.async { done() } }
+        let js = JSContext()!, store = Store.shared.data, files = files, app = app
+        self.js = js; waiting = [:]
+        let work = Thread { Self.fill(js, store, files, app); DispatchQueue.main.async { done() } }
         work.stackSize = 8 << 20; work.qualityOfService = .userInitiated; work.start()
     }
 
-    nonisolated private static func fill(_ js: JSContext) {
+    nonisolated private static func fill(_ js: JSContext, _ store: [String: String], _ files: [String], _ app: String) {
         js.exceptionHandler = { _, error in
             let text = error?.toString() ?? "unknown"
             let line = error?.objectForKeyedSubscript("line")?.toString() ?? ""
             NSLog("ATOM engine: %@ line %@", text, line)
         }
-        if let data = try? Data(contentsOf: file), let store = try? JSONSerialization.jsonObject(with: data) as? [String: String] {
-            js.setObject(store, forKeyedSubscript: "__store" as NSString)
-        }
-        js.evaluateScript("var __dirty=false;var __saved=function(){__dirty=true};var __dark=false;")
-        for name in ["shim", "site", "api"] {
+        js.setObject(store, forKeyedSubscript: "__store" as NSString)
+        js.setObject(app, forKeyedSubscript: "__app" as NSString)
+        js.evaluateScript("var __dirty=false,__touched={},__dark=false;var __saved=function(k){__dirty=true;__touched[k]=1};")
+        for name in files {
             guard let url = Bundle.main.url(forResource: name, withExtension: "js"), let code = try? String(contentsOf: url, encoding: .utf8) else { NSLog("ATOM missing %@", name); continue }
             js.evaluateScript(code, withSourceURL: url)
         }
     }
 
-    func raw(_ name: String, _ args: [Any] = []) -> String {
-        let answer = js.objectForKeyedSubscript("NAT")?.objectForKeyedSubscript(name)?.call(withArguments: args)?.toString() ?? ""
+    @discardableResult func raw(_ call: String, _ args: [Any] = []) -> String {
+        catchUp()
+        let answer = js.objectForKeyedSubscript(name)?.objectForKeyedSubscript(call)?.call(withArguments: args)?.toString() ?? ""
         saveIfNeeded()
         return answer
     }
 
-    func get<T: Decodable>(_ type: T.Type, _ name: String, _ args: Any...) -> T? {
-        let text = raw(name, args)
+    func get<T: Decodable>(_ type: T.Type, _ name: String, _ args: Any...) -> T? { get(type, name, array: args) }
+    func get<T: Decodable>(_ type: T.Type, _ name: String, array: [Any]) -> T? {
+        let text = raw(name, array)
         do { return try JSONDecoder().decode(T.self, from: Data(text.utf8)) } catch {
-            NSLog("ATOM decode %@ %@ %@", name, String(describing: error), String(text.prefix(300)))
+            NSLog("ATOM decode %@ %@ %@", name, String(describing: error), String(text.prefix(400)))
             return nil
         }
+    }
+
+    /// Share what changed (name, look, season, unlocks) with the other half, and take what changed there.
+    func hand(to other: Engine) {
+        js.evaluateScript("__runJobs()"); saveIfNeeded()
+        other.catchUp(); other.js.evaluateScript("try{__take()}catch(e){}"); other.saveIfNeeded()
+    }
+
+    private func catchUp() {
+        guard !waiting.isEmpty, let raw = try? JSONSerialization.data(withJSONObject: waiting), let text = String(data: raw, encoding: .utf8) else { return }
+        waiting = [:]
+        js.objectForKeyedSubscript("__apply")?.call(withArguments: [text])
     }
 
     private func saveIfNeeded() {
         guard js.objectForKeyedSubscript("__dirty")?.toBool() == true else { return }
         js.evaluateScript("__dirty=false")
-        guard let text = js.evaluateScript("JSON.stringify(__store)")?.toString() else { return }
-        try? Data(text.utf8).write(to: Self.file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        guard let text = js.evaluateScript("__changes()")?.toString(), let list = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any] else { return }
+        Store.shared.change(list, from: self)
     }
 
     #if DEBUG
     func debug(_ code: String) { js.evaluateScript(code); saveIfNeeded() }
     #endif
-
-    /// Puts a backup in place. The engine has to load again after this.
-    func restore(_ text: String) -> Bool {
-        raw("importAll", [text]) == "ok"
-    }
 }

@@ -90,7 +90,7 @@ struct QuestionScreen: View {
         .environment(\.openURL, OpenURLAction { url in
             guard url.scheme == "atomword" else { return .systemAction }
             let w = url.absoluteString.dropFirst("atomword:".count).removingPercentEncoding ?? ""
-            if var info = model.engine.get(WordInfo.self, "word", w), !info.def.isEmpty { info.word = w; word = info }
+            if var info = Engine.math.get(WordInfo.self, "word", w), !info.def.isEmpty { info.word = w; word = info }
             return .handled
         })
         .confirmationDialog(s.mode == "test" || s.mode == "pre" ? "Your place is saved." : "Stop here?", isPresented: $asking, titleVisibility: .visible) {

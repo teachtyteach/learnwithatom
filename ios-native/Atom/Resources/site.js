@@ -7173,7 +7173,7 @@ WHATS.unshift(['Your look, everywhere','Hats, glasses, Atom colors, titles, name
     {const fill={};Object.keys(lastObj).forEach(k=>{if((p[k]===undefined||(k==='n'&&!p[k]))&&lastObj[k]!==''&&lastObj[k]!==undefined)fill[k]=lastObj[k]});if(Object.keys(fill).length&&L.setProfile(fill)){S.pAt=L.profile().at;save()}}
     return true;
   }
-  if(!takeProfile()){if(L.profile().at){lastObj=mine();last=JSON.stringify(lastObj)}setTimeout(pushProfile,900)}
+  globalThis.__take=takeProfile;if(!takeProfile()){if(L.profile().at){lastObj=mine();last=JSON.stringify(lastObj)}setTimeout(pushProfile,900)}
   setInterval(pushProfile,2500);
 
   /* ---------- 2. switch between apps ---------- */

@@ -51,19 +51,21 @@ struct SessionView: Decodable {
     var toasts: [[String]]?; var sounds: [String]?; var celeb: Celebration?
 }
 
+/// What Atom is wearing and how things look.
 struct Look: Decodable, Equatable {
     struct Sound: Decodable, Equatable { var type: String; var mul: Double; var len: Double; var gap: Double; var vol: Double }
     var theme = "auto"; var hat = ""; var face = ""; var neck = ""; var color = "g_base_x"; var accent: [String] = []; var celeb = ""; var stamp = ""; var title = "Rookie"
     var sound = Sound(type: "triangle", mul: 1, len: 1, gap: 0, vol: 1)
+    var name: [String]? = nil; var font: String? = nil; var pivot: String? = nil; var wfx: String? = nil     // Reading only
 }
 struct RewardCat: Decodable, Identifiable, Hashable { var id: String; var name: String; var sub: String; var have: Int; var of: Int; var using: String }
 struct RewardItem: Decodable, Identifiable, Hashable { var id: String; var name: String; var on: Bool; var use: Bool; var need: String; var have: Double; var of: Double; var img: String; var c: [String]; var group: String }
 
 struct SeasonInfo: Decodable {
-    struct Item: Decodable, Identifiable { var lvl: Int; var cat: String; var label: String; var id: String; var name: String; var got: Bool; var img: String }
+    struct Item: Decodable, Identifiable { var lvl: Int; var cat: String; var label: String; var id: String; var name: String; var got: Bool; var img: String; var c: [String]? }
     struct Pass: Decodable, Identifiable { struct Reward: Decodable { var need: Int; var name: String; var cat: String; var got: Bool }
-        var id: String; var name: String; var emoji: String; var state: String; var when: String; var have: Int; var items: [Reward] }
-    var name: String; var color: String; var level: Int; var max: Int; var xp: Double; var need: Double; var ends: String; var items: [Item]; var passes: [Pass]
+        var id: String; var name: String; var emoji: String; var state: String; var when: String; var have: Int; var goal: Int?; var unit: String?; var items: [Reward] }
+    var name: String; var color: String; var level: Int; var max: Int; var xp: Double; var need: Double; var mins: Int?; var ends: String; var items: [Item]; var passes: [Pass]
 }
 struct StatsInfo: Decodable {
     struct Day: Decodable { var d: String; var n: Int; var today: Bool }

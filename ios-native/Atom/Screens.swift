@@ -32,9 +32,10 @@ struct HomeView: View {
     }
 
     @ViewBuilder private func page(_ h: HomeInfo, _ wide: Bool, _ snug: Bool) -> some View {
-        Group {
+        VStack(spacing: snug ? 8 : 12) {
+            SubjectSwitch()
             if wide { HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { hero(h, snug); goButton(h, snug); seasonRow(h) }; VStack(spacing: 12) { today(h, snug); missions(h, snug) } }
-            } else { VStack(spacing: snug ? 8 : 12) { hero(h, snug); goButton(h, snug); today(h, snug); missions(h, snug); seasonRow(h) } }
+            } else { hero(h, snug); goButton(h, snug); today(h, snug); missions(h, snug); if !snug || h.pre != 2 || h.started { seasonRow(h) } }
         }.padding(.horizontal, 16).padding(.vertical, snug ? 4 : 8)
     }
 
@@ -237,11 +238,12 @@ struct RewardsView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @State private var cats: [RewardCat] = []
+    @State private var box = false
     #if DEBUG
     @State private var demo: String?
     #endif
-    private let icons = ["theme": "paintpalette.fill", "title": "textformat", "accent": "circle.lefthalf.filled", "celeb": "party.popper.fill", "sound": "music.note", "stamp": "seal.fill"]
-    private let tints = ["theme": "#2f8cf5", "title": "#7c4fe0", "accent": "#d6327f", "celeb": "#e8670f", "sound": "#0f9aa8", "stamp": "#c8281f"]
+    private let icons = ["theme": "paintpalette.fill", "title": "textformat", "accent": "circle.lefthalf.filled", "celeb": "party.popper.fill", "sound": "music.note", "stamp": "seal.fill", "nflair": "character.cursor.ibeam", "font": "textformat.abc", "pivot": "scope", "wfx": "sparkles", "greet": "bubble.left.fill"]
+    private let tints = ["theme": "#2f8cf5", "title": "#7c4fe0", "accent": "#d6327f", "celeb": "#e8670f", "sound": "#0f9aa8", "stamp": "#c8281f", "nflair": "#e8670f", "font": "#3b4a63", "pivot": "#c8281f", "wfx": "#0f9aa8", "greet": "#1c9a5c"]
     private let dress = ["hat": ("crown.fill", "#8b5a2b"), "face": ("eyeglasses", "#3b4a63"), "neck": ("bag.fill", "#1c9a5c"), "atomc": ("paintbrush.pointed.fill", "#d7372b")]
     var body: some View {
         NavigationStack {
@@ -251,6 +253,7 @@ struct RewardsView: View {
             }
             .navigationTitle("Rewards").navigationBarTitleDisplayMode(.inline)
             .onAppear(perform: load).onChange(of: model.look) { _, _ in load() }
+            .sheet(isPresented: $box) { BoxSheet().presentationDetents([.height(440)]).themed(palette).environmentObject(model) }
             #if DEBUG
             .navigationDestination(item: $demo) { d in switch d { case "season": SeasonView(); case "badges": BadgesView(); case "themes": RewardListView(cat: RewardCat(id: "theme", name: "Themes", sub: "", have: 0, of: 0, using: "")); default: RewardListView(cat: RewardCat(id: "hat", name: "Hats", sub: "", have: 0, of: 0, using: "")) } }
             .onAppear { if !Demo.open.isEmpty { demo = Demo.open; Demo.open = "" } }
@@ -262,13 +265,16 @@ struct RewardsView: View {
             Card(padding: 14) {
                 HStack(spacing: 14) {
                     AtomView(look: model.look, float: !model.prefs.simple).frame(width: 96, height: 102)
-                    VStack(alignment: .leading, spacing: 4) { Text(model.prefs.name.isEmpty ? "Your Atom" : model.prefs.name + "’s Atom").font(.system(.title3, design: .serif, weight: .bold)); Text(model.look.title).foregroundStyle(palette.muted); if let h = model.home { HStack(spacing: 6) { ArtImage(name: h.img).frame(width: 28, height: 28); Text(h.rank).font(.subheadline.weight(.semibold)) } } }
+                    VStack(alignment: .leading, spacing: 4) { Text(model.prefs.name.isEmpty ? "Your Atom" : model.prefs.name + "’s Atom").font(.system(.title3, design: .serif, weight: .bold)); Text(model.look.title).foregroundStyle(palette.muted); HStack(spacing: 6) { ArtImage(name: rank.0).frame(width: 28, height: 28); Text(rank.1).font(.subheadline.weight(.semibold)) } }
                     Spacer(minLength: 0)
                 }
             }
             HStack(spacing: 10) {
-                NavigationLink { SeasonView() } label: { wide("ticket.fill", model.home?.season.color ?? "#c8281f", "Season pass", "Level \(model.home?.season.level ?? 1)") }.buttonStyle(Press())
+                NavigationLink { SeasonView() } label: { wide("ticket.fill", season?.color ?? "#c8281f", "Season pass", "Level \(season?.level ?? 1)") }.buttonStyle(Press())
                 NavigationLink { BadgesView() } label: { wide("medal.fill", "#d69a0c", "Badges", "See them all") }.buttonStyle(Press())
+            }
+            if read, let r = model.reading {
+                Button { if r.boxes > 0 { box = true } else { model.say(r.boxDays == 1 ? "One more day of missions to the next box" : "\(r.boxDays) more days of missions to the next box") } } label: { wide("shippingbox.fill", r.boxes > 0 ? "#d69a0c" : "#5b6b8c", "Mystery box", r.boxes > 0 ? "\(r.boxes) to open!" : "\(r.boxDays) more mission day\(r.boxDays == 1 ? "" : "s")") }.buttonStyle(Press())
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 ForEach(cats) { c in
@@ -287,6 +293,9 @@ struct RewardsView: View {
             .padding(12).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
     }
     private func load() { cats = model.engine.get([RewardCat].self, "cats") ?? [] }
+    private var read: Bool { model.subject == "read" }
+    private var rank: (String, String) { read ? (model.reading?.img ?? "", model.reading?.rank ?? "") : (model.home?.img ?? "", model.home?.rank ?? "") }
+    private var season: HomeInfo.Season? { read ? model.reading?.season : model.home?.season }
     private func icon(_ name: String, _ hex: String) -> some View { Image(systemName: name).font(.system(size: 14, weight: .bold)).foregroundStyle(.white).frame(width: 30, height: 30).background(Color(hex: hex).gradient, in: RoundedRectangle(cornerRadius: 8, style: .continuous)) }
 }
 
@@ -302,7 +311,7 @@ struct RewardListView: View {
 
     var body: some View {
         ScrollView {
-            if cat.id == "title" || cat.id == "sound" {
+            if ["title", "sound", "greet", "nflair", "font"].contains(cat.id) {
                 LazyVStack(spacing: 8) { ForEach(sorted) { i in tap(i) { row(i) } } }.padding(16)
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 170), spacing: 12)], spacing: 12) { ForEach(sorted) { i in tap(i) { tile(i) } } }.padding(16)
@@ -327,8 +336,13 @@ struct RewardListView: View {
         .padding(8).background(palette.surface.opacity(0.95), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(i.use ? palette.accent : .clear, lineWidth: 3)).contentShape(Rectangle())
     }
+    private func name(_ i: RewardItem) -> some View {
+        Group {
+            if cat.id == "nflair", i.c.count > 1 { Text(i.name).foregroundStyle(LinearGradient(colors: i.c.map { Color(hex: $0) }, startPoint: .leading, endPoint: .trailing)) } else { Text(i.name) }
+        }.font(cat.id == "font" ? Fonts.font(i.id, 18) : .system(.headline, design: cat.id == "title" || cat.id == "nflair" ? .serif : .default))
+    }
     private func row(_ i: RewardItem) -> some View {
-        HStack { VStack(alignment: .leading, spacing: 2) { Text(i.name).font(.system(.headline, design: cat.id == "title" ? .serif : .default)); if !i.on { Text(i.need).font(.caption).foregroundStyle(palette.muted) } }; Spacer(); Image(systemName: i.use ? "checkmark.circle.fill" : i.on ? "circle" : "lock.fill").foregroundStyle(i.use ? palette.accent : palette.muted.opacity(0.7)) }
+        HStack { VStack(alignment: .leading, spacing: 2) { name(i); if !i.on || cat.id == "greet" && !i.need.isEmpty { Text(i.need).font(.caption).foregroundStyle(palette.muted) } }; Spacer(); Image(systemName: i.use ? "checkmark.circle.fill" : i.on ? "circle" : "lock.fill").foregroundStyle(i.use ? palette.accent : palette.muted.opacity(0.7)) }
             .padding(.horizontal, 16).padding(.vertical, 11).frame(maxWidth: .infinity).background(palette.surface.opacity(0.95), in: RoundedRectangle(cornerRadius: 14, style: .continuous)).opacity(i.on ? 1 : 0.75).contentShape(Rectangle())
     }
 }
@@ -350,6 +364,10 @@ struct RewardPicture: View {
             if img.isEmpty { AtomView(look: Look()) } else { GeometryReader { g in zoom(g.size) } }
         case "atomc": AtomView(look: { var l = Look(); if !img.isEmpty { l.color = img }; return l }())
         case "stamp": if img.isEmpty { Image(systemName: "nosign").font(.title).foregroundStyle(palette.muted) } else { ArtImage(name: img).padding(8) }
+        case "pivot": Text("\(Text("re"))\(Text("a").foregroundStyle(colors.first.map { Color(hex: $0) } ?? palette.accent))\(Text("d"))").font(.system(size: 30, weight: .semibold, design: .serif)).foregroundStyle(palette.ink)
+        case "wfx": Text("Aa").font(.system(size: 34, weight: .bold, design: .serif)).foregroundStyle(palette.ink).modifier(WordFX(kind: id, color: palette.accent))
+        case "nflair": if colors.count > 1 { LinearGradient(colors: colors.map { Color(hex: $0) }, startPoint: .leading, endPoint: .trailing).overlay { Text("Aa").font(.system(.title3, design: .serif, weight: .bold)).foregroundStyle(.white) } } else { Image(systemName: "character.cursor.ibeam").font(.title2).foregroundStyle(palette.muted) }
+        case "title", "greet", "font", "sound": Image(systemName: cat == "sound" ? "music.note" : cat == "greet" ? "bubble.left.fill" : "textformat").font(.title2).foregroundStyle(palette.muted)
         case "accent": if colors.count == 2 { HStack(spacing: 0) { Color(hex: colors[0]); Color(hex: colors[1]) } } else { palette.accent.overlay { Text("Theme").font(.caption.weight(.bold)).foregroundStyle(.white) } }
         default: Text(id == "none" ? "–" : img).font(.system(size: 44))
         }
@@ -392,24 +410,24 @@ struct SeasonView: View {
                         Text(s.name).font(.system(.largeTitle, design: .serif, weight: .bold))
                         HStack { Text("Level \(s.level)").font(.headline); Spacer(); Text("Ends \(s.ends)").font(.subheadline).opacity(0.85) }
                         ZStack(alignment: .leading) { Capsule().fill(.white.opacity(0.25)); GeometryReader { g in Capsule().fill(.white).frame(width: max(10, g.size.width * Double(s.level) / Double(s.max))) } }.frame(height: 9)
-                        Text(s.level >= s.max ? "You reached the top. Every reward is yours." : "\(max(0, Int(s.need - s.xp))) more right to level \(s.level + 1). About 10 minutes a school day gets you to 100.").font(.subheadline).opacity(0.9).fixedSize(horizontal: false, vertical: true)
+                        Text(s.level >= s.max ? "You reached the top. Every reward is yours." : s.mins != nil ? "\(BookInfo.time(s.mins ?? 1)) of reading to level \(s.level + 1). Math counts too." : "\(max(0, Int(s.need - s.xp))) more right to level \(s.level + 1). About 10 minutes a school day gets you to 100.").font(.subheadline).opacity(0.9).fixedSize(horizontal: false, vertical: true)
                     }.foregroundStyle(.white).padding(.vertical, 6).listRowBackground(Rectangle().fill(c.gradient))
                 }
                 Section("Rewards") {
                     ForEach(s.items) { i in
                         HStack(spacing: 13) {
                             Text("\(i.lvl)").font(.subheadline.weight(.bold).monospacedDigit()).foregroundStyle(i.got ? .white : palette.ink).frame(width: 36, height: 30).background(i.got ? c : palette.ink.opacity(0.09), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                            Group { if i.cat == "title" { Image(systemName: "textformat").font(.title2).foregroundStyle(palette.muted) } else if i.cat == "sound" { Image(systemName: "music.note").font(.title2).foregroundStyle(palette.muted) } else { RewardPicture(cat: i.cat, id: i.id, img: i.img, colors: []) } }.frame(width: 52, height: 46).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            Group { if i.cat == "title" { Image(systemName: "textformat").font(.title2).foregroundStyle(palette.muted) } else if i.cat == "sound" { Image(systemName: "music.note").font(.title2).foregroundStyle(palette.muted) } else { RewardPicture(cat: i.cat, id: i.id, img: i.img, colors: i.c ?? []) } }.frame(width: 52, height: 46).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                             VStack(alignment: .leading, spacing: 0) { Text(i.name).lineLimit(1).minimumScaleFactor(0.8); Text(i.label).font(.caption).foregroundStyle(palette.muted) }
                             Spacer(minLength: 0); Image(systemName: i.got ? "checkmark.circle.fill" : "lock.fill").foregroundStyle(i.got ? palette.good : palette.muted.opacity(0.6))
                         }
                     }
                 }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
-                Section("Holiday passes") {
+                Section(s.mins != nil ? "Events" : "Holiday passes") {
                     ForEach(s.passes) { p in
                         DisclosureGroup {
-                            ForEach(Array(p.items.enumerated()), id: \.offset) { _, r in HStack { Text("\(r.need) missions").font(.footnote.monospacedDigit()).foregroundStyle(palette.muted).frame(width: 86, alignment: .leading); Text(r.name); Spacer(); Text(r.cat).font(.caption).foregroundStyle(palette.muted); if r.got { Image(systemName: "checkmark.circle.fill").foregroundStyle(palette.good) } } }
-                        } label: { HStack(spacing: 12) { Text(p.emoji).font(.title2); VStack(alignment: .leading, spacing: 0) { Text(p.name); Text(p.state == "active" ? "On now · \(p.have) of 15 missions" : p.state == "over" ? "Ended · \(p.have) of 15" : p.when).font(.caption).foregroundStyle(p.state == "active" ? palette.accent : palette.muted) } } }
+                            ForEach(Array(p.items.enumerated()), id: \.offset) { _, r in HStack { Text("\(r.need.formatted()) \(p.unit ?? "missions")").font(.footnote.monospacedDigit()).foregroundStyle(palette.muted).frame(width: 96, alignment: .leading); Text(r.name); Spacer(); Text(r.cat).font(.caption).foregroundStyle(palette.muted); if r.got { Image(systemName: "checkmark.circle.fill").foregroundStyle(palette.good) } } }
+                        } label: { HStack(spacing: 12) { Text(p.emoji).font(.title2); VStack(alignment: .leading, spacing: 0) { Text(p.name); Text(p.state == "active" ? "On now · \(p.have.formatted()) of \((p.goal ?? 15).formatted()) \(p.unit ?? "missions")" : p.state == "over" ? (p.unit == nil ? "Ended · \(p.have) of 15" : "Back next year") : p.when).font(.caption).foregroundStyle(p.state == "active" ? palette.accent : palette.muted) } } }
                     }
                 }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
             }
@@ -447,19 +465,18 @@ struct StatsView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @State private var s: StatsInfo?
-    @State private var month = Date()
     var body: some View {
         NavigationStack {
             ZStack {
                 ThemeBackground()
                 if let s { ViewThatFits(in: .vertical) { page(s).frame(maxHeight: .infinity, alignment: .top); ScrollView { page(s) }.scrollIndicators(.hidden) }.frame(maxWidth: 1000) }
-            }.navigationTitle("Stats").navigationBarTitleDisplayMode(.inline).onAppear { s = model.engine.get(StatsInfo.self, "stats") }.onChange(of: model.home?.rp) { _, _ in s = model.engine.get(StatsInfo.self, "stats") }
+            }.navigationTitle("Stats").navigationBarTitleDisplayMode(.inline).onAppear { s = Engine.math.get(StatsInfo.self, "stats") }.onChange(of: model.home?.rp) { _, _ in s = Engine.math.get(StatsInfo.self, "stats") }
         }
     }
     @ViewBuilder private func page(_ s: StatsInfo) -> some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { numbers(s); week(s) }.frame(minWidth: 360); calendar(s).frame(minWidth: 340) }
-            VStack(spacing: 12) { numbers(s); week(s); calendar(s) }
+            HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { numbers(s); WeekCard(week: s.week, unit: "right") }.frame(minWidth: 360); MonthCard(days: s.days, full: 10, unit: "right").frame(minWidth: 340) }
+            VStack(spacing: 12) { numbers(s); WeekCard(week: s.week, unit: "right"); MonthCard(days: s.days, full: 10, unit: "right") }
         }.padding(.horizontal, 16).padding(.bottom, 10)
     }
     private func numbers(_ s: StatsInfo) -> some View {
@@ -471,20 +488,32 @@ struct StatsView: View {
         VStack(spacing: 1) { Text(v).font(.system(.title2, design: .rounded, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6); Text(t).font(.caption).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.8) }
             .padding(.vertical, 11).frame(maxWidth: .infinity).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).accessibilityElement(children: .combine)
     }
-    private func week(_ s: StatsInfo) -> some View {
-        let top = max(5, s.week.map(\.n).max() ?? 0)
+}
+
+struct WeekCard: View {
+    let week: [StatsInfo.Day], unit: String
+    @Environment(\.palette) private var palette
+    var body: some View {
+        let top = max(5, week.map(\.n).max() ?? 0)
         return Card(padding: 14) {
             VStack(alignment: .leading, spacing: 10) {
-                HStack { Text("Last 7 days").font(.subheadline.weight(.bold)); Spacer(); Text("\(s.week.map(\.n).reduce(0, +)) right").font(.footnote).foregroundStyle(palette.muted) }
+                HStack { Text("Last 7 days").font(.subheadline.weight(.bold)); Spacer(); Text("\(week.map(\.n).reduce(0, +)) \(unit)").font(.footnote).foregroundStyle(palette.muted) }
                 HStack(alignment: .bottom, spacing: 8) {
-                    ForEach(Array(s.week.enumerated()), id: \.offset) { _, d in
-                        VStack(spacing: 4) { Text(d.n > 0 ? "\(d.n)" : " ").font(.caption2.monospacedDigit()).foregroundStyle(palette.muted); RoundedRectangle(cornerRadius: 6, style: .continuous).fill(d.today ? palette.accent : palette.accent.opacity(0.4)).frame(height: max(4, 74 * CGFloat(d.n) / CGFloat(top))); Text(d.d).font(.caption2.weight(d.today ? .bold : .regular)) }.frame(maxWidth: .infinity)
+                    ForEach(Array(week.enumerated()), id: \.offset) { _, d in
+                        VStack(spacing: 4) { Text(d.n > 0 ? short(d.n) : " ").font(.caption2.monospacedDigit()).foregroundStyle(palette.muted); RoundedRectangle(cornerRadius: 6, style: .continuous).fill(d.today ? palette.accent : palette.accent.opacity(0.4)).frame(height: max(4, 74 * CGFloat(d.n) / CGFloat(top))); Text(d.d).font(.caption2.weight(d.today ? .bold : .regular)) }.frame(maxWidth: .infinity)
                     }
                 }.frame(height: 112, alignment: .bottom)
             }
         }
     }
-    private func calendar(_ s: StatsInfo) -> some View {
+    private func short(_ n: Int) -> String { n >= 10_000 ? "\(n / 1000)k" : n >= 1000 ? String(format: "%.1fk", Double(n) / 1000) : "\(n)" }
+}
+
+struct MonthCard: View {
+    let days: [String: Int], full: Int, unit: String
+    @Environment(\.palette) private var palette
+    @State private var month = Date()
+    var body: some View {
         let cal = Calendar.current, first = cal.date(from: cal.dateComponents([.year, .month], from: month)) ?? month, count = cal.range(of: .day, in: .month, for: first)?.count ?? 30, lead = cal.component(.weekday, from: first) - 1, y = cal.component(.year, from: first), m = cal.component(.month, from: first), now = cal.dateComponents([.year, .month, .day], from: Date())
         return Card(padding: 14) {
             VStack(spacing: 9) {
@@ -493,10 +522,10 @@ struct StatsView: View {
                     ForEach(Array("SMTWTFS".enumerated()), id: \.offset) { _, c in Text(String(c)).font(.caption2.weight(.semibold)).foregroundStyle(palette.muted) }
                     ForEach(0..<(lead + count), id: \.self) { k in
                         if k < lead { Color.clear.frame(height: 30) } else {
-                            let d = k - lead + 1, n = s.days["\(y)-\(m)-\(d)"] ?? 0
-                            Text("\(d)").font(.caption.monospacedDigit().weight(n > 0 ? .bold : .regular)).foregroundStyle(n >= 10 ? (palette.dark ? Color.black.opacity(0.85) : .white) : palette.ink.opacity(n > 0 ? 1 : 0.55)).frame(maxWidth: .infinity, minHeight: 30)
-                                .background(n > 0 ? palette.accent.opacity(n >= 10 ? 1 : 0.3) : palette.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                                .overlay { if now.year == y, now.month == m, now.day == d { RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(palette.ink, lineWidth: 1.6) } }.accessibilityLabel("\(d): \(n) right")
+                            let d = k - lead + 1, n = days["\(y)-\(m)-\(d)"] ?? 0
+                            Text("\(d)").font(.caption.monospacedDigit().weight(n > 0 ? .bold : .regular)).foregroundStyle(n >= full ? (palette.dark ? Color.black.opacity(0.85) : .white) : palette.ink.opacity(n > 0 ? 1 : 0.55)).frame(maxWidth: .infinity, minHeight: 30)
+                                .background(n > 0 ? palette.accent.opacity(n >= full ? 1 : 0.3) : palette.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .overlay { if now.year == y, now.month == m, now.day == d { RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(palette.ink, lineWidth: 1.6) } }.accessibilityLabel("\(d): \(n) \(unit)")
                         }
                     }
                 }
@@ -533,14 +562,16 @@ struct SettingsView: View {
             Form {
                 Group {
                     Section { HStack { Text("Name"); TextField("Optional", text: $name).multilineTextAlignment(.trailing).submitLabel(.done).onSubmit { model.set("name", name) } } }
-                    Section("Learning") {
+                    if model.subject == "read" { ReadSettings() } else { Section("Learning") {
                         Toggle("Show Spanish too", isOn: flag("spanish", model.prefs.spanish)); Toggle("Start with easier numbers", isOn: flag("ramp", model.prefs.ramp))
+                    } }
+                    Section("Every day") {
                         Toggle("Daily reminder", isOn: Binding(get: { remind }, set: { remind = $0; model.setReminder($0 ? time : nil) }))
                         if remind { DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute).onChange(of: time) { _, t in model.setReminder(t) } }
                     }
                     Section("Feel") { Toggle("Sounds", isOn: flag("sound", model.prefs.sound)); Toggle("Vibration", isOn: flag("haptics", model.prefs.haptics)); Toggle("Simple mode (no confetti)", isOn: flag("simple", model.prefs.simple)) }
                     Section {
-                        Menu { Button { out = BackupFile(text: model.engine.raw("exportAll")); exporting = true } label: { Label("Save a backup", systemImage: "square.and.arrow.down") }; Button { importing = true } label: { Label("Load a backup", systemImage: "arrow.counterclockwise") } } label: { HStack { Text("Backup").foregroundStyle(palette.ink); Spacer(); Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(palette.muted) } }
+                        Menu { Button { out = BackupFile(text: model.backup()); exporting = true } label: { Label("Save a backup", systemImage: "square.and.arrow.down") }; Button { importing = true } label: { Label("Load a backup", systemImage: "arrow.counterclockwise") } } label: { HStack { Text("Backup").foregroundStyle(palette.ink); Spacer(); Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(palette.muted) } }
                         NavigationLink("Privacy and about") { AboutView() }
                     }
                 }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
@@ -549,17 +580,40 @@ struct SettingsView: View {
             .onAppear { name = model.prefs.name; let p = model.prefs.reminder.split(separator: ":").compactMap { Int($0) }; remind = p.count == 2; if p.count == 2 { time = Calendar.current.date(bySettingHour: p[0], minute: p[1], second: 0, of: Date()) ?? time } }
             .onChange(of: model.prefs.reminder) { _, r in remind = !r.isEmpty }
             .onDisappear { if name != model.prefs.name { model.set("name", name) } }
-            .fileExporter(isPresented: $exporting, document: out, contentType: .json, defaultFilename: "atom-math-backup") { if case .success = $0 { model.say("Backup saved") } }
+            .fileExporter(isPresented: $exporting, document: out, contentType: .json, defaultFilename: "Atom backup") { if case .success = $0 { model.say("Backup saved") } }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .plainText, .data]) { r in
                 guard case .success(let url) = r else { return }
                 let ok = url.startAccessingSecurityScopedResource(); defer { if ok { url.stopAccessingSecurityScopedResource() } }
                 if let d = try? Data(contentsOf: url) { pending = String(decoding: d, as: UTF8.self) } else { model.say("That file could not be opened") }
             }
             .alert("Replace the progress on this device?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
-                Button("Replace", role: .destructive) { let t = pending ?? ""; pending = nil; if model.restore(t) { model.say("Backup loaded") } else { model.say("That is not an Atom Math backup") } }
+                Button("Replace", role: .destructive) { let t = pending ?? ""; pending = nil; if model.restore(t) { model.say("Backup loaded") } else { model.say("That is not an Atom backup") } }
                 Button("Cancel", role: .cancel) { pending = nil }
             }
         }
+    }
+}
+
+struct ReadSettings: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.palette) private var palette
+    @State private var p = ReadPrefs()
+    @State private var asking = false
+    @State private var word = ""
+    private func flag(_ k: String, _ v: Bool) -> Binding<Bool> { Binding(get: { v }, set: { save(k, $0) }) }
+    private func save(_ k: String, _ v: Any) { model.setReading(k, v); load(); model.refresh() }
+    private func load() { p = Engine.read.get(ReadPrefs.self, "settings") ?? ReadPrefs() }
+    var body: some View {
+        Section("Reading") {
+            Stepper("Daily goal: \(p.goal.formatted()) words", value: Binding(get: { p.goal }, set: { save("goal", $0) }), in: 1000...20000, step: 500)
+            Toggle("Streak counts weekdays only", isOn: flag("weekdays", p.weekdays)); Toggle("Start slow, then speed up", isOn: flag("ramp", p.ramp)); Toggle("Speed tips", isOn: flag("coach", p.coach)); Toggle("One question after a chapter", isOn: flag("recap", p.recap))
+            Picker("Rest your eyes", selection: Binding(get: { p.eyes }, set: { save("eyes", $0) })) { Text("Off").tag(0); Text("Every 10 min").tag(10); Text("Every 20 min").tag(20); Text("Every 30 min").tag(30) }
+            Button { if p.free { Engine.read.raw("free", [false]); load() } else { word = ""; asking = true } } label: { HStack { Text("Speed limit").foregroundStyle(palette.ink); Spacer(); Text(p.free ? "Unlocked" : "\(p.cap) wpm").foregroundStyle(palette.muted); Image(systemName: p.free ? "lock.open.fill" : "lock.fill").font(.footnote).foregroundStyle(palette.muted) } }
+        }
+        .onAppear(perform: load)
+        .alert("Teacher password", isPresented: $asking) {
+            SecureField("Password", text: $word); Button("Unlock") { if Teacher.check(word) { Engine.read.raw("free", [true]); load(); model.say("Speeds up to 600 are open") } else { model.say("That password isn’t right") } }; Button("Cancel", role: .cancel) {}
+        } message: { Text(p.next.isEmpty ? "This opens every speed." : p.next + ". A teacher can open every speed now.") }
     }
 }
 
@@ -568,7 +622,7 @@ struct AboutView: View {
     var body: some View {
         List {
             Group {
-                Section("Privacy") { Text("Atom Math has no accounts, no ads and no tracking. Your name, answers and rewards stay on this device. Nothing is sent anywhere."); Text("A backup is a file you save yourself. You choose where it goes.") }
+                Section("Privacy") { Text("Atom has no accounts, no ads and no tracking. Your name, answers, books and rewards stay on this device."); Text("Find free books is the one thing that uses the internet. It sends only the words you search for and the book you pick."); Text("A backup is a file you save yourself. You choose where it goes.") }
                 Section("About") { Text("Made by Mr. Lovrien, an 8th grade math teacher."); LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") }
             }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
         }.scrollContentBackground(.hidden).background { ThemeBackground() }.navigationTitle("Privacy and about").navigationBarTitleDisplayMode(.inline)

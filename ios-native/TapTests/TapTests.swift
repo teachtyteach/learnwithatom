@@ -9,11 +9,20 @@ final class TapTests: XCTestCase {
         if b.isHittable { b.tap() } else { log("NOT HITTABLE " + label); return false }
         return true
     }
+    func readingPart() {
+        app.swipeDown(); tap("Settings"); sleep(1); tap("Home"); sleep(1); tap("Reading"); sleep(2); shot("r-home"); tap("Pick your first book"); sleep(2); shot("r-class")
+        tap("The Open Window"); sleep(2); shot("r-reader"); tap("Read"); sleep(6); shot("r-playing"); tap("Pause"); sleep(1); shot("r-paused")
+        tap("Define"); sleep(3); shot("r-define"); app.swipeDown(velocity: .fast); sleep(1); tap("Hear"); sleep(1); tap("Bookmark"); sleep(1); tap("Faster"); sleep(1); tap("Back"); sleep(1); shot("r-after")
+        tap("Words and speed"); sleep(1); shot("r-look"); tap("Done"); sleep(1); let w = app.buttons.matching(NSPredicate(format: "label CONTAINS 'See the page'")).firstMatch; if w.waitForExistence(timeout: 3) { w.tap(); sleep(1); shot("r-page"); tap("Done"); sleep(1) } else { log("no page button") }
+        tap("Close"); sleep(1); shot("r-home2"); tap("Books"); sleep(1); shot("r-books"); tap("Add a book"); sleep(1); shot("r-add"); tap("Paste text"); sleep(1)
+        let t = app.textViews.firstMatch; if t.waitForExistence(timeout: 3) { t.tap(); t.typeText("Atom likes to read. He reads every day. One two three four five six."); tap("Read"); sleep(2); shot("r-paste"); tap("Read"); sleep(10); shot("r-end"); tap("Close"); sleep(1) } else { log("no paste box") }
+        tap("Rewards"); sleep(1); shot("r-rewards"); tap("Stats"); sleep(1); shot("r-stats"); tap("Reading journal"); sleep(1); tap("Settings"); sleep(1); shot("r-settings"); tap("Home"); sleep(1); tap("Math"); sleep(1); shot("back-math")
+    }
     func testAll() {
         continueAfterFailure = true
         app.launch(); shot("start"); sleep(2); shot("welcome")
         let f = app.textFields.firstMatch; if f.waitForExistence(timeout: 5) { f.tap(); f.typeText("Maya"); shot("typing") }
-        tap("Let’s go"); sleep(1); shot("home-new")
+        tap("Start with Math"); sleep(1); shot("home-new")
         tap("Find your starting spot"); sleep(1); shot("check-sheet"); tap("Start"); sleep(2); shot("check"); tap("Not learned yet"); sleep(1); shot("check2"); tap("Close"); sleep(1); shot("quit"); tap("Finish later"); sleep(1); shot("home-back")
         tap("Learn"); sleep(1); app.staticTexts["Solving Equations"].firstMatch.tap(); sleep(1); shot("unit")
         tap("Lesson: Two-step"); sleep(1); tap("Show all"); sleep(1); shot("lesson"); tap("Your turn"); sleep(1); shot("turn"); tap("Close"); sleep(1)
@@ -25,6 +34,6 @@ final class TapTests: XCTestCase {
         let l = app.links.firstMatch; if l.waitForExistence(timeout: 2) { l.tap(); sleep(1); shot("word"); app.swipeDown(velocity: .fast); sleep(1) } else { log("no word link") }
         tap("Close"); sleep(1); tap("Home"); sleep(1); tap("Quick Play, "); sleep(4); shot("quick"); tap("Close"); sleep(1); tap("Stop"); sleep(1)
         tap("Rewards"); sleep(1); tap("Themes"); sleep(1); tap("Sunset"); sleep(1); shot("locked"); tap("OK"); sleep(1); tap("Dark"); sleep(1); shot("dark"); tap("Home"); sleep(1); shot("home-dark")
-        tap("Rewards"); sleep(1); tap("Settings"); sleep(1); tap("Backup"); sleep(1); shot("backup"); log("done"); app.terminate(); sleep(1); app.launch(); shot("again"); sleep(2); shot("relaunch"); tap("Finish your starting", 3); sleep(1); shot("cont")
+        tap("Rewards"); sleep(1); tap("Settings"); sleep(1); tap("Backup"); sleep(1); shot("backup"); readingPart(); log("done"); app.terminate(); sleep(1); app.launch(); shot("again"); sleep(2); shot("relaunch"); tap("Finish your starting", 3); sleep(1); shot("cont")
     }
 }

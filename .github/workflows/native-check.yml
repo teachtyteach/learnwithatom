@@ -2,7 +2,7 @@ name: native-check
 on: { push: { branches: [ios-check] } }
 permissions: { contents: write }
 concurrency:
-  group: native2
+  group: native3
   cancel-in-progress: true
 jobs:
   build:
@@ -43,6 +43,14 @@ jobs:
         run: |
           set +e; cd ios-native
           if xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/rel build > /tmp/rel.txt 2>&1; then echo "REL OK $(du -sh /tmp/rel/Build/Products/Release-iphoneos/Atom.app | cut -f1)" >> ../out/log.txt; else echo "REL FAILED" >> ../out/log.txt; grep "error:" /tmp/rel.txt | sort -u | head -20 >> ../out/log.txt; fi
+      - name: Tap through the app
+        timeout-minutes: 14
+        continue-on-error: true
+        run: |
+          set +e; mkdir -p /tmp/ui; cd ios-native; D="iPhone 17 Pro"; [ "${{ matrix.os }}" = macos-15 ] && D="iPhone SE (3rd generation)"
+          U=$(xcrun simctl list devices available | grep -F "$D (" | tail -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1); xcrun simctl boot $U; xcrun simctl bootstatus $U -b >/dev/null
+          xcodebuild test -project Atom.xcodeproj -scheme TapTests -destination "id=$U" CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/ui-build > /tmp/ui.txt 2>&1; echo "TAPS exit $?" >> ../out/log.txt; grep -E "error:|failed|Failure|Crash" /tmp/ui.txt | sort -u | head -20 | cut -c1-300 >> ../out/log.txt; cat /tmp/ui/log.txt >> ../out/log.txt
+          for f in /tmp/ui/*.png; do sips -s format jpeg -Z 1400 "$f" --out ../out/ui-$(basename "$f" .png).jpg >/dev/null; done
       - name: Save results
         if: always()
         run: |
