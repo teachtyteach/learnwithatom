@@ -541,13 +541,23 @@ struct StatsView: View {
         }.padding(.horizontal, 16).padding(.bottom, 10)
     }
     private func numbers(_ s: StatsInfo) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-            num("\(s.right)", "right"); num("\(s.streak)", "day streak"); num("\(s.row)", "best in a row"); num("\(s.mastered)/\(s.topics)", "topics"); num("\(s.tests)/\(s.units)", "unit tests"); num("\(s.quick)", "Quick Play")
-        }
+        NumberCard(items: [("\(s.right)", "right"), ("\(s.streak)", "day streak"), ("\(s.row)", "best in a row"), ("\(s.mastered)/\(s.topics)", "topics"), ("\(s.tests)/\(s.units)", "unit tests"), ("\(s.quick)", "Quick Play")])
     }
-    private func num(_ v: String, _ t: String) -> some View {
-        VStack(spacing: 1) { Text(v).font(.system(.title2, design: .rounded, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6); Text(t).font(.caption).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.8) }
-            .padding(.vertical, 11).frame(maxWidth: .infinity).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).accessibilityElement(children: .combine)
+}
+
+/// Six numbers on one card.
+struct NumberCard: View {
+    let items: [(String, String)]
+    @Environment(\.palette) private var palette
+    var body: some View {
+        Card(padding: 14) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 14) {
+                ForEach(items.indices, id: \.self) { k in
+                    VStack(spacing: 1) { Text(items[k].0).font(.system(size: 24, weight: .bold, design: .serif)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7); Text(items[k].1).font(.caption).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.85) }
+                        .frame(maxWidth: .infinity).accessibilityElement(children: .combine)
+                }
+            }
+        }
     }
 }
 

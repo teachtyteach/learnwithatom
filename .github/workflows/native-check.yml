@@ -3,7 +3,52 @@ on: { push: { branches: [ios-check] } }
 permissions: { contents: write }
 concurrency: { group: native3, cancel-in-progress: true }
 jobs:
-  build:
+  quick:
+    runs-on: macos-15
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        timeout-minutes: 14
+        run: |
+          mkdir -p out /tmp/ui; cp made.epub /tmp/made.epub; L=$PWD/out/log.txt; : > $L; xcodebuild -version >> $L; cd ios-native; set -o pipefail
+          if xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -warn-long-expression-type-checking=900 -continue-building-after-errors' -derivedDataPath /tmp/sim build > /tmp/sim.txt 2>&1; then echo "SIM OK $(date +%T)" >> $L; else echo "SIM FAILED" >> $L; grep -E "error:" /tmp/sim.txt | sort -u | head -80 >> $L; exit 0; fi
+          grep -E "warning:" /tmp/sim.txt | grep -v appintents | sort -u | head -30 >> $L || true; touch /tmp/built
+      - name: Pictures and film
+        timeout-minutes: 36
+        continue-on-error: true
+        run: |
+          [ -f /tmp/built ] || exit 0; set +e; L=$PWD/out/log.txt; APP=/tmp/sim/Build/Products/Debug-iphonesimulator/Atom.app
+          while IFS='|' read -r NAME S; do
+            [ -z "$NAME" ] && continue
+            U=$(xcrun simctl list devices available | grep -F "$NAME (" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1); N=$(echo "$NAME" | tr -dc 'A-Za-z0-9')
+            if [ -z "$U" ]; then T=$(xcrun simctl list devicetypes | grep -F "$NAME (" | head -1 | grep -oE 'com.apple.CoreSimulator.SimDeviceType[^)]*'); U=$(xcrun simctl create "$NAME" "$T" 2>>$L); fi
+            [ -z "$U" ] && { echo "no $NAME" >> $L; continue; }
+            xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
+            xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 8
+            for K in $S; do
+              A="-shot ${K%%+*}"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac
+              xcrun simctl terminate "$U" com.teachtyteach.atom 2>/dev/null; xcrun simctl launch "$U" com.teachtyteach.atom $A > /dev/null 2>&1; sleep 5
+              xcrun simctl io "$U" screenshot --type=jpeg "out/$N-$K.jpg" >/dev/null 2>&1
+            done
+            xcrun simctl spawn "$U" log show --last 14m --predicate 'eventMessage CONTAINS "ATOM"' --style compact 2>/dev/null | grep "ATOM " | sed 's/.*ATOM /ATOM /' | cut -c1-300 | sort | uniq -c | sort -rn | head -50 >> $L
+            F=$(ls -t ~/Library/Logs/DiagnosticReports/Atom* 2>/dev/null | head -1); [ -n "$F" ] && head -c 6000 "$F" > out/crash.txt
+            echo "shots $NAME $(date +%T)" >> $L
+            if grep -qF "$NAME" motion.txt; then
+              (cd ios-native; perl -e 'alarm 420; exec @ARGV' xcodebuild build-for-testing -project Atom.xcodeproj -scheme TapTests -destination "id=$U" CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/ui-build > /tmp/ui0.txt 2>&1; echo "TEST BUILD $?" >> $L)
+              (xcrun simctl io "$U" recordVideo --codec h264 --force /tmp/motion.mp4 > /dev/null 2>&1 & echo $! > /tmp/rec.pid); sleep 1; python3 -c "import time;print('film %.2f'%time.time())" >> $L
+              (cd ios-native; perl -e 'alarm 420; exec @ARGV' xcodebuild test-without-building -project Atom.xcodeproj -scheme TapTests -only-testing:TapTests/MotionTests/testMotion -destination "id=$U" -derivedDataPath /tmp/ui-build > /tmp/ui.txt 2>&1; echo "MOTION exit $?" >> $L; grep -E "error:|failed|Failure" /tmp/ui.txt /tmp/ui0.txt | sort -u | head -12 | cut -c1-300 >> $L)
+              kill -INT $(cat /tmp/rec.pid); sleep 4; cp /tmp/motion.mp4 out/$N-motion.mp4; cat /tmp/ui/motion.txt >> $L; ls -la /tmp/motion.mp4 >> $L
+            fi
+            xcrun simctl shutdown "$U"
+          done < shots2.txt
+          true
+      - name: Save results
+        if: always()
+        run: |
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          B=results-quick; git checkout -q --orphan $B; git rm -rfq --cached . ; git add -f out; git commit -qm "results"; git push -qf origin $B
+  duo:
     runs-on: xcode-27
     timeout-minutes: 58
     steps:

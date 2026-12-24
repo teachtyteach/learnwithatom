@@ -461,13 +461,6 @@ struct ReadStatsView: View {
         }.padding(.horizontal, 16).padding(.bottom, 10)
     }
     private func numbers(_ s: Info) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-            num(s.words.formatted(), "words"); num(s.minutes < 100 ? "\(s.minutes) min" : "\(s.minutes / 60) h", "reading"); num("\(s.books)", s.books == 1 ? "book done" : "books done")
-            num("\(s.streak)", "day streak"); num("\(s.wpm)", "words a minute"); num(s.best.formatted(), "best day")
-        }
-    }
-    private func num(_ v: String, _ t: String) -> some View {
-        VStack(spacing: 1) { Text(v).font(.system(.title2, design: .rounded, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5); Text(t).font(.caption).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.8) }
-            .padding(.vertical, 11).padding(.horizontal, 6).frame(maxWidth: .infinity).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).accessibilityElement(children: .combine)
+        NumberCard(items: [(s.words.formatted(), "words"), (s.minutes < 100 ? "\(s.minutes) min" : "\(s.minutes / 60) h", "reading"), ("\(s.books)", s.books == 1 ? "book done" : "books done"), ("\(s.streak)", "day streak"), ("\(s.wpm)", "words a minute"), (s.best.formatted(), "best day")])
     }
 }

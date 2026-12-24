@@ -153,7 +153,7 @@ struct QuestionScreen: View {
         if let d = s.drag {
             VStack(spacing: snug ? 8 : 10) {
                 card(snug).fixedSize(horizontal: false, vertical: true)
-                DragGraph(d: d, spots: $spots, done: done) { if model.prefs.haptics { UISelectionFeedbackGenerator().selectionChanged() } }.frame(minHeight: snug ? 190 : 240).modifier(Shake(times: shake))
+                DragGraph(d: d, spots: $spots, done: done) { if model.prefs.haptics { Haptic.play("key") } }.frame(minHeight: snug ? 190 : 240).modifier(Shake(times: shake))
                 if done || s.fb != nil || !(s.hint ?? "").isEmpty { ViewThatFits(in: .vertical) { VStack(spacing: 8) { notes }; ScrollView { VStack(spacing: 8) { notes } }.scrollIndicators(.hidden) }.frame(maxHeight: snug ? 190 : 260).fixedSize(horizontal: false, vertical: true) }
             }.frame(maxHeight: .infinity, alignment: .top)
         } else if let l = s.ln {
