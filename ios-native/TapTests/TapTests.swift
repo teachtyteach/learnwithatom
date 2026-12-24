@@ -9,6 +9,16 @@ final class TapTests: XCTestCase {
         if b.isHittable { b.tap() } else { log("NOT HITTABLE " + label); return false }
         return true
     }
+    func testReading() {
+        continueAfterFailure = true
+        app.launch(); sleep(3); shot("welcome"); let f = app.textFields.firstMatch; if f.waitForExistence(timeout: 20) { f.tap(); f.typeText("Maya\n") }; log("typed")
+        tap("Start with Reading"); sleep(2); shot("home"); tap("Pick your first book"); sleep(2); tap("The Gift of the Magi"); sleep(2); shot("reader"); log("reader")
+        tap("Read"); sleep(5); shot("playing"); app.buttons["Pause"].firstMatch.exists ? app.buttons["Pause"].firstMatch.tap() : log("no pause"); sleep(1); shot("paused")
+        tap("Define"); sleep(2); shot("define"); app.swipeDown(velocity: .fast); sleep(1); tap("Back"); tap("Close"); sleep(1); shot("closed"); log("closed")
+        tap("Books"); sleep(1); tap("Add a book"); sleep(1); tap("Paste text"); sleep(1); let t = app.textViews.firstMatch
+        if t.waitForExistence(timeout: 5) { t.tap(); t.typeText(String(repeating: "Atom reads one more page today. ", count: 10)); shot("pasted"); tap("Read"); sleep(2); tap("Read"); sleep(34); shot("finished") } else { log("no paste box") }
+        tap("Back to my books", 3); sleep(1); shot("books"); tap("Home"); sleep(1); shot("home2"); tap("Math"); sleep(1); shot("math"); log("done")
+    }
     func readingPart() {
         app.swipeDown(); tap("Settings"); sleep(1); tap("Home"); sleep(1); tap("Reading"); sleep(2); shot("r-home"); tap("Pick your first book"); sleep(2); shot("r-class")
         tap("Hearts and Hands"); sleep(2); shot("r-reader"); tap("Read"); sleep(6); shot("r-playing"); tap("Pause"); sleep(1); shot("r-paused")

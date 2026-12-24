@@ -1,2 +1,1 @@
-iPhone 17 Pro|r-done
-iPad Pro 11-inch (M5)|r-home home
+iPhone SE (3rd generation)|r-reader
