@@ -310,7 +310,7 @@ struct QuestionScreen: View {
     }
 }
 
-private struct Shake: GeometryEffect {
+struct Shake: GeometryEffect {
     var times: Double
     var animatableData: Double { get { times } set { times = newValue } }
     func effectValue(size: CGSize) -> ProjectionTransform { ProjectionTransform(CGAffineTransform(translationX: 9 * sin(times * .pi * 6), y: 0)) }

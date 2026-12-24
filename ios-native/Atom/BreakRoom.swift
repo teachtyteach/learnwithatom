@@ -177,7 +177,7 @@ struct ArcadeScreen: View {
                         }
                     }.frame(maxWidth: 58)
                 }
-            }.modifier(Shake(times: CGFloat(shake)))
+            }.modifier(Shake(times: Double(shake)))
             HStack(spacing: 6) {
                 ForEach(r.tiles.indices, id: \.self) { k in
                     ZStack {
@@ -287,11 +287,6 @@ struct ArcadeScreen: View {
         let at = t.index(t.startIndex, offsetBy: Int.random(in: 0...max(0, t.count - n)))
         return String(t[at...].prefix(n))
     }
-}
-struct Shake: GeometryEffect {
-    var times: CGFloat
-    var animatableData: CGFloat { get { times } set { times = newValue } }
-    func effectValue(size: CGSize) -> ProjectionTransform { ProjectionTransform(CGAffineTransform(translationX: 9 * CoreGraphics.sin(times * .pi * 6), y: 0)) }
 }
 
 // MARK: - Calm corner
