@@ -1346,7 +1346,7 @@ function workHTML(w,n=Infinity,num=false){
     else if(mv.kind==='div'){const b=s=>`<span class="dvb"><span class="gh2">${wSideH(s)}</span><span class="dvn">${mv.d}</span></span>`;h+=`<tr class="wdiv"><td>${b(prev[0])}</td><td></td><td>${b(prev[1])}</td>${X4}</tr><tr class="wrule"><td colspan="${CS}"></td></tr>`}
     else if(mv.kind==='mul')h+=`<tr class="wmul"><td><span class="mulf">${mv.m}</span>(${wSideH(prev[0])})</td><td>=</td><td>(${wSideH(prev[1])})<span class="mulf">${mv.m}</span></td>${X4}</tr><tr class="wrule"><td colspan="${CS}"></td></tr>`;
     else h+=`<tr class="wnote"><td colspan="${CS}">↓ ${mv.note}</td></tr>`;
-    h+=row(mv.to[0],mv.to[1],si);prev=mv.to;
+    if(!mv.to)break;h+=row(mv.to[0],mv.to[1],si);prev=mv.to;
   }
   return `<div class="work"><table>${h}</table></div>`;
 }
@@ -6040,6 +6040,262 @@ app.addEventListener('keydown',e=>{if(st.mode!=='pre'||e.key!=='Enter'||!ov.hidd
 if(!S.goal1){UNITS.forEach(u=>u.topics.forEach(([id])=>{const t=T(id);if(t.flag&&!t.goal)t.goal=[4,5]}));S.goal1=1;save()}
 NEWS.unshift(['Find your starting spot','A short check skips what you already know and builds your path.'],['Your class unit is always open','Practice what we did today. No locks in the way.'],['Easier comebacks','Missed a topic on a unit test? Get 4 of 5 right to fix it.']);NEWS.length=4;
 /*END-UP3*/
+/*LINES*/
+/* ======================================================================
+   LINE BY LINE + STORY COACH (Dec 2026)
+   LN.start(p) makes a guided problem out of a normal one. LN.view() is plain data that both the website and
+   the iPhone app draw. The student picks a move, it goes under the term it cancels, then they type the next line.
+   Every line is checked, so a slip shows up on the line where it happened.
+   ====================================================================== */
+const LN=(()=>{
+  let L=null;
+  const wq=v=>{const w=Math.round(v*1e9)/1e9;if(Number.isInteger(w))return w;const f=wFrac(w);return f?f[0]/f[1]:w};
+  const near=(a,b)=>a!=null&&Math.abs(a-b)<1e-6, vr=(h,v)=>v==='x'?h:String(h).replace(/x(?![a-z])/g,v), plain=h=>String(h).replace(/<[^>]+>/g,'');
+  const side=(s,c)=>wSide([[s[0],1],[s[1],0]],c.mode).map(t=>({k:t.k,h:vr(t.h,c.v)}));
+  const num=(v,c)=>wNf(v,c&&c.mode), xt=(a,c)=>vr(wXt(a,c.mode),c.v), sig=(a,b,c)=>(b<0?' − ':' + ')+num(Math.abs(b),c);
+  /* how many moves until x is alone */
+  function cost([a,b],[c,d]){a=wq(a);b=wq(b);c=wq(c);d=wq(d);
+    if(a&&c)return Math.min(1+cost([a-c,b],[0,d]),1+cost([0,b],[c-a,d]));
+    if(!a&&!c)return 99;const k=a||c,w=a?b:d;return (w?1:0)+(k!==1?1:0)}
+  const say=(m,k='')=>{L.msg=m;L.mk=k}, slip=m=>{L.slips++;L.miss++;say(m,'bad')};
+  const ask=(prompt,opts)=>{L.miss=0;L.s={t:'pick',prompt,opts}};
+  /* l and r are lists of html strings and {b:value, calc:'22 − 7', abs:true} boxes */
+  const type=(prompt,l,r,then,o={})=>{const boxes=[];const seg=a=>a.map(x=>x&&typeof x==='object'?(boxes.push(x),{i:boxes.length-1}):{h:String(x)});
+    const S={t:'type',prompt,l:seg(l),r:r?seg(r):null,boxes,then,sub:o.sub||'',caps:o.caps||null};if(!boxes.length){then();return}L.miss=0;L.s=S};
+  const add=h=>{L.blocks.push(h)}, eqs=a=>`<div class="lnsys">${a.map(e=>`<div>${e}</div>`).join('')}</div>`, note=t=>`<div class="lnnote">${t}</div>`;
+
+  /* ---------- one equation: ax + b = cx + d ---------- */
+  function solve(A,B,o,done){
+    const C={l:A.slice(),r:B.slice(),v:o.v||'x',mode:o.mode,done,i:L.blocks.length};C.w={start:o.start||[side(A,C),side(B,C)],moves:[]};
+    L.blocks.push('');draw(C);
+    const pre=o.pre||[];
+    if(pre.length===1&&pre[0].kind==='note'){const m=pre[0],same=[0,1].map(i=>o.start&&plain(wSideH(o.start[i]))===plain(wSideH(m.to[i])));
+      const go=()=>{C.w.moves.push({kind:'note',note:m.note});draw(C);const mk=(s,i)=>{if(same[i])return [wSideH(m.to[i])];const out=[];if(wq(s[0]))out.push({b:s[0],calc:`the number in front of ${C.v}`},C.v);if(wq(s[1])||!out.length){if(out.length)out.push(' + ');out.push({b:s[1],calc:'the plain number'})}return out};
+        type(`${m.note}. Type the new line.`,mk(C.l,0),mk(C.r,1),()=>{setLine(C);next(C)},{sub:wq(C.l[0])&&wq(C.l[1])&&!same[0]||wq(C.r[0])&&wq(C.r[1])&&!same[1]?'If a number is negative, type the − too.':''})};
+      const D=/^Distribute −?\d+$/.test(plain(m.note))&&plain(wSideH(o.start[0])).match(/^(−?\d+)\(x ([+−]) (\d+)\)$/);
+      if(D&&!wq(C.r[0])){const a=+D[1].replace('−','-'),b=(D[2]==='−'?-1:1)*D[3],q=C.r[1]/a,whole=Number.isInteger(wq(q));
+        ask('What do you do first?',shuffle([{h:m.note,go},{h:`Divide both sides by ${N(a)}`,go:whole?()=>{C.l=[1,b];C.r=[0,q];const mv={kind:'div',d:N(a)};C.w.moves.push(mv);draw(C);type('Type the new line.',[`x${plus(b)}`],[{b:q,calc:`${N(a*q)} ÷ ${P(a)}`}],()=>{setLine(C);next(C)})}:null,no:'That works, but it makes a fraction. Distribute first.',free:true},
+          {h:`${b>0?'Subtract':'Add'} ${Math.abs(b)} on both sides`,no:`The ${Math.abs(b)} is still inside the parentheses. Deal with the ${N(a)} in front first.`}]))}
+      else go();return}
+    pre.forEach(m=>C.w.moves.push(m));draw(C);next(C)}
+  const draw=C=>{L.blocks[C.i]=workHTML(C.w)};
+  const setLine=C=>{C.w.moves[C.w.moves.length-1].to=[side(C.l,C),side(C.r,C)];draw(C)};
+  function next(C){
+    const [a,b]=C.l.map(wR),[c,d]=C.r.map(wR);
+    if(a===1&&!b&&!c)return C.done(d);if(c===1&&!d&&!a)return C.done(b);
+    if(!a&&!c)return C.done(null);
+    const O=[],put=(op,k,n)=>{const h=op+' '+(k==='x'?xt(Math.abs(n),C):num(Math.abs(n),C));if(!O.some(o=>o.h===h))O.push({h,op,k,n:Math.abs(n)})};
+    const both=a&&c, X=a||c, K=a?b:d;
+    if(both){[a,c].forEach(n=>{put(n>0?'−':'+','x',n)});[a,c].forEach(n=>{if(O.length<3)put(n>0?'+':'−','x',n)});[b,d].filter(Boolean).forEach(n=>put(n>0?'−':'+','c',n));if(b)put(b>0?'+':'−','c',b)}
+    else{if(K){put('−','c',K);put('+','c',K)}
+      if(X!==1){const f=Number.isInteger(X)||C.mode==='dec'?null:wFrac(X);
+        if(!f){put('÷','c',X);O[O.length-1].n=X;O[O.length-1].h='÷ '+num(X,C);if(X<0&&X!==-1){O.push({h:'÷ '+num(-X,C),op:'÷',k:'c',n:-X})}else if(X!==-1)put('×','c',X);
+          if(X===-1){O[O.length-1].h='÷ −1';O.push({h:'+ 1',op:'+',k:'c',n:1})}if(!K&&X!==-1){put(X>0?'−':'+','c',X)}}
+        else{const s=X<0?-1:1,p=Math.abs(f[0]),q=f[1],H=(n,m)=>(s<0?'−':'')+(m===1?n:fr(n,m)),R=(q/p)*s;O.push({h:'× '+H(q,p),op:'×',k:'c',n:R});if(p===1)O.push({h:'÷ '+H(q,1),op:'÷',k:'c',n:q*s});else O.push({h:'× '+H(p,q),op:'×',k:'c',n:X});if(!K)O.push({h:'− '+H(p,q),op:'−',k:'c',n:X*s})}}}
+    O.forEach(o=>{o.go=()=>move(C,o)});ask(C.first?'What next?':'What do you do to both sides?',shuffle(O));C.first=1}
+  function move(C,o){
+    const X=wq(C.l[0])||wq(C.r[0]),K=wq(C.l[0])?wq(C.l[1]):wq(C.r[1]);
+    if(o.op==='÷'||o.op==='×'){const f=o.op==='÷'?1/o.n:o.n,nx=wq(X*f);
+      if(nx!==1)return slip(nx===-1?`That leaves −${C.v}. You want just ${C.v}. Look at the sign.`:`${xt(X,C)} ${o.h} is ${xt(nx,C)}. You want just ${C.v}. Do the opposite.`);
+      const oth=wq(C.l[0])?C.r[1]:C.l[1];if(K&&!(Number.isInteger(wq(K*f))&&Number.isInteger(wq(oth*f))))return say(`You can, but it makes fractions. Undo the ${K>0?'+':'−'} ${num(Math.abs(K),C)} first.`,'tip');
+      const old=[C.l.slice(),C.r.slice()];C.l=C.l.map(v=>wq(v*f));C.r=C.r.map(v=>wq(v*f));
+      C.w.moves.push(o.op==='÷'?{kind:'div',d:num(o.n,C)}:{kind:'mul',m:(o.n<0?'(':'')+o.h.slice(2)+(o.n<0?')':'')});draw(C);
+      const mk=(s,z)=>{const v0=old[z],bx=ab=>({b:s[1],abs:ab,calc:`${num(v0[1],C)} ${o.op} ${o.n<0?'('+o.h.slice(2)+')':o.h.slice(2)}`});return wq(s[0])?(wq(s[1])?[C.v,s[1]<0?' − ':' + ',bx(true)]:[C.v]):[bx(false)]};
+      return type('Type the new line.',mk(C.l,0),mk(C.r,1),()=>{setLine(C);next(C)})}
+    const t=o.k==='x'?0:1,s=(o.op==='+'?1:-1)*o.n,l=C.l.slice(),r=C.r.slice();l[t]=wq(l[t]+s);r[t]=wq(r[t]+s);
+    const was=[C.l[t],C.r[t]].map(wR),gone=was[0]&&!l[t]||was[1]&&!r[t];
+    if(!gone){const z=wq(was[0])===wq(s)?0:wq(was[1])===wq(s)?1:-1,nm=o.k==='x'?xt(o.n,C):num(o.n,C);
+      return slip(z>=0?`That makes ${o.k==='x'?xt(2*s,C):num(2*s,C)}. You want the ${nm} to disappear. Use the opposite.`:o.k==='c'&&!C.l[1]&&!C.r[1]||o.k==='c'&&wq(X)===wq(-s)?`The ${num(Math.abs(X),C)} is multiplying ${C.v}. Adding or subtracting won't undo that.`:`That doesn't cancel anything. Pick the opposite of a number you see.`)}
+    if(cost(l,r)>=cost(C.l,C.r))return say(`You can, but ${C.v} doesn't get closer to being alone. Look at the side with ${C.v}.`,'tip');
+    const old=[C.l,C.r].map(x=>x.slice());C.l=l;C.r=r;const op=wOp(-s,o.k==='x',C.mode);C.w.moves.push({kind:'op',tg:o.k,l:vr(op,C.v),r:vr(op,C.v)});draw(C);
+    const mk=(n,z)=>{const p=old[z],ch=wq(p[t])&&wq(n[t]),w=o.k==='x'?q=>xt(q,C):q=>num(q,C),calc=`${w(p[t])} ${o.op} ${w(o.n)}`,out=[],T=side(n,C);
+      if(!ch)return [wSideH(T)];
+      if(t===0){out.push({b:n[0],calc},C.v);if(wq(n[1]))out.push(sig(0,n[1],C))}
+      else if(wq(n[0]))out.push(xt(n[0],C),n[1]<0?' − ':' + ',{b:n[1],abs:true,calc});else out.push({b:n[1],calc});
+      return out};
+    type('Now type the new line.',mk(l,0),mk(r,1),()=>{setLine(C);next(C)})}
+
+  /* ---------- systems ---------- */
+  const lp=(a,b,V)=>{const t=(c,v)=>vr(tm(c),v),p=(a?t(a,V[0]):'')+(b?(a?(b<0?' − ':' + ')+t(Math.abs(b),V[1]):t(b,V[1])):'');return p||'0'};
+  /* "2x − 3y = 7" or "y = −2x + 3" -> numbers */
+  function lin2(h,V){const s=plain(h).replace(/−/g,'-').replace(/\s/g,'');if(/<span class="fr"/.test(h)||/[()\/.]/.test(s))return null;const m=s.split('=');if(m.length!==2)return null;
+    const R=t=>{const o={a:0,b:0,k:0};let rest=t;(t.match(/[+-]?[^+-]+/g)||[]).forEach(q=>{rest=rest.replace(q,'');const c=u=>{const z=q.replace(u,'');return z===''||z==='+'?1:z==='-'?-1:+z};if(q.includes(V[0]))o.a+=c(V[0]);else if(q.includes(V[1]))o.b+=c(V[1]);else o.k+=+q});return rest||[o.a,o.b,o.k].some(isNaN)?null:o};
+    const l=R(m[0]),r=R(m[1]);if(!l||!r)return null;
+    if(l.a===1&&!l.b&&!l.k&&!r.a)return {u:0,m:r.b,k:r.k};if(l.b===1&&!l.a&&!l.k&&!r.b)return {u:1,m:r.a,k:r.k};
+    if(!l.k&&!r.a&&!r.b&&l.a&&l.b)return {a:l.a,b:l.b,c:r.k};return null}
+  function system(E1,E2,h1,h2,V,o,done){
+    const show=!o.hide;if(show)add(eqs([h1,h2]));
+    const sol=[null,null];
+    const fin=()=>done(sol), W=(E)=>E.u!=null?`${E.m===0?'':vr(tm(E.m),V[1-E.u])}${E.k||E.m===0?(E.m===0?N(E.k):plus(E.k)):''}`:'';
+    /* plug the first answer back in */
+    const back=z=>{if(o.only!=null&&sol[o.only]!=null)return fin();const v=sol[z],q=1-z,use=E=>{
+        add(note(`Plug in ${V[z]} = ${N(v)}`));
+        if(E.u!=null&&E.u===q){const val=E.m*v+E.k;
+          return type(`Put ${N(v)} in for ${V[z]}.`,[V[q]],[E.m===1?'':E.m===-1?'−':N(E.m),'(',{b:v,calc:`the value of ${V[z]}`},')',E.k?plus(E.k):''],()=>{add(eqs([`${V[q]} = ${E.m===1?'':E.m===-1?'−':N(E.m)}(${N(v)})${E.k?plus(E.k):''}`]));
+            type(`Now find ${V[q]}.`,[V[q]],[{b:val,calc:`${N(E.m*v)}${E.k?plus(E.k):''}`}],()=>{sol[q]=val;add(eqs([`${V[q]} = ${N(val)}`]));fin()})})}
+        const cz=z?E.b:E.a,cq=z?E.a:E.b,vq=V[q],first=z===0;
+        const pz=cz===1?'':cz===-1?'−':N(cz),lead=first?[pz,'(',{b:v,calc:`the value of ${V[z]}`},')',(cq<0?' − ':' + ')+vr(tm(Math.abs(cq)),vq)]:[vr(tm(cq),vq),(cz<0?' − ':' + ')+(Math.abs(cz)===1?'':Math.abs(cz)),'(',{b:v,calc:`the value of ${V[z]}`},')'];
+        type(`Put ${N(v)} in for ${V[z]}.`,lead,[N(E.c)],()=>{const s0=lead.map(x=>typeof x==='object'?N(v):x).join('');add(eqs([`${s0} = ${N(E.c)}`]));const pr=cz*v;
+          const run=()=>solve(first?[cq,pr]:[cq,pr],[0,E.c],{v:vq},r=>{sol[q]=r;fin()});
+          if(!v)return run();type('Multiply first.',first?[{b:pr,calc:`${N(cz)} × ${P(v)}`},(cq<0?' − ':' + ')+vr(tm(Math.abs(cq)),vq)]:[vr(tm(cq),vq),' + ',{b:pr,calc:`${N(cz)} × ${P(v)}`}],[N(E.c)],run)})};
+      const pf=E=>E.u!=null&&E.u===q;ask(`Now find ${V[q]}. Which equation do you want to use?`,[{h:h1,go:()=>use(E1)},{h:h2,go:()=>use(E2),}].sort((a,b)=>0));if(pf(E1)!==pf(E2))L.s.sub='Tip: one is already solved for '+V[q]+'.'};
+    /* both say y = */
+    if(E1.u!=null&&E1.u===E2.u){const z=1-E1.u,w1=W(E1),w2=W(E2),u=V[E1.u];
+      const go=()=>solve([E1.m,E1.k],[E2.m,E2.k],{v:V[z]},r=>{sol[z]=r;back(z)}),bad=w=>`Both right sides equal ${u}. So the two right sides equal each other.`;
+      return ask(`Both equations equal ${u}. So what can you write?`,shuffle([{h:`${w1} = ${w2}`,go},{h:`${w1} = −(${w2})`,no:bad()},{h:`${vr(tm(E1.m),V[z])} = ${vr(tm(E2.m),V[z])}`,no:`Bring the whole right side, not just the ${V[z]} part.`}]))}
+    /* one is solved for a letter: swap it in */
+    if(E1.u!=null||E2.u!=null){const U=E1.u!=null?E1:E2,E=U===E1?E2:E1,u=V[U.u],z=1-U.u,w=V[z],cu=U.u?E.b:E.a,cw=U.u?E.a:E.b,In=W(U);
+      const cf=c=>c===1?'':c===-1?'−':N(c),tw=(c,first)=>first?vr(tm(c),w):(c<0?' − ':' + ')+vr(tm(Math.abs(c)),w),join=(mid,k)=>U.u===0?mid+tw(cw):tw(cw,true)+(k<0?' − ':' + ')+mid;
+      const A=Math.abs(cu),par=U.u===0?`${cf(cu)}(${In})`:`${A===1?'':A}(${In})`,open=U.u===0?`${cf(cu)}${In.replace(/^−/,'-').replace('-','−')}`:`${A===1?'':A}${In}`;
+      const am=wq(cu*U.m),ab=wq(cu*U.k),good=`${join(par,cu)} = ${N(E.c)}`;
+      return ask(`Put (${In}) in for ${u} in the other equation. Which one is right?`,shuffle([{h:good,go:()=>{add(note(`Put ${In} in for ${u}`));add(eqs([good]));
+          const dist=()=>{const l=U.u===0?[{b:am,calc:`${N(cu)} × ${P(U.m)}`},w,' + ',{b:ab,calc:`${N(cu)} × ${P(U.k)}`},tw(cw)]:[tw(cw,true),' + ',{b:am,calc:`${N(cu)} × ${P(U.m)}`},w,' + ',{b:ab,calc:`${N(cu)} × ${P(U.k)}`}];
+            type(cu===1?'Drop the parentheses.':`Distribute the ${N(cu)}.`,l,[N(E.c)],()=>{const T=[[am,1],[ab,0]],Q=U.u===0?[...T,[cw,1]]:[[cw,1],...T];add(eqs([`${wSideH(wSide(Q).map(t=>({k:t.k,h:vr(t.h,w)}))).replace(/<\/?span[^>]*>/g,' ').replace(/\s+/g,' ').trim()} = ${N(E.c)}`]));comb()},{sub:'If a number is negative, type the − too.'})};
+          const comb=()=>type(`Combine the ${w} terms.`,[{b:am+cw,calc:`${vr(tm(am),w)}${tw(cw)}`},w,ab?plus(ab):''],[N(E.c)],()=>solve([am+cw,ab],[0,E.c],{v:w},r=>{sol[z]=r;back(z)}));dist()}},
+        ...(cu!==1?[{h:`${join(open,cu)} = ${N(E.c)}`,no:`The ${N(cu)} multiplies all of it, so ${In} needs parentheses.`}]:[]),
+        {h:`${join(par,cu).replace(vr(tm(Math.abs(cw)),w),vr(tm(Math.abs(cw)),u))} = ${N(E.c)}`,no:`Now there are two letters. Only the ${u} should change.`},
+        ...(cu===1?[{h:`${In} = ${N(E.c)}`,no:`You lost the ${vr(tm(cw),w)}. Keep the rest of the equation.`}]:[])]))}
+    /* elimination */
+    const col=E=>[E.a,E.b],kill=(f,X=E1,Y=E2)=>[wq(X.a+f*Y.a)===0,wq(X.b+f*Y.b)===0];
+    const combine=(X,Y,f,hx,hy)=>{const c=[wq(X.a+f*Y.a),wq(X.b+f*Y.b)],k=wq(X.c+f*Y.c),z=c[0]?0:1,s=f<0?'−':'+',g=z?'b':'a';
+        add(note(f<0?'Subtract: top − bottom':'Add them'));type(`${f<0?'Subtract':'Add'} down each column. The ${V[1-z]} terms cancel.`,[{b:c[z],calc:`${N(X[g])} ${s} ${P(Y[g])}`},V[z]],[{b:k,calc:`${N(X.c)} ${s} ${P(Y.c)}`}],()=>solve(z?[c[1],0]:[c[0],0],[0,k],{v:V[z]},r=>{sol[z]=r;back(z)}),{sub:hx?'':''})};
+    const mult=(i,k)=>()=>{const T=i?E2:E1,n={a:T.a*k,b:T.b*k,c:T.c*k},X=i?E1:n,Y=i?n:E2;add(note(`Multiply the ${i?'bottom':'top'} by ${N(k)}`));
+        type(`Multiply every part of the ${i?'bottom':'top'} by ${N(k)}.`,[{b:n.a,calc:`${N(k)} × ${P(T.a)}`},V[0],' + ',{b:n.b,calc:`${N(k)} × ${P(T.b)}`},V[1]],[{b:n.c,calc:`${N(k)} × ${P(T.c)}`}],()=>{const hn=`${lp(n.a,n.b,V)} = ${N(n.c)}`;add(eqs(i?[h1,hn]:[hn,h2]));combine(X,Y,1)},{sub:'If a number is negative, type the − too.'})};
+    const O=[],plusOK=kill(1).some(Boolean),minOK=kill(-1).some(Boolean),both=plusOK||minOK,sum=f=>lp(wq(E1.a+f*E2.a),wq(E1.b+f*E2.b),V);
+    const want=o.only;let M=null;[[0,'b'],[0,'a'],[1,'b'],[1,'a']].forEach(([i,g])=>{const T=i?E2:E1,Z=i?E1:E2,k=-Z[g]/T[g];if(Number.isInteger(k)&&Math.abs(k)>1&&(!M||want!=null&&M[2]===(want?'b':'a')&&g!==M[2]))M=[i,k,g]});
+    if(!both&&!M)return done(null);
+    O.push({h:'Add the equations',go:plusOK?()=>combine(E1,E2,1):null,no:`Adding gives ${sum(1)}. Nothing cancels.`});
+    O.push({h:'Subtract the equations',go:minOK?()=>combine(E1,E2,-1):null,no:`Subtracting gives ${sum(-1)}. Nothing cancels.`});
+    if(M)O.push({h:`Multiply the ${M[0]?'bottom':'top'} by ${N(M[1])}, then add`,go:both?null:mult(M[0],M[1]),no:'You can, but you do not need to. Something already cancels.',free:true});
+    else{const k=pick([2,3]);O.push({h:`Multiply the top by ${k}, then add`,no:'You do not need to. Something already cancels.',free:true})}
+    ask('How can you make a letter cancel?',O)}
+
+  /* ---------- the story coach ---------- */
+  /* finds the numbers in a word problem and what each one means */
+  const RO={c:'Constant',r:'Rate',t:'Total',v:'Variable'};
+  function story(p){
+    const t=p.ask;let m,n=0;const S=(roles,o)=>{const segs=[];let i=0,k=0;const re=/\$?\d+(?:\.\d+)?/g;let q;while((q=re.exec(t))){const ro=roles[k++];if(!ro)continue;if(q.index>i)segs.push({h:t.slice(i,q.index)});segs.push({h:q[0],n:n++,v:+q[0].replace('$',''),r:ro});i=re.lastIndex}if(i<t.length)segs.push({h:t.slice(i)});return Object.assign({segs},o)};
+    if((m=t.match(/charges a \$(\d+) .+? plus \$(\d+) per .+?The total cost was \$(\d+)\. How many (.+)\?/)))return S(['c','r','t'],{k:'one',find:'v',v:m[4],F:+m[1],R:+m[2],T:+m[3]});
+    if((m=t.match(/charges a \$(\d+) .+? plus \$(\d+) per .+?total cost for (\d+) (.+?) \(in/)))return S(['c','r','v'],{k:'one',find:'t',v:m[4],F:+m[1],R:+m[2],X:+m[3]});
+    if((m=t.match(/has a \$(\d+) gift card and spends \$(\d+) each week .+? after (\d+) weeks/)))return S(['c','r','v'],{k:'one',find:'t',v:'weeks',F:+m[1],R:-m[2],X:+m[3],dn:'spends'});
+    if((m=t.match(/hiker starts at (\d+) m .+? climbs (\d+) m .+? after (\d+) minutes/)))return S(['c','r','v'],{k:'one',find:'t',v:'minutes',F:+m[1],R:+m[2],X:+m[3]});
+    if((m=t.match(/earns \$(\d+) an hour plus a \$(\d+) bonus\. .+ earned \$(\d+)\. How many hours/)))return S(['r','c','t'],{k:'one',find:'v',v:'hours',R:+m[1],F:+m[2],T:+m[3]});
+    if((m=t.match(/tank holds (\d+) gallons\. It drains (\d+) gallons per minute\. .+ will (\d+) gallons/)))return S(['c','r','t'],{k:'one',find:'v',v:'minutes',F:+m[1],R:-m[2],T:+m[3],dn:'drains'});
+    if((m=t.match(/^(.+?)'s uncle is (\d+) years older than (\d+) times .+ uncle is (\d+)\./)))return S(['c','r','t'],{k:'one',find:'v',v:`${m[1]}'s age`,F:+m[2],R:+m[3],T:+m[4]});
+    if((m=t.match(/^(.+? A) costs \$(\d+) up front plus \$(\d+) per (\w+)\. (.+? B) costs \$(\d+) up front plus \$(\d+) per/)))return S(['c','r','c','r'],{k:'two',v:m[4]+'s',names:[m[1],m[5]],P:[[+m[3],+m[2]],[+m[7],+m[6]]]});
+    if(p.st)return S(p.st.roles,p.st.o);
+    if((m=t.match(/sold (\d+) tickets\. Adult tickets cost \$(\d+) and student tickets cost \$(\d+)\. They made \$(\d+)/)))return S(['n','r1','r2','t'],{k:'mix',V:['a','s'],w:['adult tickets','student tickets'],unit:'tickets',money:1,n:+m[1],r1:+m[2],r2:+m[3],T:+m[4],only:0});
+    if((m=t.match(/chickens and horses\. There are (\d+) heads and (\d+) legs/)))return S(['n','t'],{k:'mix',V:['c','h'],w:['chickens','horses'],unit:'heads',tot:'legs',each:['legs on one chicken','legs on one horse'],n:+m[1],r1:2,r2:4,T:+m[2],only:1});
+    if((m=t.match(/has (\d+) coins, all quarters and dimes\. They are worth \$(\d+\.\d+)/)))return S(['n','t'],{k:'mix',V:['q','d'],w:['quarters','dimes'],unit:'coins',tot:'cents',cents:1,each:['cents in one quarter','cents in one dime'],n:+m[1],r1:25,r2:10,T:Math.round(m[2]*100),only:0});
+    return null}
+  function coach(p,s){
+    const done=v=>{const u=s.k==='mix'?s.w[s.only]:s.k==='one'&&s.find==='t'?'':/'s age/.test(s.v)?'years old':s.v;if(v!=null)add(`<div class="lnfin">${/^What is the total cost/.test(p.ask)||/\$|dollars/.test(p.ask)&&!u?'$':''}${N(v)}${u?' '+u:''}</div>`);end(v)};
+    const nums=s.segs.filter(x=>x.r),B=L.story={segs:s.segs,at:0,rows:[],q:p.ask};
+    const chips=s.k==='mix'?[['n',`Total ${s.unit}`],['t',s.money?'Total money':`Total ${s.tot}`],...(s.each?[]:[['r1',`Price of one ${s.w[0].replace(/s$/,'')}`],['r2',`Price of one ${s.w[1].replace(/s$/,'')}`]])]:[['c',RO.c],['r',RO.r],['v',RO.v],['t',RO.t]];
+    const why={c:'It happens one time, or it is where you start. That is the Constant.',r:`It happens again and again, for each one. That is the Rate.`,t:'It is what you end up with. That is the Total.',v:`It is how many ${s.v}. That is the Variable.`};
+    const nm=r=>(chips.find(c=>c[0]===r)||[])[1];
+    /* a table row for every role, in his order */
+    const rows=()=>{B.rows=s.k==='one'?['v','c','r','t'].map(r=>{const q=nums.find(x=>x.r===r&&x.done);return {k:RO[r],v:r===s.find&&B.asked?(r==='v'?`x = ${s.v}`:'y = ?'):q?q.h:'',on:!!(q||r===s.find&&B.asked)}})
+      :s.k==='two'?[0,1].flatMap(i=>['c','r'].map(r=>{const q=nums.filter(x=>x.r===r)[i];return {k:`${s.names[i]}: ${RO[r]}`,v:q&&q.done?q.h:'',on:!!(q&&q.done)}}))
+      :chips.map(([r,h])=>{const q=nums.find(x=>x.r===r);return {k:h,v:q&&q.done?q.h:'',on:!!(q&&q.done)}})};
+    const sort=()=>{rows();const q=nums.find(x=>x.n===B.at&&!x.done)||nums.find(x=>!x.done);if(!q)return s.k==='one'?lookFor():build();B.at=q.n;
+      ask(`What is ${q.h} in this story?`,chips.map(([r,h])=>({h,go:r===q.r?()=>{q.done=true;say('');sort()}:null,no:s.k==='mix'?`Read the words around ${q.h} again.`:r==='v'&&q.r!=='v'?`${why[q.r]}`:why[q.r]})));L.s.tap=true};
+    B.tap=n=>{const q=nums.find(x=>x.n===n);if(q&&!q.done&&L.s&&L.s.tap){B.at=n;say('');sort()}};
+    const lookFor=()=>ask('What is the question asking for?',[['v',`The Variable: how many ${s.v}`],['t','The Total']].map(([r,h])=>({h:s.v.includes("'s age")&&r==='v'?`The Variable: ${s.v}`:h,go:r===s.find?()=>{B.asked=true;rows();build()}:null,no:'Read the last sentence again.'})));
+    const cap=a=>a.map(x=>`<span>${x}</span>`).join('');
+    const build=()=>{B.at=-1;
+      if(s.k==='one'){const bx={r:{b:s.R,calc:s.R<0?`the Rate. It ${s.dn}, so the Rate is negative`:'the Rate',tag:'Rate'},c:{b:s.F,calc:'the Constant',tag:'Constant'}};
+        if(s.find==='v')return type('Build the equation: Total = Rate × Variable + Constant',[{b:s.T,calc:'the Total',tag:'Total'}],[bx.r,'x',' + ',bx.c],()=>{add(note('Your equation'));solve([0,s.T],[s.R,s.F],{},done)},{sub:s.R<0?`It ${s.dn}, so the total goes down. Think about the sign of the Rate.`:''});
+        return type('Build the equation: Total = Rate × Variable + Constant',['y'],[bx.r,'(',{b:s.X,calc:'the Variable',tag:'Variable'},')',' + ',bx.c],()=>{add(note('Your equation'));add(eqs([`y = ${N(s.R)}(${N(s.X)}) + ${N(s.F)}`]));
+          type('Multiply first.',['y'],[{b:s.R*s.X,calc:`${N(s.R)} × ${N(s.X)}`},' + ',N(s.F)],()=>{add(eqs([`y = ${N(s.R*s.X)} + ${N(s.F)}`]));type('Now find the total.',['y'],[{b:s.R*s.X+s.F,calc:`${N(s.R*s.X)} + ${N(s.F)}`}],()=>{add(eqs([`y = ${N(s.R*s.X+s.F)}`]));done(s.R*s.X+s.F)})})},{sub:s.R<0?`It ${s.dn}, so the total goes down. Think about the sign of the Rate.`:''})}
+      if(s.k==='two'){const H=[],mk=(i,then)=>{const [r,c]=s.P[i],o=(s.dn||[])[i];type(`Build the equation for ${s.names[i]}.`,['y'],[{b:r,calc:o?`the Rate. It ${o}, so the Rate is negative`:'the Rate',tag:'Rate'},'x',' + ',{b:c,calc:'the Constant',tag:'Constant'}],()=>{H[i]=lin(r,c);add(note(s.names[i]));add(eqs([H[i]]));then()},{sub:`x = ${s.v}, y = ${s.y||'the total'}${o?`. It ${o}, so think about the sign.`:''}`})};
+        return mk(0,()=>mk(1,()=>{L.blocks=[];system({u:1,m:s.P[0][0],k:s.P[0][1]},{u:1,m:s.P[1][0],k:s.P[1][1]},H[0],H[1],['x','y'],{only:0},v=>done(v&&v[0]))}))}
+      const V=s.V,h1=`${V[0]} + ${V[1]} = ${N(s.n)}`,h2=`${N(s.r1)}${V[0]} + ${N(s.r2)}${V[1]} = ${N(s.T)}`;
+      type(`Equation 1: count the ${s.unit}.`,[V[0],' + ',V[1]],[{b:s.n,calc:`the total number of ${s.unit}`}],()=>{add(note(`${V[0]} = ${s.w[0]}, ${V[1]} = ${s.w[1]}`));add(eqs([h1]));
+        type(s.money?'Equation 2: count the money.':`Equation 2: count the ${s.tot}.`,[{b:s.r1,calc:s.each?`the ${s.each[0]}`:`the price of one ${s.w[0].replace(/s$/,'')}`},V[0],' + ',{b:s.r2,calc:s.each?`the ${s.each[1]}`:`the price of one ${s.w[1].replace(/s$/,'')}`},V[1]],[{b:s.T,calc:s.cents?'the total in cents':s.money?'the total money':`the total ${s.tot}`}],()=>{L.blocks.pop();add(eqs([h1,h2]));
+          system({a:1,b:1,c:s.n},{a:s.r1,b:s.r2,c:s.T},h1,h2,V,{only:s.only,hide:1},v=>done(v&&v[s.only]))},{sub:s.cents?'Use cents, not dollars.':s.each?`Think: how many ${s.each[0].replace(' on ',' are on ').replace(' in ',' are in ')}?`:''})},{sub:`${V[0]} = ${s.w[0]}, ${V[1]} = ${s.w[1]}`})};
+    sort()}
+
+  const end=v=>{L.fin=v;L.s={t:'done'};L.done=true;say('')};
+  /* what kind of help fits this problem: '' (none), 'lines' or 'story' */
+  function kind(p){try{if(!p||p.fix||p.type==='choice'||p.fmt==='mb')return '';if(p.type==='num'&&story(p))return 'story';if(p.type==='num'&&p.solve&&p.eq&&p.work&&near(p.work.ans,p.a))return 'lines';
+      if(p.type==='pair'&&p.eq&&p.eq2){const a=lin2(p.eq,['x','y']),b=lin2(p.eq2,['x','y']);if(!a||!b)return '';if(a.u==null&&b.u==null){const d=[a.a+b.a,a.b+b.b,a.a-b.a,a.b-b.b].some(v=>!v),k=[b.a/a.a,b.b/a.b,a.a/b.a,a.b/b.b].some(Number.isInteger);if(!d&&!k)return ''}if(a.u!=null&&b.u!=null&&a.u!==b.u)return '';return 'lines'}}catch(e){}return ''}
+  function start(p){const k=kind(p);if(!k)return L=null;L={p,kind:k,blocks:[],msg:'',mk:'',slips:0,miss:0,s:null,done:false,story:null};
+    try{if(k==='story')coach(p,story(p));else if(p.type==='pair')system(lin2(p.eq,['x','y']),lin2(p.eq2,['x','y']),p.eq,p.eq2,['x','y'],{},v=>{if(v)add(`<div class="lnfin">(${N(v[0])}, ${N(v[1])})</div>`);end(v)});
+      else{const [A,B,o={}]=p.solve;solve(A,B,Object.assign({},o),end)}}catch(e){globalThis.__ln=e;L=null}return L}
+  const pickOne=i=>{const o=L&&L.s&&L.s.t==='pick'&&L.s.opts[i];if(!o||o.off)return;if(o.go){say('');o.go();return}o.off=true;if(o.free)say(o.no,'tip');else slip(o.no)};
+  /* vals: what was typed in each box. Two misses on a box fills it in, so nobody gets stuck. */
+  function check(vals){const s=L&&L.s;if(!s||s.t!=='type')return;const V=s.boxes.map((b,i)=>b.ok?b.b:parseNum(vals[i]==null?'':vals[i]));
+    s.boxes.forEach((b,i)=>{b.typed=b.ok?b.typed:vals[i]});
+    if(V.some(v=>v==null)){say(s.boxes.length>1?'Fill in every box first.':'Type a number first.','tip');return}
+    let bad=-1;s.boxes.forEach((b,i)=>{b.ok=near(V[i],b.b)||!!b.abs&&near(Math.abs(V[i]),Math.abs(b.b))||Math.abs(b.b-Math.round(b.b))>1e-6&&Math.abs(V[i]-b.b)<=.0051;if(!b.ok&&bad<0)bad=i});
+    if(bad<0){say('');L.good=(L.good||0)+1;s.then();return}
+    const b=s.boxes[bad];b.n=(b.n||0)+1;const word=/^the /.test(b.calc),sg=near(V[bad],-b.b);
+    if(b.n>=2){L.slips++;const h=wNf(b.b);b.ok=true;b.typed=plain(String(b.b));s.boxes.forEach(x=>{if(!x.ok)x.typed=''});say(word?`It is ${h}: ${b.calc}.`:`${b.calc} = ${h}. It is filled in for you.`,'bad');return}
+    b.typed='';slip(sg&&!/negative/.test(b.calc)?`So close. Check the sign${word?'':` of ${b.calc}`}.`:word?`Look for ${b.calc}.`:`Check that line. What is ${b.calc}?`)}
+  function view(){if(!L)return null;const s=L.s||{},b=L.story;
+    return {kind:L.kind,done:L.done,slips:L.slips,good:L.good||0,blocks:L.blocks.filter(Boolean),prompt:s.prompt||'',sub:s.sub||'',msg:L.msg,mk:L.msg?L.mk:'',t:s.t||'',
+      picks:s.t==='pick'?s.opts.map(o=>({h:o.h,off:!!o.off})):[],l:s.t==='type'?s.l:[],r:s.t==='type'&&s.r?s.r:[],
+      boxes:s.t==='type'?s.boxes.map(x=>({ok:!!x.ok,typed:x.typed==null?'':String(x.typed),tag:x.tag||''})):[],
+      story:b?{segs:b.segs.map(x=>({h:x.h,n:x.r?x.n:-1,on:!!x.done,at:x.r?x.n===b.at:false})),rows:b.rows}:null}}
+  return {start,kind,pick:pickOne,check,view,stop:()=>{L=null},get on(){return !!L},get L(){return L},tap:n=>{if(L&&L.story)L.story.tap(n)},story}
+})();
+/* more systems stories, with the meaning of every number written down for the coach */
+(()=>{const two=()=>{const n=[nm(),nm()];return n[0]===n[1]?null:n};
+ const cross=(r1,r2,x,lo)=>{const c1=ri(lo[0],lo[1]),c2=c1+(r1-r2)*x;return [c1,c2]};
+ const st2=(names,v,y,r1,c1,r2,c2,dn)=>({roles:['c','r','c','r'],o:{k:'two',v,y,names,P:[[r1,c1],[r2,c2]],dn:dn||[]}});
+ const steps=(r1,c1,r2,c2,x)=>[`${lin(r1,c1).slice(4)} = ${lin(r2,c2).slice(4)}`,`${tm(r1-r2)} = ${N(c2-c1)}`,`x = ${N(x)}`];
+ V('sysWord',
+  ()=>{const n=two();if(!n)return null;const r2=ri(2,7),r1=r2+ri(2,6),x=ri(3,12),[c1,c2]=cross(r1,r2,x,[1,8].map(v=>v*5));return{ask:`${n[0]} has $${c1} and saves $${r1} each week. ${n[1]} has $${c2} and saves $${r2} each week. After how many weeks will they have the same amount?`,a:x,hint:'Write y = (rate)x + (constant) for each person. Then set them equal.',steps:steps(r1,c1,r2,c2,x),st:st2(n,'weeks','the money',r1,c1,r2,c2)}},
+  ()=>{const f=ri(2,9),d=ri(2,8),x=ri(4,12),c2=ri(2,12)*5,c1=c2+(f+d)*x;return{ask:`Tank A has ${c1} gallons and drains ${d} gallons each minute. Tank B has ${c2} gallons and fills ${f} gallons each minute. After how many minutes will they hold the same amount?`,a:x,hint:'Draining is a negative rate. Filling is a positive rate.',steps:steps(-d,c1,f,c2,x),st:st2(['Tank A','Tank B'],'minutes','the gallons',-d,c1,f,c2,['drains',''])}},
+  ()=>{const r2=ri(1,3),r1=r2+ri(1,3),x=ri(3,10),[c1,c2]=cross(r1,r2,x,[2,12]);return{ask:`Plant A is ${c1} cm tall and grows ${r1} cm each week. Plant B is ${c2} cm tall and grows ${r2} cm each week. After how many weeks will they be the same height?`,a:x,hint:'The starting height is the constant. The growth each week is the rate.',steps:steps(r1,c1,r2,c2,x),st:st2(['Plant A','Plant B'],'weeks','the height',r1,c1,r2,c2)}},
+  ()=>{const [A,B,p1,p2]=pick([['hot dogs','sodas',ri(4,6),ri(2,3)],['T-shirts','stickers',ri(9,14),ri(2,4)],['pizza slices','waters',ri(3,5),ri(1,2)],['candles','cards',ri(7,11),ri(3,5)]]),a=ri(5,30),b=ri(5,30),T=a*p1+b*p2;return{ask:`A fundraiser sold ${a+b} items, all ${A} and ${B}. The ${A} cost $${p1} and the ${B} cost $${p2}. They made $${T}. How many ${A} did they sell?`,a,hint:`One equation counts the items. The other counts the money.`,steps:[`x + y = ${a+b}`,`${p1}x + ${p2}y = ${T}`,`${tm(p1-p2)} = ${T-p2*(a+b)}`,`x = ${a}`],st:{roles:['n','r1','r2','t'],o:{k:'mix',V:['x','y'],w:[A,B],unit:'items',money:1,n:a+b,r1:p1,r2:p2,T,only:0}}}},
+  ()=>{const [A,B,u,p1,p2,ea,eb,pl]=pick([['bikes','tricycles','riders',2,3,'wheels on one bike','wheels on one tricycle','wheels'],['cars','motorcycles','vehicles',4,2,'wheels on one car','wheels on one motorcycle','wheels'],['spiders','beetles','bugs',8,6,'legs on one spider','legs on one beetle','legs']]),a=ri(3,18),b=ri(3,18),T=a*p1+b*p2;return{ask:`There are ${a+b} ${u}, all ${A} and ${B}. Together they have ${T} ${pl}. How many ${A} are there?`,a,hint:`One equation counts the ${u}. The other counts the ${pl}.`,steps:[`x + y = ${a+b}`,`${p1}x + ${p2}y = ${T}`,`${tm(p1-p2)} = ${N(T-p2*(a+b))}`,`x = ${a}`],st:{roles:['n','t'],o:{k:'mix',V:['x','y'],w:[A,B],unit:u,tot:pl,each:[ea,eb],n:a+b,r1:p1,r2:p2,T,only:0}}}}
+ )})();
+/* the website's screen for LN */
+(()=>{
+  let cur=null;const okMode=()=>st.p&&!st.p.focus&&!st.p.mystery&&(st.mode==null||st.mode==='mist'||st.mode==='lesson');
+  const want=()=>!S.pref.lnOff, inp=()=>[...app.querySelectorAll('#ln input')];
+  const box=(v,i)=>{const b=v.boxes[i];return `<span class="lnb${b.ok?' ok':''}"><input data-b="${i}" ${b.ok?'disabled':''} value="${b.typed.replace(/"/g,'')}" aria-label="${b.tag||'Type the number'}" autocomplete="off" style="width:${Math.max(3.2,b.typed.length+2)}ch">${b.tag?`<em>${b.tag}</em>`:''}</span>`};
+  const segs=(v,a)=>a.map(x=>x.h!=null?`<span class="lnt">${x.h}</span>`:box(v,x.i)).join('');
+  const hist=v=>v.blocks.length?`<div class="lnhist">${v.blocks.map(h=>`<div class="lnbk">${h}</div>`).join('')}</div>`:'';
+  function html(v){
+    return `${v.story?`<div class="lnrows">${v.story.rows.map(r=>`<div class="${r.on?'on':''}"><b>${r.k}</b><span>${r.v||'?'}</span></div>`).join('')}</div>`:''}${hist(v)}
+      ${v.done?'':`<div class="lnq">${v.prompt}${v.sub?`<small>${v.sub}</small>`:''}</div>
+      ${v.t==='pick'?`<div class="lnp${v.picks.some(p=>p.h.replace(/<[^>]+>/g,'').length>13)?' long':''}">${v.picks.map((p,i)=>`<button type="button" class="choice" data-ln="${i}" ${p.off?'disabled':''}>${p.h}</button>`).join('')}</div>`:`<div class="lnline">${segs(v,v.l)}${v.r.length?'<span class="lnt">=</span>'+segs(v,v.r):''}</div>`}
+      ${v.msg?`<div class="lnmsg ${v.mk}" role="status">${v.msg}</div>`:''}`}`}
+  function draw(focus){
+    const card=app.querySelector('.card .actions')&&app.querySelector('.card .actions').closest('.card');if(!card)return;const v=LN.view();if(!v)return;
+    let el=card.querySelector('#ln');if(!el){const a=card.querySelector('.answer');if(!a)return;a.id='ln';a.classList.add('ln');el=a;const mb=card.querySelector('.mbhint');if(mb)mb.remove()}
+    el.innerHTML=html(v);card.classList.toggle('lnon',!v.done);card.classList.toggle('lnhas',true);
+    card.querySelectorAll('.eq').forEach(e=>{e.hidden=v.blocks.length>0});
+    if(v.story){const a=card.querySelector('.ask');if(a&&!v.done)a.innerHTML=v.story.segs.map(x=>x.n<0?x.h:`<button type="button" class="lnn${x.on?' on':''}${x.at?' at':''}" data-lnn="${x.n}">${x.h}</button>`).join('')}
+    const h=el.querySelector('.lnhist');if(h)h.scrollTop=h.scrollHeight;
+    const ck=card.querySelector('#actions [data-act="check"]');if(ck)ck.hidden=v.t!=='type';
+    inp().forEach(i=>i.addEventListener('input',()=>{i.style.width=Math.max(3.2,i.value.length+2)+'ch'}));
+    try{kpSetup();kpRender()}catch(e){}
+    const f=inp().find(i=>!i.disabled&&!i.value)||inp().find(i=>!i.disabled);if(f&&focus!==false&&ov.hidden){f.focus({preventScroll:true})}
+  }
+  function after(was){
+    if(LN.L.done){const L=LN.L;if(L.slips&&!st.hintLevel)st.hintLevel=1;
+      grade(true);return}
+    sfx(LN.L.mk==='bad'?'bad':LN.L.mk==='tip'?'tap':'tap');draw()}
+  const p0=practice;practice=function(){
+    if(st.p!==cur){cur=st.p;LN.stop();if(okMode()&&want())LN.start(st.p)}
+    p0.apply(this,arguments);
+    try{const mine=LN.on&&LN.L.p===st.p;
+      if(mine&&(!st.done||LN.L.done))draw(false);
+      if(!st.done&&okMode()&&LN.kind(st.p)){const a=document.getElementById('actions');if(a)a.insertAdjacentHTML('afterend',`<button type="button" class="linkbtn lnsw" data-lnsw>${mine?'Just type the answer':LN.kind(st.p)==='story'?'Coach me through it':'Solve it line by line'}</button>`)}
+      if(mine&&!st.done)draw()}catch(e){console.error(e)}};
+  const c0=check;check=function(){if(LN.on&&!st.done&&LN.L.p===st.p&&document.getElementById('ln')){const v=[];inp().forEach(i=>{v[+i.dataset.b]=i.value});if(LN.L.s.t==='type'){LN.check(v);after()}return}return c0.apply(this,arguments)};
+  const r0=renderActions;renderActions=function(){r0.apply(this,arguments);if(LN.on&&!st.done&&LN.L.p===st.p){const b=app.querySelector('#actions [data-act="check"]');if(b)b.hidden=!LN.L.s||LN.L.s.t!=='type'}};
+  app.addEventListener('click',e=>{const b=e.target.closest('[data-ln],[data-lnn],[data-lnsw]');if(!b)return;e.stopPropagation();e.preventDefault();
+    if(b.dataset.lnsw!=null){const on=LN.on&&LN.L.p===st.p;S.pref.lnOff=on;save();if(on)LN.stop();else LN.start(st.p);practice();return}
+    if(st.done||!LN.on)return;
+    if(b.dataset.lnn!=null){LN.tap(+b.dataset.lnn);draw();return}
+    LN.pick(+b.dataset.ln);after()},true);
+})();
+/*END-LINES*/
 /*ATOM-SHARED:JS*/
 
 /* ===================== Rank emblems: one premium set for Reading and Math =====================
