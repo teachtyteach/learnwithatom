@@ -99,7 +99,8 @@ struct AtomView: View {
         .aspectRatio(264 / 286, contentMode: .fit)
         .offset(y: up ? -5 : 3)
         .animation(float && !still ? .easeInOut(duration: 1.7).repeatForever(autoreverses: true) : nil, value: up)
-        .onAppear { if float && !still { up = true } }
+        .geometryGroup()      // the bobbing must not drag his place on the screen along with it
+        .onAppear { if float && !still { DispatchQueue.main.async { up = true } } }
         .accessibilityLabel("Atom")
     }
 }

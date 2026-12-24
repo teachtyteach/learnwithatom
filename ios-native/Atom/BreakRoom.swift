@@ -25,9 +25,9 @@ struct BreakView: View {
             ThemeBackground()
             if let info {
                 ViewThatFits(in: .vertical) {
-                    page(info, 92).frame(maxHeight: .infinity, alignment: .top)
-                    page(info, 70).frame(maxHeight: .infinity, alignment: .top)
-                    ScrollView { page(info, 92) }.scrollIndicators(.hidden)
+                    page(info, false).frame(maxHeight: .infinity, alignment: .top)
+                    page(info, true).frame(maxHeight: .infinity, alignment: .top)
+                    ScrollView { page(info, false) }.scrollIndicators(.hidden)
                 }.frame(maxWidth: 760)
             }
         }
@@ -47,25 +47,25 @@ struct BreakView: View {
     }
     private func load() { info = Engine.read.get(FunInfo.self, "fun") }
 
-    private func page(_ f: FunInfo, _ thumb: CGFloat) -> some View {
-        VStack(spacing: 12) {
-            arcade(f)
-            Card(padding: 14) {
-                VStack(alignment: .leading, spacing: 10) {
+    private func page(_ f: FunInfo, _ snug: Bool) -> some View {
+        VStack(spacing: snug ? 8 : 12) {
+            arcade(f, snug)
+            Card(padding: snug ? 10 : 14) {
+                VStack(alignment: .leading, spacing: snug ? 7 : 10) {
                     HStack { Text("Calm corner").font(.headline); Spacer(); Text("Always open").font(.footnote).foregroundStyle(palette.muted) }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) { ForEach(f.calm) { s in calm(s, thumb) } }
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: snug ? 7 : 10) { ForEach(f.calm) { s in calm(s, snug ? 54 : 92) } }
                 }
             }
-            wrapped(f)
-        }.padding(.horizontal, 16).padding(.vertical, 6)
+            wrapped(f, snug)
+        }.padding(.horizontal, 16).padding(.vertical, snug ? 2 : 6)
     }
 
-    private func arcade(_ f: FunInfo) -> some View {
-        Card(padding: 14) {
-            VStack(alignment: .leading, spacing: 10) {
+    private func arcade(_ f: FunInfo, _ snug: Bool) -> some View {
+        Card(padding: snug ? 10 : 14) {
+            VStack(alignment: .leading, spacing: snug ? 6 : 10) {
                 HStack { Text("Arcade").font(.headline); Spacer(); Text(status(f)).font(.footnote.monospacedDigit()).foregroundStyle(f.ready ? palette.good : palette.muted) }
                 if f.need.isEmpty, !f.ready { Bar(value: Double(f.day) / Double(max(1, f.goal)), color: palette.flame, height: 7) }
-                ForEach(f.games) { g in row(g, f) }
+                ForEach(f.games) { g in row(g, f, snug) }
             }
         }
     }
@@ -73,11 +73,11 @@ struct BreakView: View {
         if !f.need.isEmpty { return "Opens at \(f.need)" }
         return f.ready ? "Open" : "Read \((f.goal - f.day).formatted()) more words today"
     }
-    private func row(_ g: FunInfo.Game, _ f: FunInfo) -> some View {
+    private func row(_ g: FunInfo.Game, _ f: FunInfo, _ snug: Bool) -> some View {
         let on = f.ready && g.need.isEmpty
         return Button { if on { game = g } else { model.say(!g.need.isEmpty ? "\(g.name) opens at \(g.need)" : !f.need.isEmpty ? "The arcade opens at \(f.need)" : "Reach today’s goal to play") } } label: {
             HStack(spacing: 12) {
-                Image(systemName: icons[g.id] ?? "gamecontroller.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: 38, height: 38)
+                Image(systemName: icons[g.id] ?? "gamecontroller.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: snug ? 32 : 38, height: snug ? 32 : 38)
                     .background(Color(hex: tints[g.id] ?? "#7a5cf0").gradient, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 VStack(alignment: .leading, spacing: 0) { Text(g.name).font(.subheadline.weight(.semibold)); Text(g.need.isEmpty ? g.sub : "Opens at \(g.need)").font(.caption).foregroundStyle(palette.muted) }
                 Spacer(minLength: 0)
@@ -93,14 +93,14 @@ struct BreakView: View {
                 .foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous)).contentShape(Rectangle())
         }.buttonStyle(Press()).accessibilityLabel(s.need.isEmpty ? s.name : "\(s.name). Opens at \(s.need)")
     }
-    private func wrapped(_ f: FunInfo) -> some View {
+    private func wrapped(_ f: FunInfo, _ snug: Bool) -> some View {
         let c = Color(hex: model.reading?.season.color ?? "#c8281f")
         return Button { if f.wrapNeed.isEmpty { story = true } else { model.say("Wrapped opens at \(f.wrapNeed)") } } label: {
             HStack(spacing: 14) {
                 Image(systemName: "gift.fill").font(.title2)
                 VStack(alignment: .leading, spacing: 1) { Text("Atom Wrapped").font(.headline); Text(f.wrapNeed.isEmpty ? "Your reading story so far" : "Opens at \(f.wrapNeed)").font(.subheadline).opacity(0.85) }
                 Spacer(minLength: 0); Image(systemName: f.wrapNeed.isEmpty ? "chevron.right" : "lock.fill").font(.footnote.weight(.bold)).opacity(0.8)
-            }.foregroundStyle(.white).padding(16).background(LinearGradient(colors: [c, Color(hex: "#3a1d5c")], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 22, style: .continuous)).contentShape(Rectangle())
+            }.foregroundStyle(.white).padding(.horizontal, 16).padding(.vertical, snug ? 8 : 16).background(LinearGradient(colors: [c, Color(hex: "#3a1d5c")], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 22, style: .continuous)).contentShape(Rectangle())
         }.buttonStyle(Press())
     }
 }

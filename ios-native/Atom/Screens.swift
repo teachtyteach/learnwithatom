@@ -251,7 +251,7 @@ struct RewardsView: View {
         NavigationStack {
             ZStack {
                 ThemeBackground()
-                ViewThatFits(in: .vertical) { page.fixedSize(horizontal: false, vertical: true); ScrollView { page }.scrollIndicators(.hidden) }.frame(maxWidth: 760, maxHeight: .infinity, alignment: UIDevice.current.userInterfaceIdiom == .pad ? .center : .top)
+                ViewThatFits(in: .vertical) { page(2, true).fixedSize(horizontal: false, vertical: true); page(3, true).fixedSize(horizontal: false, vertical: true); page(3, false).fixedSize(horizontal: false, vertical: true); ScrollView { page(2, true) }.scrollIndicators(.hidden) }.frame(maxWidth: 760, maxHeight: .infinity, alignment: UIDevice.current.userInterfaceIdiom == .pad ? .center : .top)
             }
             .navigationTitle("Rewards").navigationBarTitleDisplayMode(.inline)
             .onAppear(perform: load).onChange(of: model.look) { _, _ in load() }
@@ -262,15 +262,16 @@ struct RewardsView: View {
             #endif
         }
     }
-    private var page: some View {
-        VStack(spacing: 12) {
-            Card(padding: 14) {
+    /// Two columns when there is room. Small screens get three, and the smallest leave out the big Atom.
+    private func page(_ cols: Int, _ head: Bool) -> some View {
+        VStack(spacing: cols == 3 ? 9 : 12) {
+            if head { Card(padding: 14) {
                 HStack(spacing: 14) {
                     AtomView(look: model.look, float: !model.prefs.simple).frame(width: 96, height: 102)
                     VStack(alignment: .leading, spacing: 4) { Text(model.prefs.name.isEmpty ? "Your Atom" : model.prefs.name + "’s Atom").font(.system(.title3, design: .serif, weight: .bold)); Text(model.look.title).foregroundStyle(palette.muted); HStack(spacing: 6) { ArtImage(name: rank.0).frame(width: 28, height: 28); Text(rank.1).font(.subheadline.weight(.semibold)) } }
                     Spacer(minLength: 0)
                 }
-            }
+            } }
             HStack(spacing: 10) {
                 NavigationLink { SeasonView() } label: { wide("ticket.fill", season?.color ?? "#c8281f", read ? "Season" : "Season pass", "Level \(season?.level ?? 1)") }.buttonStyle(Press())
                 NavigationLink { BadgesView() } label: { wide("medal.fill", "#d69a0c", "Badges", "See all") }.buttonStyle(Press())
@@ -278,17 +279,24 @@ struct RewardsView: View {
                     Button { if r.boxes > 0 { box = true } else { model.say(r.boxDays == 1 ? "One more day of missions to the next box" : "\(r.boxDays) more days of missions to the next box") } } label: { wide("shippingbox.fill", r.boxes > 0 ? "#d69a0c" : "#5b6b8c", "Box", r.boxes > 0 ? "Open it!" : r.boxDays == 1 ? "1 more day" : "\(r.boxDays) more days") }.buttonStyle(Press()).accessibilityLabel("Mystery box")
                 }
             }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: cols == 3 ? 8 : 10), count: cols), spacing: cols == 3 ? 8 : 10) {
                 ForEach(cats) { c in
                     NavigationLink { RewardListView(cat: c) } label: {
-                        HStack(spacing: 10) {
+                        if cols == 3 { small(c) } else { HStack(spacing: 10) {
                             icon(dress[c.id]?.0 ?? icons[c.id] ?? "star.fill", dress[c.id]?.1 ?? tints[c.id] ?? "#5b6b8c")
                             VStack(alignment: .leading, spacing: 3) { Text(c.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8); HStack(spacing: 6) { Bar(value: Double(c.have) / Double(max(1, c.of)), color: palette.accent, height: 4); Text("\(c.have)/\(c.of)").font(.caption2.monospacedDigit()).foregroundStyle(palette.muted).fixedSize() } }
-                        }.padding(11).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
+                        }.padding(11).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle()) }
                     }.buttonStyle(Press()).accessibilityLabel("\(c.name), \(c.have) of \(c.of)")
                 }
             }
         }.padding(.horizontal, 16).padding(.vertical, 6)
+    }
+    private func small(_ c: RewardCat) -> some View {
+        VStack(spacing: 3) {
+            icon(dress[c.id]?.0 ?? icons[c.id] ?? "star.fill", dress[c.id]?.1 ?? tints[c.id] ?? "#5b6b8c")
+            Text(c.name).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
+            Text("\(c.have)/\(c.of)").font(.caption2.monospacedDigit()).foregroundStyle(palette.muted)
+        }.padding(.vertical, 7).padding(.horizontal, 6).frame(maxWidth: .infinity).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 16, style: .continuous)).contentShape(Rectangle())
     }
     private func wide(_ i: String, _ hex: String, _ t: String, _ s: String) -> some View {
         let words = VStack(alignment: read ? .center : .leading, spacing: 0) { Text(t).font(.subheadline.weight(.semibold)).lineLimit(1); Text(s).font(.caption).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.8) }

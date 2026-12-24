@@ -1,3 +1,2 @@
-iPhone SE (3rd generation)|r-home r-rewards gap home r-break r-wrapcard r-new
-iPhone 17 Pro|r-home r-break r-rewards r-wrapcard r-calm-breathe r-calm-snow gap home win r-won takeoff
-iPad Pro 11-inch (M5)|r-home r-break r-arc-scramble r-wrapcard win drag1
+iPhone SE (3rd generation)|r-rewards r-break win home rewards
+iPhone 17 Pro|r-rewards win home rewards r-web

@@ -49,7 +49,7 @@ jobs:
         run: |
           set +e; mkdir -p /tmp/ui; cd ios-native; D="iPhone 17 Pro"; [ "${{ matrix.os }}" = macos-15 ] && D="iPhone SE (3rd generation)"
           U=$(xcrun simctl list devices available | grep -F "$D (" | tail -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1); xcrun simctl boot $U; xcrun simctl bootstatus $U -b >/dev/null
-          perl -e 'alarm 660; exec @ARGV' xcodebuild test -project Atom.xcodeproj -scheme TapTests -only-testing:TapTests/TapTests/testExtras -destination "id=$U" CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/ui-build > /tmp/ui.txt 2>&1; echo "TAPS exit $?" >> ../out/log.txt; grep -E "error:|failed|Failure|Crash" /tmp/ui.txt | sort -u | head -20 | cut -c1-300 >> ../out/log.txt; cat /tmp/ui/log.txt >> ../out/log.txt
+          perl -e 'alarm 660; exec @ARGV' xcodebuild test -project Atom.xcodeproj -scheme TapTests -only-testing:TapTests/TapTests/testAll -destination "id=$U" CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/ui-build > /tmp/ui.txt 2>&1; echo "TAPS exit $?" >> ../out/log.txt; grep -E "error:|failed|Failure|Crash" /tmp/ui.txt | sort -u | head -20 | cut -c1-300 >> ../out/log.txt; cat /tmp/ui/log.txt >> ../out/log.txt
           tail -5 /tmp/ui.txt | cut -c1-300 >> ../out/log.txt
           for f in /tmp/ui/*.png; do sips -s format jpeg -Z 1400 "$f" --out ../out/ui-$(basename "$f" .png).jpg >/dev/null; done
       - name: Save results

@@ -101,7 +101,7 @@ struct WelcomeView: View {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "-shot"), i + 1 < a.count else { return }
         let shot = a[i + 1]; if shot == "welcome" { return }; keep = shot == "takeoff"
-        welcomed()
+        welcomed(); if !shot.hasPrefix("r-") { m.show("math") }
         Engine.math.debug("S.name='Maya';UNITS.slice(0,4).forEach(function(u){u.topics.forEach(function(x,i){var t=T(x[0]);t.c=12;t.t=14;t.recent=Array(u.n<4||i<3?10:5).fill(true);t.rp=60})});for(var i=0;i<9;i++){var d=new Date();d.setDate(d.getDate()-i);S.days[dayKey(d)]=6+(i*5)%13;if(i)S.warmDays[dayKey(d)]=1}S.rp=computeRP();S.peak=S.rp;S.last={unit:4,topic:'writeEq'};S.look.atomc='ac_ice';" + (a.contains("-dress") ? "reqMet=function(){return true};S.look.hat='sh1';S.look.face='r_shades';S.look.atomc='ac_s3';S.look.theme='m_slope';" : "") + "save()")
         m.refresh(); m.toast = nil
         if shot.hasPrefix("r-") { reading(m, String(shot.dropFirst(2)), a.contains("-dress"), tab); return }
@@ -125,7 +125,7 @@ struct WelcomeView: View {
         case "offer": Engine.math.debug("S.pref.lnOff=true;T('subst').recent=[false,false,false]"); m.start("practice", "subst"); for _ in 0..<30 where m.session?.q?.type != "pair" { m.start("practice", "subst") }; m.call("answer", "91", "92"); m.call("answer", "93", "94")
         case "gapq": m.start("gap", "subst")
         case "gap": m.start("gap", "subst"); for _ in 0..<20 where m.session?.screen == "question" { m.call("skip") }
-        case "win": Engine.math.debug("S.tests[UNITS[0].n].lastRes={};testResults(UNITS[0],{pct:1,right:12,tot:12,passed:true,missed:[],fresh:[],rp:80})"); m.call("view")
+        case "win": Engine.math.debug("S.tests=S.tests||{};S.tests[UNITS[0].n]={lastRes:{}};testResults(UNITS[0],{pct:1,right:12,tot:12,passed:true,missed:[],fresh:[],rp:80})"); m.call("view")
         case "tier": m.celebration = Celebration(rank: "Gold V", img: "rk_3_V", unlocks: ["Butter theme", "Ocean accent"], tier: true)
         case "ln1", "ln2", "ln3", "ln4", "ln5", "ln6", "ln7", "ln8":      // line by line and the story coach, part way in
             let k = Int(shot.dropFirst(2)) ?? 1, id = [1: "bothSides", 2: "bothSides", 3: "bothSides", 4: "elim", 5: "elim"][k] ?? "sysWord"
