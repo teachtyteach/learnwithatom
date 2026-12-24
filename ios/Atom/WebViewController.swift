@@ -15,6 +15,7 @@ final class WebViewController: UIViewController {
     private let network = NWPathMonitor()
     private var themeWatch: NSKeyValueObservation?
     private var loaded = false
+    private var still: UIView?
     private var downloads: [ObjectIdentifier: URL] = [:]
     private var lightText = false { didSet { if oldValue != lightText { setNeedsStatusBarAppearanceUpdate() } } }
 
@@ -61,15 +62,34 @@ final class WebViewController: UIViewController {
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         webView.navigationDelegate = self
         webView.uiDelegate = self
-        webView.allowsBackForwardNavigationGestures = true
+        webView.allowsBackForwardNavigationGestures = false   // pages never slide left or right
         webView.allowsLinkPreview = false
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.contentInsetAdjustmentBehavior = .never   // the site already leaves room for the notch
+        // no web-page habits: no pinch zoom, no sideways drag, no scroll bars, no bounce on screens that already fit
+        let scroll = webView.scrollView
+        scroll.delegate = self
+        scroll.pinchGestureRecognizer?.isEnabled = false
+        scroll.minimumZoomScale = 1
+        scroll.maximumZoomScale = 1
+        scroll.bouncesZoom = false
+        scroll.alwaysBounceHorizontal = false
+        scroll.alwaysBounceVertical = false
+        scroll.bounces = false
+        scroll.showsHorizontalScrollIndicator = false
+        scroll.showsVerticalScrollIndicator = false
+        scroll.isDirectionalLockEnabled = true
         #if DEBUG
         webView.isInspectable = true
         #endif
         view.addSubview(webView)
+
+        // a swipe from the left edge taps the screen's own back button
+        let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe))
+        edge.edges = .left
+        webView.addGestureRecognizer(edge)
+        scroll.panGestureRecognizer.require(toFail: edge)
 
         // the area behind the page and the clock follow the student's theme
         themeWatch = webView.observe(\.themeColor, options: [.new]) { [weak self] web, _ in
@@ -96,6 +116,31 @@ final class WebViewController: UIViewController {
       window.ATOM_APP = true;
     })();
     """
+
+    // MARK: Moving around
+
+    @objc private func edgeSwipe(_ swipe: UIScreenEdgePanGestureRecognizer) {
+        guard swipe.state == .ended, swipe.translation(in: view).x > 60 || swipe.velocity(in: view).x > 500 else { return }
+        webView.evaluateJavaScript("window.atomBack && window.atomBack()")
+    }
+
+    /// Home, Reading and Math are separate pages. Hold a picture of the old one until the new one is ready, so there is never a blank flash.
+    private func holdPicture() {
+        guard loaded, still == nil, let picture = webView.snapshotView(afterScreenUpdates: false) else { return }
+        picture.frame = webView.frame
+        picture.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.insertSubview(picture, aboveSubview: webView)
+        still = picture
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self, weak picture] in
+            if let self, let picture, self.still === picture { self.dropPicture() }
+        }
+    }
+
+    private func dropPicture() {
+        guard let picture = still else { return }
+        still = nil
+        UIView.animate(withDuration: 0.22, delay: 0.05, options: .curveEaseOut) { picture.alpha = 0 } completion: { _ in picture.removeFromSuperview() }
+    }
 
     // MARK: Native helpers
 
@@ -149,6 +194,7 @@ extension WebViewController: WKScriptMessageHandler {
         switch action {
         case "buzz": haptics.play(ms: (body["ms"] as? NSNumber)?.intValue ?? 0, count: (body["n"] as? NSNumber)?.intValue ?? 1)
         case "print": printPage()
+        case "ready": dropPicture()
         default: break
         }
     }
@@ -169,7 +215,10 @@ extension WebViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { return decisionHandler(.cancel) }
         if action.shouldPerformDownload { return decisionHandler(.download) }
-        if ["about", "blob", "data"].contains(url.scheme ?? "") || Self.isOurs(url) { return decisionHandler(.allow) }
+        if ["about", "blob", "data"].contains(url.scheme ?? "") || Self.isOurs(url) {
+            if action.targetFrame?.isMainFrame == true, Self.isOurs(url), url.path() != webView.url?.path() { holdPicture() }
+            return decisionHandler(.allow)
+        }
         if action.targetFrame?.isMainFrame == false { return decisionHandler(.allow) }
         decisionHandler(.cancel)
         openOutside(url)
@@ -182,6 +231,7 @@ extension WebViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         loaded = true
         cover.hide()
+        dropPicture()
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { failed(error) }
@@ -193,6 +243,7 @@ extension WebViewController: WKNavigationDelegate {
         if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled { return }
         if error.domain == "WebKitErrorDomain" && error.code == 102 { return }
         if let url = error.userInfo[NSURLErrorFailingURLErrorKey] as? URL, Self.isOurs(url) { startPath = url.path().isEmpty ? "/" : url.path() }
+        dropPicture()
         cover.showProblem(firstTime: !loaded)
     }
 
@@ -227,6 +278,16 @@ extension WebViewController: WKDownloadDelegate {
         alert.addAction(UIAlertAction(title: "OK", style: .default))
         topController.present(alert, animated: true)
     }
+}
+
+// MARK: - Never sideways, never zoomed
+
+extension WebViewController: UIScrollViewDelegate {
+    func scrollViewDidScroll(_ scroll: UIScrollView) {
+        if scroll.contentOffset.x != 0 { scroll.contentOffset.x = 0 }
+    }
+
+    func scrollViewWillBeginZooming(_ scroll: UIScrollView, with view: UIView?) { scroll.pinchGestureRecognizer?.isEnabled = false }
 }
 
 // MARK: - Pop-ups and new windows
