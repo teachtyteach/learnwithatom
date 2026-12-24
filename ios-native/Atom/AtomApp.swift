@@ -30,6 +30,7 @@ struct RootView: View {
             WelcomeView { welcomed = true }.themed(palette).environmentObject(model)
         }
         .overlay(alignment: .top) { if model.session == nil { ToastView() } }
+        .overlay { if model.session == nil, let c = model.celebration { CelebrationView(c: c) } }
         .environment(\.palette, palette)
         .onChange(of: phase) { _, now in if now == .active, model.session == nil { model.refresh() } }
         #if DEBUG

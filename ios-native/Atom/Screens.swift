@@ -18,7 +18,7 @@ struct HomeView: View {
                     GeometryReader { g in
                         let wide = g.size.width > 700
                         ViewThatFits(in: .vertical) {
-                            page(h, wide).frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
+                            page(h, wide).frame(minHeight: 0, maxHeight: .infinity, alignment: wide && g.size.height > 800 ? .center : .top)
                             ScrollView { page(h, wide) }.scrollIndicators(.hidden)
                         }.frame(maxWidth: wide ? 1040 : 640).frame(maxWidth: .infinity)
                     }
@@ -164,7 +164,7 @@ struct LearnView: View {
                             HStack(spacing: 13) {
                                 Text(u.glyph).font(.system(size: 14, weight: .bold, design: .serif)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5).padding(3).frame(width: 36, height: 36).background(Color(hex: u.color).gradient, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(u.name).font(.callout.weight(.semibold)).lineLimit(1)
+                                    Text(u.name).font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.85)
                                     HStack(spacing: 8) { Bar(value: Double(u.mastered) / Double(max(1, u.topics.count)), color: Color(hex: u.color), height: 5).frame(maxWidth: 130); Text("\(u.mastered) of \(u.topics.count)").font(.caption.monospacedDigit()).foregroundStyle(palette.muted) }
                                 }
                                 Spacer(minLength: 0)
@@ -196,7 +196,7 @@ struct UnitView: View {
                             Button("Mix it up") { model.start("practice", "mix", u.n) }.buttonStyle(PrimaryButton(color: Color(hex: u.color)))
                             Button("Quick Play") { model.start("rapid", u.n) }.buttonStyle(QuietButton())
                         }
-                    }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                    }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
                 }
                 Section("Topics") {
                     ForEach(u.topics) { t in
@@ -209,7 +209,7 @@ struct UnitView: View {
                                 }.contentShape(Rectangle())
                             }.buttonStyle(.plain).accessibilityLabel("\(t.name), \(t.mastered ? "mastered" : "\(t.have) of \(t.need) right")")
                             Button { model.start("lesson", t.id) } label: { Image(systemName: t.lesson ? "book.fill" : "book").font(.system(size: 16, weight: .semibold)).frame(width: 38, height: 34).background(palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous)) }.buttonStyle(.borderless).accessibilityLabel("Lesson: \(t.name)")
-                        }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
+                        }.listRowInsets(EdgeInsets(top: 5, leading: 14, bottom: 5, trailing: 12)).listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
                     }
                 }
                 Section {
@@ -225,7 +225,7 @@ struct UnitView: View {
                     }.buttonStyle(.plain).disabled(!u.ready && !u.testing).listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
                 }
             }
-            .listSectionSpacing(14).scrollContentBackground(.hidden).background { ThemeBackground() }.navigationTitle(u.name).navigationBarTitleDisplayMode(.inline)
+            .listSectionSpacing(10).environment(\.defaultMinListRowHeight, 44).contentMargins(.top, 2, for: .scrollContent).scrollContentBackground(.hidden).background { ThemeBackground() }.navigationTitle(u.name).navigationBarTitleDisplayMode(.inline)
         }
     }
 }
@@ -246,7 +246,7 @@ struct RewardsView: View {
         NavigationStack {
             ZStack {
                 ThemeBackground()
-                ViewThatFits(in: .vertical) { page.fixedSize(horizontal: false, vertical: true); ScrollView { page }.scrollIndicators(.hidden) }.frame(maxWidth: 760, maxHeight: .infinity, alignment: .top)
+                ViewThatFits(in: .vertical) { page.fixedSize(horizontal: false, vertical: true); ScrollView { page }.scrollIndicators(.hidden) }.frame(maxWidth: 760, maxHeight: .infinity, alignment: UIDevice.current.userInterfaceIdiom == .pad ? .center : .top)
             }
             .navigationTitle("Rewards").navigationBarTitleDisplayMode(.inline)
             .onAppear(perform: load).onChange(of: model.look) { _, _ in load() }
@@ -282,7 +282,7 @@ struct RewardsView: View {
         }.padding(.horizontal, 16).padding(.vertical, 6)
     }
     private func wide(_ i: String, _ hex: String, _ t: String, _ s: String) -> some View {
-        HStack(spacing: 10) { icon(i, hex); VStack(alignment: .leading, spacing: 0) { Text(t).font(.subheadline.weight(.semibold)).lineLimit(1); Text(s).font(.caption).foregroundStyle(palette.muted).lineLimit(1) }; Spacer(minLength: 0); Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(palette.muted) }
+        HStack(spacing: 10) { icon(i, hex); VStack(alignment: .leading, spacing: 0) { Text(t).font(.subheadline.weight(.semibold)).lineLimit(1); Text(s).font(.caption).foregroundStyle(palette.muted).lineLimit(1) }; Spacer(minLength: 0) }
             .padding(12).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
     }
     private func load() { cats = model.engine.get([RewardCat].self, "cats") ?? [] }
@@ -391,7 +391,7 @@ struct SeasonView: View {
                         Text(s.name).font(.system(.largeTitle, design: .serif, weight: .bold))
                         HStack { Text("Level \(s.level)").font(.headline); Spacer(); Text("Ends \(s.ends)").font(.subheadline).opacity(0.85) }
                         ZStack(alignment: .leading) { Capsule().fill(.white.opacity(0.25)); GeometryReader { g in Capsule().fill(.white).frame(width: max(10, g.size.width * Double(s.level) / Double(s.max))) } }.frame(height: 9)
-                        Text(s.level >= s.max ? "You reached the top. Every reward is yours." : "\(max(0, Int(s.need - s.xp))) more right answers to level \(s.level + 1). About 10 minutes a school day gets you to 100.").font(.subheadline).opacity(0.9).fixedSize(horizontal: false, vertical: true)
+                        Text(s.level >= s.max ? "You reached the top. Every reward is yours." : "\(max(0, Int(s.need - s.xp))) more right to level \(s.level + 1). About 10 minutes a school day gets you to 100.").font(.subheadline).opacity(0.9).fixedSize(horizontal: false, vertical: true)
                     }.foregroundStyle(.white).padding(.vertical, 6).listRowBackground(Rectangle().fill(c.gradient))
                 }
                 Section("Rewards") {
@@ -413,7 +413,7 @@ struct SeasonView: View {
                 }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
             }
         }
-        .listSectionSpacing(14).scrollContentBackground(.hidden).background { ThemeBackground() }.navigationTitle("Season pass").navigationBarTitleDisplayMode(.inline)
+        .listSectionSpacing(14).scrollContentBackground(.hidden).background { ThemeBackground() }.contentMargins(.top, 2, for: .scrollContent).navigationTitle("Season pass").navigationBarTitleDisplayMode(.inline)
         .onAppear { s = model.engine.get(SeasonInfo.self, "season") }
     }
 }

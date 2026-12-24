@@ -6,6 +6,16 @@
 	objectVersion = 77;
 	objects = {
 
+		BB0000000000000000000001 /* TapTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TapTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BB0000000000000000000002 = {isa = PBXFileSystemSynchronizedRootGroup; path = TapTests; sourceTree = "<group>"; };
+		BB0000000000000000000003 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		BB0000000000000000000004 = {isa = PBXNativeTarget; buildConfigurationList = BB0000000000000000000005; buildPhases = (BB0000000000000000000003,); buildRules = (); dependencies = (BB0000000000000000000008,); fileSystemSynchronizedGroups = (BB0000000000000000000002,); name = TapTests; productName = TapTests; productReference = BB0000000000000000000001; productType = "com.apple.product-type.bundle.ui-testing"; };
+		BB0000000000000000000005 = {isa = XCConfigurationList; buildConfigurations = (BB0000000000000000000006, BB0000000000000000000007,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		BB0000000000000000000006 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.teachtyteach.atom.taps; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TEST_TARGET_NAME = Atom; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		BB0000000000000000000007 = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = com.teachtyteach.atom.taps; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TEST_TARGET_NAME = Atom; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+		BB0000000000000000000008 = {isa = PBXTargetDependency; target = AA0000000000000000000006; targetProxy = BB0000000000000000000009; };
+		BB0000000000000000000009 = {isa = PBXContainerItemProxy; containerPortal = AA0000000000000000000009; proxyType = 1; remoteGlobalIDString = AA0000000000000000000006; remoteInfo = Atom; };
+
 		AA0000000000000000000001 /* Atom.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Atom.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000002 /* Atom */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
@@ -37,6 +47,7 @@
 			isa = PBXGroup;
 			children = (
 				AA0000000000000000000002 /* Atom */,
+				BB0000000000000000000002,
 				AA0000000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -45,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				AA0000000000000000000001 /* Atom.app */,
+				BB0000000000000000000001,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -98,6 +110,7 @@
 			projectRoot = "";
 			targets = (
 				AA0000000000000000000006 /* Atom */,
+				BB0000000000000000000004,
 			);
 		};
 		AA000000000000000000000C /* Debug */ = {

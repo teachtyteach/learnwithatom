@@ -52,6 +52,7 @@ struct QuestionScreen: View {
     @State private var tools = false
     @State private var asking = false
     @State private var shake = 0.0
+    @Environment(\.horizontalSizeClass) private var width
 
     private var q: Question { s.q ?? Question(ask: "", askES: "", eq: "", eq2: "", vis: "", type: "num", fmt: "", choices: [], choicesES: [], topic: "", right: -1, show: "") }
     private var done: Bool { s.done ?? false }
@@ -61,7 +62,7 @@ struct QuestionScreen: View {
 
     var body: some View {
         GeometryReader { g in
-            let wide = g.size.width > 700
+            let wide = g.size.width > 700 && g.size.width > g.size.height
             VStack(spacing: 10) {
                 header
                 if wide {
@@ -72,6 +73,7 @@ struct QuestionScreen: View {
                 } else { middle; bottom(tall: g.size.height > 740) }
             }
             .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8).frame(maxWidth: wide ? 1100 : 640).frame(maxWidth: .infinity)
+            .environment(\.big, g.size.height > 1000)
         }
         .onChange(of: s.id) { _, _ in a = ""; b = ""; second = false; picked = nil; crossed = [] }
         .onChange(of: s.fb) { _, f in
@@ -126,7 +128,7 @@ struct QuestionScreen: View {
 
     private var middle: some View {
         ViewThatFits(in: .vertical) {
-            fixed(300); fixed(230); fixed(175); fixed(140)
+            if width == .regular { fixed(430) }; fixed(300); fixed(230); fixed(175); fixed(140)
             ScrollViewReader { proxy in
                 ScrollView { VStack(spacing: 10) { card; notes.id("notes") } }.environment(\.pictureRoom, CGSize(width: 310, height: 210)).scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
                     .onChange(of: s.fb) { _, f in if f != nil { withAnimation(.snappy) { proxy.scrollTo("notes", anchor: .bottom) } } }
@@ -135,7 +137,7 @@ struct QuestionScreen: View {
     }
 
     private func fixed(_ height: CGFloat) -> some View {
-        VStack(spacing: 10) { card; if done || s.fb != nil || !(s.hint ?? "").isEmpty { notes } }.fixedSize(horizontal: false, vertical: true).environment(\.pictureRoom, CGSize(width: 310, height: height))
+        VStack(spacing: 10) { card; if done || s.fb != nil || !(s.hint ?? "").isEmpty { notes } }.fixedSize(horizontal: false, vertical: true).environment(\.pictureRoom, CGSize(width: height > 400 ? 460 : 310, height: height))
     }
 
     private var card: some View {
