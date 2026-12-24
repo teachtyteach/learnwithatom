@@ -18,6 +18,7 @@ struct Palette: Equatable {
     var picture = false
     var good: Color { dark ? Color(hex: "#5fd08a") : Color(hex: "#1f7a45") }
     var bad: Color { dark ? Color(hex: "#ff8a80") : Color(hex: "#b3261e") }
+    var onAccent: Color { dark ? Color.black.opacity(0.88) : .white }
     let flame = Color(hex: "#f08a24")
 
     struct Row: Decodable { var bg: String; var surface: String; var ink: String; var muted: String; var line: String; var accent: String; var dark: Bool; var img: Bool }

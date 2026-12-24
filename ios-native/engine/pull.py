@@ -12,5 +12,6 @@ n=len(j)
 for a in ('unitOpen=n=>','gated=n=>','preUnits=()=>','rankedOpen=()=>'):
     assert j.count('const '+a)==1,a; j=j.replace('const '+a,'let '+a)
 
+assert j.count('if(!takeProfile()){')==1; j=j.replace('if(!takeProfile()){','globalThis.__take=takeProfile;if(!takeProfile()){')
 j=re.sub(r'data:[a-z/+]+;base64,[A-Za-z0-9+/=]{200,}','x',j)
 open(sys.argv[2] if len(sys.argv)>2 else 'site.js','w').write(j+'\n;\n'+open(sys.argv[1]+'/math/spanish.js',encoding='utf-8').read()); print(n,'->',len(j))

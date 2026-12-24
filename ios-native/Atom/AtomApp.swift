@@ -30,8 +30,9 @@ struct RootView: View {
         .fullScreenCover(isPresented: Binding(get: { model.session != nil }, set: { if !$0 { model.leave() } })) {
             SessionScreen().themed(palette).environmentObject(model)
         }
-        .overlay { if model.session == nil, let c = model.celebration { CelebrationView(c: c).environment(\.palette, palette) } }
-        .onChange(of: phase) { _, now in if now == .active, model.session == nil, model.ready { model.refresh() } }
+        .fullScreenCover(item: Binding(get: { model.reader }, set: { if $0 == nil, model.reader != nil { model.closeBook() } })) { r in ReaderScreen(r: r).themed(palette).environmentObject(model) }
+        .overlay { if model.session == nil, model.reader == nil, let c = model.celebration { CelebrationView(c: c).environment(\.palette, palette) } }
+        .onChange(of: phase) { _, now in if now == .active, model.session == nil, model.reader == nil, model.ready { if model.subject == "read" { Engine.read.raw("wake") }; model.refresh() } }
         #if DEBUG
         .task(id: model.ready) { if model.ready { Demo.run(model) { tab = $0 } welcomed: { welcomed = true; shown = true; if !Demo.keep { model.takeoff = false } } } }
         #endif
@@ -39,10 +40,11 @@ struct RootView: View {
 
     private var tabs: some View {
         TabView(selection: $tab) {
-            HomeView(tab: $tab).tabItem { Label("Home", systemImage: "house") }.tag("home")
-            LearnView().tabItem { Label("Learn", systemImage: "book") }.tag("learn")
-            RewardsView().tabItem { Label("Rewards", systemImage: "gift") }.tag("rewards")
-            StatsView().tabItem { Label("Stats", systemImage: "chart.bar") }.tag("stats")
+            let read = model.subject == "read"
+            Group { if read { ReadHomeView(tab: $tab) } else { HomeView(tab: $tab) } }.tabItem { Label("Home", systemImage: "house") }.tag("home")
+            Group { if read { LibraryView() } else { LearnView() } }.tabItem { Label(read ? "Books" : "Learn", systemImage: read ? "books.vertical" : "book") }.tag("learn")
+            RewardsView().id(model.subject).tabItem { Label("Rewards", systemImage: "gift") }.tag("rewards")
+            Group { if read { ReadStatsView() } else { StatsView() } }.tabItem { Label("Stats", systemImage: "chart.bar") }.tag("stats")
             SettingsView().tabItem { Label("Settings", systemImage: "gearshape") }.tag("settings")
         }
     }
@@ -76,41 +78,49 @@ struct WelcomeView: View {
                 AtomView(look: model.look, float: true).frame(maxWidth: 190, maxHeight: 200)
                 VStack(spacing: 8) {
                     Text("Hi, I’m Atom!").font(.system(.largeTitle, design: .serif, weight: .bold))
-                    Text("Let’s get good at 8th grade math together.").font(.title3).fixedSize(horizontal: false, vertical: true).foregroundStyle(palette.muted).multilineTextAlignment(.center)
+                    Text("Let’s get better at math and reading together.").font(.title3).fixedSize(horizontal: false, vertical: true).foregroundStyle(palette.muted).multilineTextAlignment(.center)
                 }
-                TextField("Your first name (optional)", text: $name).textContentType(.givenName).submitLabel(.go).focused($typing).onSubmit(finish)
+                TextField("Your first name (optional)", text: $name).textContentType(.givenName).submitLabel(.done).focused($typing)
                     .font(.title3).padding(.horizontal, 18).frame(height: 54).background(palette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).padding(.top, 8)
-                Button("Let’s go", action: finish).buttonStyle(PrimaryButton())
+                Button("Start with Math") { finish("math") }.buttonStyle(PrimaryButton())
+                Button("Start with Reading") { finish("read") }.buttonStyle(QuietButton())
                 Text("No account. No ads. Everything stays on this device.").font(.footnote).foregroundStyle(palette.muted).multilineTextAlignment(.center)
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: 420).padding(24)
         }
     }
-    private func finish() { let n = name.trimmingCharacters(in: .whitespaces); if !n.isEmpty { model.set("name", n) }; done() }
+    private func finish(_ s: String) { let n = name.trimmingCharacters(in: .whitespaces); if !n.isEmpty { model.set("name", n) }; model.show(s); done() }
 }
 
 #if DEBUG
 /// Opens a screen straight from the command line, for taking pictures of the app while building it.
 @MainActor enum Demo {
     static var open = "", keep = false
-    static func run(_ m: AppModel, tab: (String) -> Void, welcomed: () -> Void) {
+    static func run(_ m: AppModel, tab: @escaping (String) -> Void, welcomed: () -> Void) {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "-shot"), i + 1 < a.count else { return }
         let shot = a[i + 1]; if shot == "welcome" { return }; keep = shot == "takeoff"
         welcomed()
-        m.engine.debug("S.name='Maya';UNITS.slice(0,4).forEach(function(u){u.topics.forEach(function(x,i){var t=T(x[0]);t.c=12;t.t=14;t.recent=Array(u.n<4||i<3?10:5).fill(true);t.rp=60})});for(var i=0;i<9;i++){var d=new Date();d.setDate(d.getDate()-i);S.days[dayKey(d)]=6+(i*5)%13;if(i)S.warmDays[dayKey(d)]=1}S.rp=computeRP();S.peak=S.rp;S.last={unit:4,topic:'writeEq'};S.look.atomc='ac_ice';" + (a.contains("-dress") ? "reqMet=function(){return true};S.look.hat='sh1';S.look.face='r_shades';S.look.atomc='ac_s3';S.look.theme='m_slope';" : "") + "save()")
+        Engine.math.debug("S.name='Maya';UNITS.slice(0,4).forEach(function(u){u.topics.forEach(function(x,i){var t=T(x[0]);t.c=12;t.t=14;t.recent=Array(u.n<4||i<3?10:5).fill(true);t.rp=60})});for(var i=0;i<9;i++){var d=new Date();d.setDate(d.getDate()-i);S.days[dayKey(d)]=6+(i*5)%13;if(i)S.warmDays[dayKey(d)]=1}S.rp=computeRP();S.peak=S.rp;S.last={unit:4,topic:'writeEq'};S.look.atomc='ac_ice';" + (a.contains("-dress") ? "reqMet=function(){return true};S.look.hat='sh1';S.look.face='r_shades';S.look.atomc='ac_s3';S.look.theme='m_slope';" : "") + "save()")
         m.refresh(); m.toast = nil
+        if shot.hasPrefix("r-") { reading(m, String(shot.dropFirst(2)), a.contains("-dress"), tab); return }
         switch shot {
         case "learn", "rewards", "stats", "settings": tab(shot)
         case "unit", "hats", "themes", "season", "badges": Demo.open = shot; tab(shot == "unit" ? "learn" : "rewards")
-        case "num": m.start("practice", "twoStep")
+        case "num": Engine.math.debug("S.pref.lnOff=true"); m.start("practice", "twoStep")
+        case "ln1", "ln2", "ln3", "ln4", "ln5", "ln6", "ln7", "ln8":      // line by line and the story coach, part way in
+            let k = Int(shot.dropFirst(2)) ?? 1, id = [1: "bothSides", 2: "bothSides", 3: "bothSides", 4: "elim", 5: "elim"][k] ?? "sysWord"
+            for _ in 0..<60 { m.start("practice", id); if m.session?.ln != nil, k < 6 || m.session?.q?.ask.contains("saves") == true { break } }
+            let steps = [1: 0, 2: 1, 3: 99, 4: 0, 5: 5, 6: 1, 7: 4, 8: 6][k] ?? 0
+            for _ in 0..<steps where m.session?.done != true { demoLine(m) }
+            if k == 2 { m.call("lnCheck", "[\"99\"]") }
         case "graph": m.start("practice", "sysGraph"); for _ in 0..<40 where m.session?.q?.type != "pair" || m.session?.q?.vis.contains("<svg") != true { m.start("practice", "sysGraph") }
         case "choice": m.start("practice", "numSol")
         case "shape": m.start("practice", "hyp"); for _ in 0..<40 where m.session?.q?.vis.contains("<polygon") != true { m.start("practice", "hyp") }
         case "table": m.start("practice", "slopeTable"); for _ in 0..<40 where m.session?.q?.vis.contains("<table") != true { m.start("practice", "slopeTable") }
         case "wrong": for _ in 0..<60 { m.start("practice", "bothSides"); m.call("answer", "991"); m.call("answer", "992"); if m.session?.fb?.sol?.work.isEmpty == false { break } }
-        case "right": m.start("practice", "twoStep"); m.engine.debug("st.p=gen('twoStep');while(st.p.type!=='num')st.p=gen('twoStep')"); m.call("answer", m.engine.eval("String(st.p.a)"))
+        case "right": m.start("practice", "twoStep"); Engine.math.debug("st.p=gen('twoStep');while(st.p.type!=='num')st.p=gen('twoStep')"); m.call("answer", Engine.math.eval("String(st.p.a)"))
         case "lesson": m.start("lesson", "bothSides"); m.call("step", true)
         case "boss": m.start("boss")
         case "test": m.start("test", 1.0)
@@ -118,6 +128,39 @@ struct WelcomeView: View {
         case "result": m.start("pre", "[1,2]"); for _ in 0..<60 where m.session?.screen == "question" { m.call("skip") }
         case "rank": m.celebration = Celebration(rank: "Gold III", img: "rk_3_III", unlocks: ["Butter", "Ocean"])
         default: break
+        }
+    }
+    /// One right step.
+    static func demoLine(_ m: AppModel) {
+        guard let l = m.session?.ln else { return }
+        if l.t == "type" { m.call("lnCheck", Engine.math.eval("JSON.stringify(LN.L.s.boxes.map(function(b){return String(b.b)}))")); return }
+        for k in l.picks.indices { m.call("lnPick", k); if m.session?.ln?.step != l.step || m.session?.done == true { return } }
+    }
+}
+extension Demo {
+    static func reading(_ m: AppModel, _ shot: String, _ dress: Bool, _ tab: @escaping (String) -> Void) {
+        m.show("read")
+        Task {
+            if shot != "new" {
+                let lib = await Shelf.classLibrary()
+                for (k, id) in ["window", "paw", "oz", "gift", "callwild"].enumerated() { if let b = lib.first(where: { $0.id == id }) { _ = try? Shelf.add(NewBook(title: b.title, author: b.author, chapters: b.chapters, color: k, library: b.id)) } }
+                let books = Engine.read.get([BookInfo].self, "books") ?? []
+                Engine.read.debug("NATR.debug(\"for(let i=0;i<9;i++){const d=new Date();d.setDate(d.getDate()-i);stats.days[todayKey(d)]={w:i?1400+(i*377)%2600:640,ms:i?600000:200000,g:1000}}stats.finished=2;store.set('pace:stats',stats);store.set('pace:pos:\(books.first { $0.title.contains("Wild") }?.id ?? "")',1240);lib[0].done=Date.now();lib.forEach((m,i)=>m.opened=Date.now()-(4-i)*1e6);saveLib();AtomLocker.addBoxes(1)\")")
+                if dress { Engine.read.debug("NATR.debug(\"stats.days['2026-01-05']={w:900000,ms:2e8,g:1000};store.set('pace:stats',stats)\");NATR.wake();NATR.equip('theme','harbor');NATR.equip('hat','wizard');NATR.equip('nflair','rainbow');NATR.equip('face','round')") }
+                Engine.read.raw("wake"); m.setReading("name", "Maya"); m.refresh(); m.toast = nil; m.celebration = nil
+            }
+            @MainActor func go(_ n: String) { if let b = (Engine.read.get([BookInfo].self, "books") ?? []).first(where: { $0.title.contains(n) }) { m.open(b.id) } }
+            switch shot {
+            case "books": tab("learn")
+            case "classlib", "free": Demo.open = shot; tab("learn")
+            case "rewards", "stats", "settings": tab(shot)
+            case "season", "badges", "themes": Demo.open = shot; tab("rewards")
+            case "reader": go("Wild")
+            case "playing": go("Wild"); try? await Task.sleep(for: .seconds(1)); m.reader?.play()
+            case "recap": go("Wild"); m.reader?.recap = .init(chapter: "I: Into the Primitive", ask: "What problem is the main character facing?")
+            case "done": go("Window"); m.reader?.finished = .init(title: "The Open Window", words: 1208, days: 1, books: 3, wpm: 200)
+            default: break
+            }
         }
     }
 }

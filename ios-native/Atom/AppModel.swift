@@ -12,10 +12,15 @@ final class AppModel: ObservableObject {
     @Published var session: SessionView?
     @Published var celebration: Celebration?
     @Published var toast: String?
-    let engine = Engine.shared
+    /// Which half is on screen: "math" or "read". Rewards, badges and the season page ask this one.
+    @Published var subject = UserDefaults.standard.string(forKey: "subject") ?? "math"
+    @Published var reading: ReadHome?
+    @Published var reader: Reader?          // the open book
+    var engine: Engine { subject == "read" ? .read : .math }
     let sound = SoundBox()
     let voice = AVSpeechSynthesizer()
     private var toasts: [String] = []
+    private var loading = 0
     private var toastTask: Task<Void, Never>?
 
     @Published var ready = false        // the problem makers are loaded
@@ -23,13 +28,25 @@ final class AppModel: ObservableObject {
 
     init() { load() }
 
-    func load() { ready = false; engine.load { [weak self] in self?.refresh(); self?.ready = true } }
+    func load() {
+        ready = false; Fonts.register()
+        loading = 2
+        let done: @MainActor () -> Void = { [weak self] in self?.loading -= 1; if self?.loading == 0 { Engine.read.raw("wake"); self?.refresh(); self?.ready = true } }
+        Engine.math.load(done); Engine.read.load(done)
+    }
+
+    func show(_ next: String) {
+        guard next != subject else { return }
+        engine.hand(to: next == "read" ? .read : .math); subject = next; UserDefaults.standard.set(next, forKey: "subject")
+        if next == "read" { Engine.read.raw("wake") }
+        refresh()
+    }
 
     func refresh() {
         look = engine.get(Look.self, "look") ?? Look()
-        prefs = engine.get(Prefs.self, "settings") ?? Prefs()
-        home = engine.get(HomeInfo.self, "home")
-        units = engine.get([MathUnit].self, "units") ?? []
+        prefs = Engine.math.get(Prefs.self, "settings") ?? Prefs()
+        if subject == "read" { reading = Engine.read.get(ReadHome.self, "home"); if let r = reading { news(r.toasts, r.celeb) } } else { home = Engine.math.get(HomeInfo.self, "home") }
+        if subject == "math" || units.isEmpty { units = Engine.math.get([MathUnit].self, "units") ?? [] }
         sound.style = look.sound; sound.on = prefs.sound
     }
 
@@ -38,8 +55,8 @@ final class AppModel: ObservableObject {
 
     // MARK: Practice sessions
 
-    func start(_ mode: String, _ args: Any...) { take(engine.get(SessionView.self, "go", array: [mode] + args)) }
-    func call(_ name: String, _ args: Any...) { take(engine.get(SessionView.self, name, array: args)) }
+    func start(_ mode: String, _ args: Any...) { take(Engine.math.get(SessionView.self, "go", array: [mode] + args)) }
+    func call(_ name: String, _ args: Any...) { take(Engine.math.get(SessionView.self, name, array: args)) }
 
     private func take(_ v: SessionView?) {
         guard let v else { return }
@@ -50,7 +67,7 @@ final class AppModel: ObservableObject {
         if v.screen == "none" { session = nil; refresh() } else { session = v }
     }
 
-    func leave() { _ = engine.raw("leave"); voice.stopSpeaking(at: .immediate); session = nil; refresh() }
+    func leave() { Engine.math.raw("leave"); voice.stopSpeaking(at: .immediate); session = nil; refresh() }
 
     func say(_ text: String) { toasts.append(text); if toastTask == nil { nextToast() } }
     private func nextToast() {
@@ -88,14 +105,59 @@ final class AppModel: ObservableObject {
     func set(_ key: String, _ value: Any) {
         let json: String
         if let b = value as? Bool { json = b ? "true" : "false" } else { json = String(data: (try? JSONEncoder().encode(String(describing: value))) ?? Data(), encoding: .utf8) ?? "\"\"" }
-        _ = engine.raw("set", [key, json]); refresh()
+        Engine.math.raw("set", [key, json])
+        if key == "name" { Engine.read.raw("set", [key, json]) }
+        refresh()
     }
     func equip(_ cat: String, _ id: String) {
-        _ = engine.raw("equip", [cat, id]); refresh()
+        engine.raw("equip", [cat, id]); refresh()
         if prefs.haptics { Haptic.play("tick") }; if cat == "sound" { sound.play("rank") }
     }
 
-    func restore(_ text: String) -> Bool { let ok = engine.restore(text); if ok { takeoff = true; load() }; return ok }
+    // MARK: Reading
+
+    func open(_ id: String) {
+        guard let r = Reader(id, self) else { say("That book’s words are missing. Remove it and add it again."); return }
+        news(r.state.toasts ?? [], r.state.celeb); reader = r
+    }
+    func closeBook() { reader?.close(); reader = nil; refresh() }
+    func hear(_ word: String) {
+        voice.stopSpeaking(at: .immediate); try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.duckOthers])
+        let u = AVSpeechUtterance(string: word.trimmingCharacters(in: .punctuationCharacters)); u.voice = AVSpeechSynthesisVoice(language: "en-US"); u.rate = 0.42; voice.speak(u)
+        if let s = Engine.read.get(ReaderState.self, "did", "hear") { news(s.toasts ?? [], s.celeb) }
+    }
+    func setReading(_ key: String, _ value: Any) {
+        let json = value is String ? String(data: (try? JSONEncoder().encode(value as? String)) ?? Data(), encoding: .utf8) ?? "\"\"" : "\(value)"
+        Engine.read.raw("set", [key, json])
+    }
+
+    // MARK: Backups: one file with Math, Reading and every book
+
+    func backup() -> String {
+        struct File: Encodable { var format = "atom-app"; var version = 1; var store: [String: String]; var books: [BookText] }
+        Engine.math.raw("exportAll"); Engine.math.hand(to: .read)
+        return (try? JSONEncoder().encode(File(store: Store.shared.data, books: Shelf.all()))).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+    }
+    /// Takes a backup from this app, from learnwithatom.org, or from the older Atom app.
+    func restore(_ text: String) -> Bool {
+        struct File: Decodable { var format: String; var store: [String: String]; var books: [BookText] }
+        if let f = try? JSONDecoder().decode(File.self, from: Data(text.utf8)), f.format == "atom-app" {
+            Shelf.clear(); f.books.forEach(Shelf.save); Store.shared.replace(f.store)
+        } else if Engine.read.raw("restore", [text]) == "ok" {
+            (Engine.read.get([BookText].self, "takeBooks") ?? []).forEach(Shelf.save); Engine.math.raw("importAll", [text])
+        } else if Engine.math.raw("importAll", [text]) != "ok" { return false }
+        Shelf.forgetDictionary(); takeoff = true; load(); return true
+    }
+
+    /// News from Reading: at most three notes at a time, best ones first.
+    func news(_ list: [String], _ c: Celebration?) {
+        if let c { celebration = c; if prefs.haptics { Haptic.play("rank") } }
+        let order = ["Mystery box", "Rank up", "Speed unlocked", "Daily goal", "All 3", "Season reward", "Badge", "Secret", "New theme", "Mission", "New unlocks"]
+        let rank = { (t: String) in order.firstIndex { t.hasPrefix($0) } ?? order.count }
+        let best = list.filter { c == nil || !($0.hasPrefix("Rank up") || $0.hasPrefix("New unlocks")) }.sorted { rank($0) < rank($1) }.prefix(3)
+        best.forEach(say)
+        if !best.isEmpty, c == nil { sound.play("mission") }
+    }
 
     func setReminder(_ time: Date?) {
         let center = UNUserNotificationCenter.current(); center.removeAllPendingNotificationRequests()
@@ -103,17 +165,10 @@ final class AppModel: ObservableObject {
         let parts = Calendar.current.dateComponents([.hour, .minute], from: time)
         Task {
             guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { set("reminder", ""); say("Turn on notifications in Settings first"); return }
-            let c = UNMutableNotificationContent(); c.title = "Time for math"; c.body = "Three quick questions keep your streak going."; c.sound = .default
+            let c = UNMutableNotificationContent(); c.title = "Atom is ready"; c.body = "A few minutes keeps your streak going."; c.sound = .default
             try? await center.add(UNNotificationRequest(identifier: "daily", content: c, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: true)))
             set("reminder", String(format: "%02d:%02d", parts.hour ?? 16, parts.minute ?? 0))
         }
-    }
-}
-
-extension Engine {
-    func get<T: Decodable>(_ type: T.Type, _ name: String, array: [Any]) -> T? {
-        let text = raw(name, array)
-        do { return try JSONDecoder().decode(T.self, from: Data(text.utf8)) } catch { NSLog("ATOM decode %@ %@ %@", name, String(describing: error), String(text.prefix(400))); return nil }
     }
 }
 
