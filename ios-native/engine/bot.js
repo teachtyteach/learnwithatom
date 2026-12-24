@@ -4,6 +4,7 @@ const solve=v=>{ // answers right with chance k
 function turn(v,acc){n++;modes[v.mode]=(modes[v.mode]||0)+1;const ok=Math.random()<acc;
   if(v.canHint&&Math.random()<.1)return J('NAT.hint()');
   if(v.q.type==='choice')return J(`NAT.choose(${ok?v.q.right:(v.q.right+1)%v.q.choices.length})`);
+  if(v.q.type==='drag'){const H=(ok?v.drag.ans:v.drag.h.map(p=>({x:p.x===v.drag.box[1]?p.x-1:p.x+1,y:p.y}))).map(p=>[p.x,p.y]);return J(`NAT.drag(${JSON.stringify(JSON.stringify(H))})`)}
   const a=ev('JSON.stringify(st.p.a)');const A=JSON.parse(a);const f=x=>ok?String(x):String(Math.round(x)+3);
   return Array.isArray(A)?J(`NAT.answer(${JSON.stringify(f(A[0]))},${JSON.stringify(f(A[1]))})`):J(`NAT.answer(${JSON.stringify(f(A))})`)}
 function run(name,cmd,acc,max=400){let v;try{v=J(cmd);if(v.screen==='none'&&!/warm|mystery|test|mist/.test(name))errs[name+' did not start']=cmd;if(name==='rapid'){v=J('NAT.begin()')}

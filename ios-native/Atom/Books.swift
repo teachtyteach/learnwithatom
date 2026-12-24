@@ -24,7 +24,7 @@ struct BookText: Codable, Identifiable {
     var cover: String?
 }
 struct LibraryBook: Decodable, Identifiable {
-    struct Chapter: Codable { var title: String; var text: String }
+    struct Chapter: Codable { var title: String; var text: String; var loose: Bool? }
     var id: String; var title: String; var author: String; var blurb: String; var words: Int; var grade: Int?; var shelf: String?; var chapters: [Chapter]
 }
 
@@ -121,11 +121,14 @@ struct NewBook { var title = ""; var author = ""; var chapters: [LibraryBook.Cha
     }
 
     private static var dictionary = false
-    static func define(_ word: String) async -> WordMeaning? {
+    static func readyDictionary() async {
         if !dictionary, let u = Bundle.main.url(forResource: "dictionary", withExtension: "json") {
             let t = await Task.detached { try? String(contentsOf: u, encoding: .utf8) }.value
             if let t { dictionary = Engine.read.raw("dict", [t]) == "ok" }
         }
+    }
+    static func define(_ word: String) async -> WordMeaning? {
+        await readyDictionary()
         return Engine.read.get(WordMeaning.self, "define", word)
     }
     static func forgetDictionary() { dictionary = false }
@@ -200,19 +203,17 @@ enum Importer {
             x.all("navPoint").forEach { spot($0.kids.first { $0.name == "navLabel" }?.words ?? "", $0.kids.first { $0.name == "content" }?.attr["src"] ?? "", (path(ncx, from: dir) as NSString).deletingLastPathComponent) }
         }
 
-        var out: [LibraryBook.Chapter] = [], n = 0
+        var out: [LibraryBook.Chapter] = []
         for ref in opf.all("itemref") {
             guard let it = ref.attr["idref"].flatMap({ items[$0] }), let href = it.attr["href"] else { continue }
             let p = path(href, from: dir); guard let html = zip.text(p) else { continue }
             let mine = spots.filter { $0.path == p }
-            let parts = HTMLText.split(html, at: mine.map(\.frag).filter { !$0.isEmpty })
+            let parts = HTMLText.split(html, at: mine.map(\.frag).filter { !$0.isEmpty }), found = Set(parts.map(\.frag))
             for (k, part) in parts.enumerated() {
-                guard part.text.contains(where: { $0.isLetter || $0.isNumber }) else { continue }
-                let title = k == 0 ? mine.first { $0.frag.isEmpty }?.title : mine.first { $0.frag == part.frag }?.title
-                if let title { out.append(.init(title: title, text: part.text))
-                } else if spots.isEmpty { n += 1; out.append(.init(title: part.heading.isEmpty ? "Section \(n)" : part.heading, text: part.text))
-                } else if out.isEmpty { out.append(.init(title: "Beginning", text: part.text))
-                } else { out[out.count - 1].text += "\n\n" + part.text }
+                let title = k == 0 ? (mine.first { $0.frag.isEmpty } ?? mine.first { !found.contains($0.frag) })?.title : mine.first { $0.frag == part.frag }?.title
+                guard title != nil || part.text.contains(where: { $0.isLetter || $0.isNumber }) else { continue }
+                // a part with no name in the table of contents belongs to the chapter before it
+                out.append(.init(title: title ?? "", text: part.text, loose: title == nil && !spots.isEmpty))
             }
         }
         guard out.contains(where: { $0.text.count > 20 }) else { throw BookError.empty }
@@ -320,19 +321,29 @@ final class XMLTree: NSObject, XMLParserDelegate {
 }
 
 /// Web page to plain paragraphs, cut at the spots the table of contents points to.
+/// A paragraph that starts with \u{2} is a heading, and one that is only \u{3} is a break between scenes.
 enum HTMLText {
-    struct Part { var frag = ""; var text = ""; var heading = "" }
+    struct Part { var frag = ""; var text = "" }
     private static let blocks: Set<String> = ["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "blockquote", "section", "article", "tr", "pre", "dt", "dd", "figcaption", "hr", "body", "table", "ul", "ol"]
-    private static let named = ["amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": " ", "mdash": "—", "ndash": "–", "lsquo": "‘", "rsquo": "’", "ldquo": "“", "rdquo": "”", "hellip": "…", "eacute": "é", "egrave": "è", "aacute": "á", "iacute": "í", "oacute": "ó", "uacute": "ú", "ntilde": "ñ", "ccedil": "ç", "uuml": "ü", "ouml": "ö", "auml": "ä", "copy": "©", "deg": "°", "frac12": "½", "pound": "£", "shy": ""]
+    private static let named = ["amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": "\u{a0}", "mdash": "—", "ndash": "–", "lsquo": "‘", "rsquo": "’", "ldquo": "“", "rdquo": "”", "hellip": "…", "eacute": "é", "egrave": "è", "aacute": "á", "iacute": "í", "oacute": "ó", "uacute": "ú", "ntilde": "ñ", "ccedil": "ç", "uuml": "ü", "ouml": "ö", "auml": "ä", "copy": "©", "deg": "°", "frac12": "½", "pound": "£", "shy": ""]
     static func plain(_ html: String) -> String { split(html, at: []).map(\.text).joined(separator: "\n\n") }
 
     static func split(_ html: String, at frags: [String]) -> [Part] {
         let s = Array(html.utf8), n = s.count, want = Set(frags)
         var i = 0, parts = [Part()], run: [UInt8] = [], skip: String?, head = false, title: [UInt8] = []
-        func flush() { if !run.isEmpty { parts[parts.count - 1].text += entities(String(decoding: run, as: UTF8.self)); run.removeAll(keepingCapacity: true) } }
+        var note = -1, link = false, hash = false                 // a small raised number that points to a footnote
+        var para = -1, paras = 0, gaps = 0, art = false           // empty lines used as a break between scenes
+        var drop = -1, dropTag = "", glue = false, held = 0       // a big first letter, cut off from its word
+        func flush() { if !run.isEmpty { parts[parts.count - 1].text += entities(String(decoding: run, as: UTF8.self)); run.removeAll(keepingCapacity: true) }; note = -1; para = -1; drop = -1 }
         while i < n {
             if s[i] != 60 { // <
-                if skip == nil { let c: UInt8 = s[i] == 10 || s[i] == 13 || s[i] == 9 ? 32 : s[i]; run.append(c); if head { title.append(c) } }
+                if skip == nil {
+                    let c: UInt8 = s[i] == 10 || s[i] == 13 || s[i] == 9 ? 32 : s[i]
+                    if head { title.append(c) } else {
+                        if glue { if c == 32 { held += 1; i += 1; continue }; if held > 0, !(97...122).contains(c) { run.append(32) }; glue = false; held = 0 }
+                        run.append(c)
+                    }
+                }
                 i += 1; continue
             }
             if i + 3 < n, s[i + 1] == 33, s[i + 2] == 45, s[i + 3] == 45 { // comment
@@ -341,16 +352,48 @@ enum HTMLText {
             var j = i + 1, quote: UInt8 = 0
             while j < n { if quote != 0 { if s[j] == quote { quote = 0 } } else if s[j] == 34 || s[j] == 39 { quote = s[j] } else if s[j] == 62 { break }; j += 1 }
             let tag = String(decoding: s[min(i + 1, n)..<min(j, n)], as: UTF8.self); i = j + 1
-            let close = tag.hasPrefix("/"), name = String(tag.drop { $0 == "/" }.prefix { $0.isLetter || $0.isNumber }).lowercased()
+            let close = tag.hasPrefix("/"), solo = tag.hasSuffix("/"), name = String(tag.drop { $0 == "/" }.prefix { $0.isLetter || $0.isNumber }).lowercased()
             if let k = skip { if close, name == k { skip = nil }; continue }
-            if ["script", "style", "head", "nav", "title"].contains(name), !close, !tag.hasSuffix("/") { skip = name; continue }
-            if !want.isEmpty, !close, let id = mark(tag), want.contains(id) { flush(); parts.append(Part(frag: id)) }
-            if name == "br" { run.append(10) } else if blocks.contains(name) { run += [10, 10] }
-            if ["h1", "h2", "h3"].contains(name) {
-                if close, head { head = false; flush(); if parts[parts.count - 1].heading.isEmpty { parts[parts.count - 1].heading = String(entities(String(decoding: title, as: UTF8.self)).split(whereSeparator: \.isWhitespace).joined(separator: " ").prefix(90)) } } else if !close { head = true; title = [] }
+            if !close, !solo {
+                if ["script", "style", "head", "nav", "title", "svg"].contains(name) { skip = name; continue }
+                if ["a", "aside", "span", "div"].contains(name), tag.contains("noteref") || tag.contains("pagebreak") || (name == "aside" && tag.contains("footnote")) { skip = name; continue }
             }
+            if !want.isEmpty, !close, let id = mark(tag), want.contains(id) { flush(); parts.append(Part(frag: id)) }
+            if ["h1", "h2", "h3", "h4"].contains(name) {
+                if !close { if !solo { head = true; title = [] } } else if head {
+                    head = false; let t = entities(String(decoding: title, as: UTF8.self)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                    if !t.isEmpty { run += Array("\n\n\u{2}\(t)\n\n".utf8) }
+                }
+                continue
+            }
+            if head { if name == "br" || blocks.contains(name) { title.append(32) }; continue }
+            switch name {
+            case "br": run.append(10)
+            case "hr": run += Array("\n\n\u{3}\n\n".utf8)
+            case "img", "image": art = true
+            case "a": hash = !close && tag.contains("#"); if hash { link = true }
+            case "sup":
+                if !close { note = solo ? -1 : run.count; link = hash } else if note >= 0, note <= run.count { if link, run.count - note < 14 { run.removeSubrange(note...) }; note = -1 }
+            default: break
+            }
+            if name == "p" || name == "div" {
+                if !close { para = run.count; art = false } else if para >= 0, para <= run.count {
+                    if name == "p" { paras += 1 }
+                    if !art, run.count - para > 1, run.count - para < 60 {
+                        let t = entities(String(decoding: run[para...], as: UTF8.self))
+                        if t.contains("\u{a0}"), !t.contains(where: { !$0.isWhitespace && $0 != "\u{a0}" }) { gaps += 1; run += [10, 10, 4, 10, 10] }
+                    }
+                    para = -1
+                }
+            }
+            if !close, !solo, tag.contains("rop"), tag.range(of: #"class\s*=\s*["'][^"']*drop[-_]?cap"#, options: [.regularExpression, .caseInsensitive]) != nil { drop = run.count; dropTag = name
+            } else if close, drop >= 0, name == dropTag, drop <= run.count { let t = String(decoding: run[drop...], as: UTF8.self); glue = (1...3).contains(t.count) && t != "A" && t != "I" && t.allSatisfy(\.isLetter); held = 0; drop = -1 }
+            if name != "hr", blocks.contains(name) { run += [10, 10] }
         }
-        flush(); return parts
+        flush()
+        let real = gaps > 0 && gaps * 5 < paras
+        for k in parts.indices where gaps > 0 { parts[k].text = parts[k].text.replacingOccurrences(of: "\u{4}", with: real ? "\u{3}" : "") }
+        return parts
     }
     private static func mark(_ tag: String) -> String? {
         guard let r = tag.range(of: #"\b(id|name)\s*=\s*["'][^"']+["']"#, options: .regularExpression), let q = tag[r].firstIndex(where: { $0 == "\"" || $0 == "'" }) else { return nil }

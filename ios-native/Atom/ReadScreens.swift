@@ -38,6 +38,7 @@ struct ReadHomeView: View {
     @Environment(\.palette) private var palette
     @State private var season = false
     @State private var library = false
+    @State private var fun = false
 
     var body: some View {
         NavigationStack {
@@ -57,6 +58,10 @@ struct ReadHomeView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $season) { SeasonView() }
             .navigationDestination(isPresented: $library) { ClassLibraryView() }
+            .navigationDestination(isPresented: $fun) { BreakView() }
+            #if DEBUG
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("demo-fun"))) { _ in fun = true }
+            #endif
         }
     }
 
@@ -158,15 +163,25 @@ struct ReadHomeView: View {
     private func extras(_ h: ReadHome) -> some View {
         VStack(spacing: 10) {
             if let e = h.event { Card(padding: 12) { VStack(spacing: 6) { HStack { Image(systemName: "sparkles").foregroundStyle(Color(hex: e.color)); Text(e.name).font(.subheadline.weight(.semibold)); Spacer(); Text(e.left <= 0 ? "Last day" : "\(e.left) days left").font(.footnote).foregroundStyle(palette.muted) }; Bar(value: Double(e.have) / Double(max(1, e.of)), color: Color(hex: e.color), height: 5) } } }
-            Button { season = true } label: {
-                Card(padding: 12) {
-                    HStack(spacing: 12) {
-                        Text("\(h.season.level)").font(.system(.headline, design: .rounded, weight: .heavy)).foregroundStyle(.white).frame(width: 36, height: 36).background(Color(hex: h.season.color), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                        VStack(alignment: .leading, spacing: 4) { Text("Season: " + h.season.name).font(.subheadline.weight(.semibold)); Bar(value: h.season.level >= 100 ? 1 : h.season.xp / max(1, h.season.need), color: Color(hex: h.season.color), height: 5) }
-                        Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(palette.muted)
+            HStack(spacing: 10) {
+                Button { season = true } label: {
+                    Card(padding: 12) {
+                        HStack(spacing: 10) {
+                            Text("\(h.season.level)").font(.system(.headline, design: .rounded, weight: .heavy)).foregroundStyle(.white).frame(width: 36, height: 36).background(Color(hex: h.season.color), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                            VStack(alignment: .leading, spacing: 5) { Text(h.season.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75); Bar(value: h.season.level >= 100 ? 1 : h.season.xp / max(1, h.season.need), color: Color(hex: h.season.color), height: 5) }
+                        }
                     }
-                }
-            }.buttonStyle(Press())
+                }.buttonStyle(Press()).accessibilityLabel("Season: \(h.season.name), level \(h.season.level)")
+                Button { fun = true } label: {
+                    Card(padding: 12) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "gamecontroller.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(.white).frame(width: 36, height: 36).background(Color(hex: "#7a5cf0").gradient, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                            VStack(alignment: .leading, spacing: 0) { Text("Break room").font(.subheadline.weight(.semibold)); Text("Games and calm").font(.caption).foregroundStyle(palette.muted) }.lineLimit(1).minimumScaleFactor(0.75)
+                            Spacer(minLength: 0)
+                        }
+                    }
+                }.buttonStyle(Press()).accessibilityLabel("Break room")
+            }
         }
     }
 }
@@ -182,6 +197,8 @@ struct LibraryView: View {
     @State private var page: String?
     @State private var picking = false
     @State private var pasting = false
+    @State private var looking = false
+    private var web: Bool { (Engine.read.get(ReadPrefs.self, "settings") ?? ReadPrefs()).web }
     @State private var busy = false
     @State private var problem: String?
     @State private var removing: BookInfo?
@@ -209,19 +226,21 @@ struct LibraryView: View {
             .modifier(SearchIfNeeded(on: books.count > 11, text: $find))
             .navigationDestination(item: $page) { p in if p == "free" { FreeBooksView() } else { ClassLibraryView() } }
             .sheet(isPresented: $pasting) { PasteSheet { b in add { b } }.themed(palette).environmentObject(model) }
+            .sheet(isPresented: $looking) { ArticleSheet { b in add { b } }.themed(palette).environmentObject(model) }
             .fileImporter(isPresented: $picking, allowedContentTypes: [.epub, .pdf, .plainText, .html, UTType(filenameExtension: "md") ?? .plainText]) { r in if case .success(let u) = r { add { try Importer.open(u) } } }
             .alert("That didn’t work", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) { Button("OK") {} } message: { Text(problem ?? "") }
             .alert("Remove this book?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) { Button("Remove", role: .destructive) { if let b = removing { Shelf.remove(b.id); load() } }; Button("Cancel", role: .cancel) {} } message: { Text("Your place, bookmarks and recaps for it go away too. Your words still count.") }
             .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) { TextField("Title", text: $newName); Button("Save") { if let b = renaming { Engine.read.raw("rename", [b.id, newName]); load() } }; Button("Cancel", role: .cancel) {} }
             .onAppear(perform: load).onChange(of: model.reader == nil) { _, closed in if closed { load() } }
             #if DEBUG
-            .onAppear { if ["classlib", "free"].contains(Demo.open) { page = Demo.open; Demo.open = "" } }
+            .onAppear { if ["classlib", "free"].contains(Demo.open) { page = Demo.open; Demo.open = "" }; if Demo.open.hasPrefix("web:") { looking = true } }
             #endif
         }
     }
     @ViewBuilder private var adds: some View {
         Button { page = "class" } label: { Label("Stories and classics", systemImage: "books.vertical") }
         Button { page = "free" } label: { Label("Find free books", systemImage: "magnifyingglass") }
+        if web { Button { looking = true } label: { Label("Topics and articles", systemImage: "globe") } }
         Button { picking = true } label: { Label("Open a file (EPUB, PDF, text)", systemImage: "folder") }
         Button { pasting = true } label: { Label("Paste text", systemImage: "doc.on.clipboard") }
     }
@@ -231,6 +250,7 @@ struct LibraryView: View {
             Text("What do you want to read?").font(.system(.title2, design: .serif, weight: .bold)).multilineTextAlignment(.center)
             VStack(spacing: 10) {
                 Button("Stories and classics") { page = "class" }.buttonStyle(PrimaryButton()); Button("Find free books") { page = "free" }.buttonStyle(QuietButton())
+                if web { Button("Topics and articles") { looking = true }.buttonStyle(QuietButton()) }
                 Button("Open a file") { picking = true }.buttonStyle(QuietButton()); Button("Paste text") { pasting = true }.buttonStyle(QuietButton())
             }.frame(maxWidth: 360)
         }.padding(24)

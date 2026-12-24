@@ -20,6 +20,7 @@ struct HomeView: View {
                         ViewThatFits(in: .vertical) {
                             page(h, wide, false).frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
                             page(h, wide, true).frame(maxHeight: .infinity, alignment: .top)
+                            page(h, wide, true, false).frame(maxHeight: .infinity, alignment: .top)     // the season is in Rewards too
                             ScrollView { page(h, wide, true) }.scrollIndicators(.hidden)
                         }.frame(maxWidth: wide ? 1040 : 640).frame(maxWidth: .infinity)
                     }
@@ -31,11 +32,11 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder private func page(_ h: HomeInfo, _ wide: Bool, _ snug: Bool) -> some View {
+    @ViewBuilder private func page(_ h: HomeInfo, _ wide: Bool, _ snug: Bool, _ pass: Bool = true) -> some View {
         VStack(spacing: snug ? 8 : 12) {
             SubjectSwitch()
             if wide { HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { hero(h, snug); goButton(h, snug); seasonRow(h) }; VStack(spacing: 12) { today(h, snug); missions(h, snug) } }
-            } else { hero(h, snug); goButton(h, snug); today(h, snug); missions(h, snug); if !snug || h.pre != 2 || h.started { seasonRow(h) } }
+            } else { hero(h, snug); goButton(h, snug); today(h, snug); missions(h, snug); if pass, !snug || h.pre != 2 || h.started { seasonRow(h) } }
         }.padding(.horizontal, 16).padding(.vertical, snug ? 4 : 8)
     }
 
@@ -65,7 +66,9 @@ struct HomeView: View {
     @ViewBuilder private func goButton(_ h: HomeInfo, _ snug: Bool) -> some View {
         if h.pre == 1 { big("Finish your starting check", "Picks up where you stopped", "flag.checkered", snug: snug) { model.start("pre") }
         } else if h.pre == 2, !h.started { big("Find your starting spot", "A short check. Not graded.", "flag.checkered", snug: snug) { picking = true } }
-        if let go = h.go, h.pre != 1 { big(go.first ? "Start learning" : "Continue", "\(go.label) · \(go.name)", "play.fill", quiet: h.pre == 2 && !h.started, snug: snug) { model.start("practice", go.topic) } }
+        let fresh = h.pre == 2 && !h.started, ten = h.t10, open = ten?.done != true && h.pre != 1
+        if open, let t = ten { big("Today’s 10", t.have > 0 ? "\(t.have) done. \(t.of - t.have) to go." : "Ten problems picked for you", "bolt.fill", quiet: fresh, snug: snug) { model.start("t10") } }
+        if let go = h.go, h.pre != 1, !fresh { big(go.first ? "Start learning" : "Continue", "\(go.label) · \(go.name)", "play.fill", quiet: open, snug: snug) { model.start("practice", go.topic) } }
     }
     private func big(_ t: String, _ s: String, _ icon: String, quiet: Bool = false, snug: Bool, _ go: @escaping () -> Void) -> some View {
         Button(action: go) {
@@ -83,7 +86,7 @@ struct HomeView: View {
     private func today(_ h: HomeInfo, _ snug: Bool) -> some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: snug ? 7 : 10) {
             tile("Warm-up", h.warm ? "Done today" : "3 quick ones", "sun.max.fill", palette.flame, done: h.warm, snug: snug) { model.start("warm") }
-            if h.canReview { tile("Smart Review", "8 for you", "arrow.triangle.2.circlepath", Color(hex: "#2f8cf5"), snug: snug) { model.start("review") }
+            if h.t10?.done == true { tile("Today’s 10", "Done. 10 more?", "bolt.fill", Color(hex: "#2f8cf5"), done: true, snug: snug) { model.start("t10more") }
             } else { tile("Boss of the Week", h.boss.beat ? "Beaten!" : h.boss.name, "shield.lefthalf.filled", Color(hex: h.boss.color), done: h.boss.beat, snug: snug) { model.start("boss") } }
             tile("Mystery", h.mystery.isEmpty ? "One try" : h.mystery == "win" ? "Solved" : "New tomorrow", "questionmark.circle.fill", Color(hex: "#7c4fe0"), done: !h.mystery.isEmpty, snug: snug) { model.start("mystery") }
             tile("Quick Play", h.best > 0 ? "Best: \(h.best)" : "60 seconds", "bolt.fill", Color(hex: "#c49412"), snug: snug) { model.start("rapid") }
@@ -242,14 +245,14 @@ struct RewardsView: View {
     #if DEBUG
     @State private var demo: String?
     #endif
-    private let icons = ["theme": "paintpalette.fill", "title": "textformat", "accent": "circle.lefthalf.filled", "celeb": "party.popper.fill", "sound": "music.note", "stamp": "seal.fill", "nflair": "character.cursor.ibeam", "font": "textformat.abc", "pivot": "scope", "wfx": "sparkles", "greet": "bubble.left.fill"]
-    private let tints = ["theme": "#2f8cf5", "title": "#7c4fe0", "accent": "#d6327f", "celeb": "#e8670f", "sound": "#0f9aa8", "stamp": "#c8281f", "nflair": "#e8670f", "font": "#3b4a63", "pivot": "#c8281f", "wfx": "#0f9aa8", "greet": "#1c9a5c"]
+    private let icons = ["theme": "paintpalette.fill", "title": "textformat", "accent": "circle.lefthalf.filled", "celeb": "party.popper.fill", "conf": "party.popper.fill", "sound": "music.note", "chime": "music.note", "stamp": "seal.fill", "nflair": "character.cursor.ibeam", "font": "textformat.abc", "pivot": "scope", "wfx": "sparkles", "greet": "bubble.left.fill"]
+    private let tints = ["theme": "#2f8cf5", "title": "#7c4fe0", "accent": "#d6327f", "celeb": "#e8670f", "conf": "#e8670f", "sound": "#0f9aa8", "chime": "#7a5cf0", "stamp": "#c8281f", "nflair": "#e8670f", "font": "#3b4a63", "pivot": "#c8281f", "wfx": "#0f9aa8", "greet": "#1c9a5c"]
     private let dress = ["hat": ("crown.fill", "#8b5a2b"), "face": ("eyeglasses", "#3b4a63"), "neck": ("bag.fill", "#1c9a5c"), "atomc": ("paintbrush.pointed.fill", "#d7372b")]
     var body: some View {
         NavigationStack {
             ZStack {
                 ThemeBackground()
-                ViewThatFits(in: .vertical) { page.fixedSize(horizontal: false, vertical: true); ScrollView { page }.scrollIndicators(.hidden) }.frame(maxWidth: 760, maxHeight: .infinity, alignment: UIDevice.current.userInterfaceIdiom == .pad ? .center : .top)
+                ViewThatFits(in: .vertical) { page(2, true).fixedSize(horizontal: false, vertical: true); page(3, true).fixedSize(horizontal: false, vertical: true); page(3, false).fixedSize(horizontal: false, vertical: true); page(4, false).fixedSize(horizontal: false, vertical: true); ScrollView { page(2, true) }.scrollIndicators(.hidden) }.frame(maxWidth: 760, maxHeight: .infinity, alignment: UIDevice.current.userInterfaceIdiom == .pad ? .center : .top)
             }
             .navigationTitle("Rewards").navigationBarTitleDisplayMode(.inline)
             .onAppear(perform: load).onChange(of: model.look) { _, _ in load() }
@@ -260,37 +263,46 @@ struct RewardsView: View {
             #endif
         }
     }
-    private var page: some View {
-        VStack(spacing: 12) {
-            Card(padding: 14) {
+    /// Two columns when there is room. Small screens get three, and the smallest leave out the big Atom.
+    private func page(_ cols: Int, _ head: Bool) -> some View {
+        VStack(spacing: cols >= 3 ? 9 : 12) {
+            if head { Card(padding: 14) {
                 HStack(spacing: 14) {
                     AtomView(look: model.look, float: !model.prefs.simple).frame(width: 96, height: 102)
                     VStack(alignment: .leading, spacing: 4) { Text(model.prefs.name.isEmpty ? "Your Atom" : model.prefs.name + "’s Atom").font(.system(.title3, design: .serif, weight: .bold)); Text(model.look.title).foregroundStyle(palette.muted); HStack(spacing: 6) { ArtImage(name: rank.0).frame(width: 28, height: 28); Text(rank.1).font(.subheadline.weight(.semibold)) } }
                     Spacer(minLength: 0)
                 }
-            }
+            } }
             HStack(spacing: 10) {
-                NavigationLink { SeasonView() } label: { wide("ticket.fill", season?.color ?? "#c8281f", "Season pass", "Level \(season?.level ?? 1)") }.buttonStyle(Press())
-                NavigationLink { BadgesView() } label: { wide("medal.fill", "#d69a0c", "Badges", "See them all") }.buttonStyle(Press())
+                NavigationLink { SeasonView() } label: { wide("ticket.fill", season?.color ?? "#c8281f", read ? "Season" : "Season pass", "Level \(season?.level ?? 1)") }.buttonStyle(Press())
+                NavigationLink { BadgesView() } label: { wide("medal.fill", "#d69a0c", "Badges", "See all") }.buttonStyle(Press())
+                if read, let r = model.reading {
+                    Button { if r.boxes > 0 { box = true } else { model.say(r.boxDays == 1 ? "One more day of missions to the next box" : "\(r.boxDays) more days of missions to the next box") } } label: { wide("shippingbox.fill", r.boxes > 0 ? "#d69a0c" : "#5b6b8c", "Box", r.boxes > 0 ? "Open it!" : r.boxDays == 1 ? "1 more day" : "\(r.boxDays) more days") }.buttonStyle(Press()).accessibilityLabel("Mystery box")
+                }
             }
-            if read, let r = model.reading {
-                Button { if r.boxes > 0 { box = true } else { model.say(r.boxDays == 1 ? "One more day of missions to the next box" : "\(r.boxDays) more days of missions to the next box") } } label: { wide("shippingbox.fill", r.boxes > 0 ? "#d69a0c" : "#5b6b8c", "Mystery box", r.boxes > 0 ? "\(r.boxes) to open!" : "\(r.boxDays) more mission day\(r.boxDays == 1 ? "" : "s")") }.buttonStyle(Press())
-            }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: cols >= 3 ? 8 : 10), count: cols), spacing: cols >= 3 ? 8 : 10) {
                 ForEach(cats) { c in
                     NavigationLink { RewardListView(cat: c) } label: {
-                        HStack(spacing: 10) {
+                        if cols >= 3 { small(c, cols == 4) } else { HStack(spacing: 10) {
                             icon(dress[c.id]?.0 ?? icons[c.id] ?? "star.fill", dress[c.id]?.1 ?? tints[c.id] ?? "#5b6b8c")
                             VStack(alignment: .leading, spacing: 3) { Text(c.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8); HStack(spacing: 6) { Bar(value: Double(c.have) / Double(max(1, c.of)), color: palette.accent, height: 4); Text("\(c.have)/\(c.of)").font(.caption2.monospacedDigit()).foregroundStyle(palette.muted).fixedSize() } }
-                        }.padding(11).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
+                        }.padding(11).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle()) }
                     }.buttonStyle(Press()).accessibilityLabel("\(c.name), \(c.have) of \(c.of)")
                 }
             }
         }.padding(.horizontal, 16).padding(.vertical, 6)
     }
+    private func small(_ c: RewardCat, _ tiny: Bool) -> some View {
+        VStack(spacing: tiny ? 1 : 3) {
+            icon(dress[c.id]?.0 ?? icons[c.id] ?? "star.fill", dress[c.id]?.1 ?? tints[c.id] ?? "#5b6b8c")
+            Text(c.name).font((tiny ? Font.caption2 : .caption).weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            Text("\(c.have)/\(c.of)").font(.caption2.monospacedDigit()).foregroundStyle(palette.muted)
+        }.padding(.vertical, tiny ? 5 : 7).padding(.horizontal, tiny ? 3 : 6).frame(maxWidth: .infinity).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 16, style: .continuous)).contentShape(Rectangle())
+    }
     private func wide(_ i: String, _ hex: String, _ t: String, _ s: String) -> some View {
-        HStack(spacing: 10) { icon(i, hex); VStack(alignment: .leading, spacing: 0) { Text(t).font(.subheadline.weight(.semibold)).lineLimit(1); Text(s).font(.caption).foregroundStyle(palette.muted).lineLimit(1) }; Spacer(minLength: 0) }
-            .padding(12).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
+        let words = VStack(alignment: read ? .center : .leading, spacing: 0) { Text(t).font(.subheadline.weight(.semibold)).lineLimit(1); Text(s).font(.caption).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.8) }
+        return Group { if read { VStack(spacing: 5) { icon(i, hex); words }.frame(maxWidth: .infinity) } else { HStack(spacing: 10) { icon(i, hex); words; Spacer(minLength: 0) } } }
+            .padding(read ? 10 : 12).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
     }
     private func load() { cats = model.engine.get([RewardCat].self, "cats") ?? [] }
     private var read: Bool { model.subject == "read" }
@@ -305,25 +317,27 @@ struct RewardListView: View {
     @Environment(\.palette) private var palette
     @State private var items: [RewardItem] = []
     @State private var locked: RewardItem?
+    @State private var burst = 0
     private var dress: Bool { ["hat", "face", "neck", "atomc"].contains(cat.id) }
     private var sorted: [RewardItem] { items.filter(\.on) + items.filter { !$0.on }.sorted { p($0) > p($1) } }
     private func p(_ i: RewardItem) -> Double { i.of > 0 ? i.have / i.of : 0 }
 
     var body: some View {
         ScrollView {
-            if ["title", "sound", "greet", "nflair", "font"].contains(cat.id) {
+            if ["title", "sound", "chime", "greet", "nflair", "font"].contains(cat.id) {
                 LazyVStack(spacing: 8) { ForEach(sorted) { i in tap(i) { row(i) } } }.padding(16)
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 170), spacing: 12)], spacing: 12) { ForEach(sorted) { i in tap(i) { tile(i) } } }.padding(16)
             }
         }
         .background { ThemeBackground() }.navigationTitle(cat.name).navigationBarTitleDisplayMode(.inline)
+        .overlay { if burst > 0 { ConfettiView(emoji: model.look.celeb).id(burst).ignoresSafeArea() } }
         .safeAreaInset(edge: .top) { if dress { AtomView(look: model.look, float: true).frame(height: 138).frame(maxWidth: .infinity).padding(.vertical, 6).background(.bar) } }
         .onAppear { items = model.engine.get([RewardItem].self, "items", cat.id) ?? [] }
         .sheet(item: $locked) { i in LockedSheet(cat: cat.id, item: i).presentationDetents([.height(330)]).presentationDragIndicator(.visible).themed(palette).environmentObject(model) }
     }
     private func tap<V: View>(_ i: RewardItem, @ViewBuilder _ v: () -> V) -> some View {
-        Button { if i.on { withAnimation(.snappy) { model.equip(cat.id, i.id); items = model.engine.get([RewardItem].self, "items", cat.id) ?? [] } } else { locked = i } } label: { v() }
+        Button { if i.on { withAnimation(.snappy) { model.equip(cat.id, i.id); if ["conf", "celeb"].contains(cat.id), !model.prefs.simple { burst += 1 }; items = model.engine.get([RewardItem].self, "items", cat.id) ?? [] } } else { locked = i } } label: { v() }
             .buttonStyle(Press()).accessibilityLabel("\(i.name). \(i.use ? "In use" : i.on ? "Unlocked" : "Locked. " + i.need)")
     }
     private func tile(_ i: RewardItem) -> some View {
@@ -367,7 +381,7 @@ struct RewardPicture: View {
         case "pivot": Text("\(Text("re"))\(Text("a").foregroundStyle(colors.first.map { Color(hex: $0) } ?? palette.accent))\(Text("d"))").font(.system(size: 30, weight: .semibold, design: .serif)).foregroundStyle(palette.ink)
         case "wfx": Text("Aa").font(.system(size: 34, weight: .bold, design: .serif)).foregroundStyle(palette.ink).modifier(WordFX(kind: id, color: palette.accent))
         case "nflair": if colors.count > 1 { LinearGradient(colors: colors.map { Color(hex: $0) }, startPoint: .leading, endPoint: .trailing).overlay { Text("Aa").font(.system(.title3, design: .serif, weight: .bold)).foregroundStyle(.white) } } else { Image(systemName: "character.cursor.ibeam").font(.title2).foregroundStyle(palette.muted) }
-        case "title", "greet", "font", "sound": Image(systemName: cat == "sound" ? "music.note" : cat == "greet" ? "bubble.left.fill" : "textformat").font(.title2).foregroundStyle(palette.muted)
+        case "title", "greet", "font", "sound", "chime": Image(systemName: cat == "sound" || cat == "chime" ? "music.note" : cat == "greet" ? "bubble.left.fill" : "textformat").font(.title2).foregroundStyle(palette.muted)
         case "accent": if colors.count == 2 { HStack(spacing: 0) { Color(hex: colors[0]); Color(hex: colors[1]) } } else { palette.accent.overlay { Text("Theme").font(.caption.weight(.bold)).foregroundStyle(.white) } }
         default: Text(id == "none" ? "–" : img).font(.system(size: 44))
         }
@@ -417,7 +431,7 @@ struct SeasonView: View {
                     ForEach(s.items) { i in
                         HStack(spacing: 13) {
                             Text("\(i.lvl)").font(.subheadline.weight(.bold).monospacedDigit()).foregroundStyle(i.got ? .white : palette.ink).frame(width: 36, height: 30).background(i.got ? c : palette.ink.opacity(0.09), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                            Group { if i.cat == "title" { Image(systemName: "textformat").font(.title2).foregroundStyle(palette.muted) } else if i.cat == "sound" { Image(systemName: "music.note").font(.title2).foregroundStyle(palette.muted) } else { RewardPicture(cat: i.cat, id: i.id, img: i.img, colors: i.c ?? []) } }.frame(width: 52, height: 46).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            Group { if i.cat == "title" { Image(systemName: "textformat").font(.title2).foregroundStyle(palette.muted) } else if i.cat == "sound" || i.cat == "chime" { Image(systemName: "music.note").font(.title2).foregroundStyle(palette.muted) } else { RewardPicture(cat: i.cat, id: i.id, img: i.img, colors: i.c ?? []) } }.frame(width: 52, height: 46).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                             VStack(alignment: .leading, spacing: 0) { Text(i.name).lineLimit(1).minimumScaleFactor(0.8); Text(i.label).font(.caption).foregroundStyle(palette.muted) }
                             Spacer(minLength: 0); Image(systemName: i.got ? "checkmark.circle.fill" : "lock.fill").foregroundStyle(i.got ? palette.good : palette.muted.opacity(0.6))
                         }
@@ -606,7 +620,7 @@ struct ReadSettings: View {
     var body: some View {
         Section("Reading") {
             Stepper("Daily goal: \(p.goal.formatted()) words", value: Binding(get: { p.goal }, set: { save("goal", $0) }), in: 1000...20000, step: 500)
-            Toggle("Streak counts weekdays only", isOn: flag("weekdays", p.weekdays)); Toggle("Start slow, then speed up", isOn: flag("ramp", p.ramp)); Toggle("Speed tips", isOn: flag("coach", p.coach)); Toggle("One question after a chapter", isOn: flag("recap", p.recap))
+            Toggle("Streak counts weekdays only", isOn: flag("weekdays", p.weekdays)); Toggle("Start slow, then speed up", isOn: flag("ramp", p.ramp)); Toggle("Speed tips", isOn: flag("coach", p.coach)); Toggle("One question after a chapter", isOn: flag("recap", p.recap)); Toggle("Wikipedia and web articles", isOn: flag("web", p.web))
             Picker("Rest your eyes", selection: Binding(get: { p.eyes }, set: { save("eyes", $0) })) { Text("Off").tag(0); Text("Every 10 min").tag(10); Text("Every 20 min").tag(20); Text("Every 30 min").tag(30) }
             Button { if p.free { Engine.read.raw("free", [false]); load() } else { word = ""; asking = true } } label: { HStack { Text("Speed limit").foregroundStyle(palette.ink); Spacer(); Text(p.free ? "Unlocked" : "\(p.cap) wpm").foregroundStyle(palette.muted); Image(systemName: p.free ? "lock.open.fill" : "lock.fill").font(.footnote).foregroundStyle(palette.muted) } }
         }
@@ -622,8 +636,8 @@ struct AboutView: View {
     var body: some View {
         List {
             Group {
-                Section("Privacy") { Text("Atom has no accounts, no ads and no tracking. Your name, answers, books and rewards stay on this device."); Text("Find free books is the one thing that uses the internet. It sends only the words you search for and the book you pick."); Text("A backup is a file you save yourself. You choose where it goes.") }
-                Section("About") { Text("Made by Mr. Lovrien, an 8th grade math teacher."); LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") }
+                Section("Privacy") { Text("Atom has no accounts, no ads and no tracking. Your name, answers, books and rewards stay on this device."); Text("Two things use the internet: Find free books, and Topics and articles. They send only the words you search for and the book or page you pick."); Text("A backup is a file you save yourself. You choose where it goes.") }
+                Section("About") { Text("Made by Mr. Lovrien, an 8th grade math teacher."); Text("Topics come from Wikipedia, shared under CC BY-SA 4.0."); LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") }
             }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
         }.scrollContentBackground(.hidden).background { ThemeBackground() }.navigationTitle("Privacy and about").navigationBarTitleDisplayMode(.inline)
     }

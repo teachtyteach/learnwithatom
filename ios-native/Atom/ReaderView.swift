@@ -7,19 +7,19 @@ struct ReaderState: Decodable {
     struct Finished: Decodable, Identifiable { var title: String; var words: Int; var days: Int; var books: Int; var wpm: Int; var id: String { title } }
     var pos: Int?; var words: Int?; var day: Int?; var goal: Int?; var chapter: Int?; var minsLeft: Int?; var chapterLeft: Int?; var wpm: Int?; var cap: Int?
     var id: String?; var title: String?; var total: Int?; var marks: [Int]?; var chapters: [Chapter]?
-    var recap: Recap?; var finished: Finished?; var ended: Bool?; var tryWpm: Int?
+    var recap: Recap?; var finished: Finished?; var ended: Bool?; var tryWpm: Int?; var start: Int?
     var toasts: [String]?; var celeb: Celebration?
 }
 struct ReadPrefs: Decodable, Equatable {
     var name = ""; var goal = 1000; var weekdays = false; var chunk = 1; var size = 44.0; var pivotOn = true; var bold = false; var ramp = true; var coach = true; var recap = true
-    var rewind = 5; var ls = 0.0; var eyes = 20; var cap = 250; var free = false; var next = ""
+    var rewind = 5; var ls = 0.0; var eyes = 20; var cap = 250; var free = false; var next = ""; var web = true
 }
 
 /// Shows the words of one book, one after another, and keeps track of what was really read.
 @MainActor @Observable
 final class Reader: Identifiable {
     let id: String
-    let title: String, words: [String], ends: Set<Int>, chapters: [ReaderState.Chapter]
+    let title: String, words: [String], ends: Set<Int>, breaks: Set<Int>, chapters: [ReaderState.Chapter], start: Int
     private(set) var cur = 0
     private(set) var last = 0               // last word of the group on screen
     private(set) var playing = false
@@ -28,7 +28,12 @@ final class Reader: Identifiable {
     var prefs: ReadPrefs
     var recap: ReaderState.Recap?
     var finished: ReaderState.Finished?
+    var won: ReaderState.Finished?          // the big moment, before the numbers
     var rest = false                        // time to look far away
+    private(set) var card: ReaderState.Chapter?   // the name of a new chapter, before its first word
+    @ObservationIgnored private var cardAt = -1
+    @ObservationIgnored private var notes: [String] = []
+    @ObservationIgnored private var cheer: Celebration?
     @ObservationIgnored weak var model: AppModel?
     @ObservationIgnored private var from = 0
     @ObservationIgnored private var since = 0.0
@@ -44,13 +49,13 @@ final class Reader: Identifiable {
         guard let book = Shelf.text(id) else { return nil }
         let chs = String(data: (try? JSONEncoder().encode(book.chapters)) ?? Data("[]".utf8), encoding: .utf8) ?? "[]"
         guard let s = Engine.read.get(ReaderState.self, "open", id, book.text, chs), let total = s.total, total > 0 else { return nil }
-        var w: [String] = [], e = Set<Int>(); w.reserveCapacity(total)
+        var w: [String] = [], e = Set<Int>(), k = Set<Int>(); w.reserveCapacity(total)
         var word = ""
-        for c in book.text { if c == " " || c == "\n" { if !word.isEmpty { w.append(word); if c == "\n" { e.insert(w.count - 1) }; word = "" } } else { word.append(c) } }
+        for c in book.text { if c == " " || c == "\n" { if !word.isEmpty { w.append(word); if c == "\n" { e.insert(w.count - 1) }; word = "" } else if c == "\n", !w.isEmpty { k.insert(w.count - 1) } } else { word.append(c) } }
         if !word.isEmpty { w.append(word) }
-        self.id = id; title = s.title ?? book.title; words = w; ends = e; chapters = s.chapters ?? []; state = s; marks = s.marks ?? []; self.model = model
+        self.id = id; title = s.title ?? book.title; words = w; ends = e; breaks = k; start = s.start ?? 0; chapters = s.chapters ?? []; state = s; marks = s.marks ?? []; self.model = model
         prefs = Engine.read.get(ReadPrefs.self, "settings") ?? ReadPrefs()
-        cur = min(s.pos ?? 0, w.count - 1); last = group(cur); paused = cur > 0
+        cur = min(s.pos ?? 0, w.count - 1); last = group(cur); paused = cur > start
     }
 
     var wpm: Int { state.wpm ?? 150 }
@@ -66,16 +71,23 @@ final class Reader: Identifiable {
         while j - i + 1 < prefs.chunk, j < words.count - 1, !ends.contains(j), !(strong(words[j]).map { ".!?…,;:—–".contains($0) } ?? false) { j += 1 }
         return j
     }
+    private static let short: Set<String> = ["mr", "mrs", "ms", "dr", "st", "vs", "etc", "prof", "sr", "jr", "no", "inc", "lt", "col", "gen", "sgt", "capt", "rev", "hon", "mt", "ave", "blvd", "dept"]
+    /// A dot that does not end a sentence, as in “Mr.” or “J. K.”
+    private static func soft(_ w: String) -> Bool {
+        guard w.hasSuffix(".") else { return false }
+        let c = w.drop { "\"'“‘([".contains($0) }.dropLast().lowercased()
+        return short.contains(c) || (!c.isEmpty && c.split(separator: ".").allSatisfy { $0.count == 1 && $0.first!.isLetter })
+    }
+    /// How long a word stays up. The website uses the same rule.
     private func delay(_ i: Int) -> Double {
-        let w = words[i], e = strong(w); var d = 60 / Double(wpm)
-        if let e, ".!?…".contains(e) { d *= 2.2 } else if let e, ",;:—–".contains(e) { d *= 1.5 }
-        if ends.contains(i) { d *= 1.9 }
-        if let f = w.first, "\"“‘'(".contains(f) { d *= 1.15 }
-        if let l = w.last, "\"”’'".contains(l), let e, ".!?,…".contains(e) { d *= 1.2 }
+        let w = words[i], e = strong(w); var m = 1.0
+        if let e, ".!?…".contains(e), !Self.soft(w) { m = i + 1 < words.count && words[i + 1].first?.isLowercase == true ? 1.5 : 2.1 } else if let e, ",;:—–".contains(e) { m = 1.45 }
+        if ends.contains(i) { m = max(m * 1.35, 1.9) }
+        if let f = w.first, "\"“‘'(".contains(f) { m *= 1.1 }
         let n = w.lazy.filter { $0.isLetter || $0.isNumber }.count
-        if n > 7 { d *= min(1.7, 1 + Double(n - 7) * 0.07) }
-        if w.contains(where: \.isNumber) || w.dropFirst().dropLast().contains("-") { d *= 1.2 }
-        return d
+        if n > 7 { m *= min(1.7, 1 + Double(n - 7) * 0.07) }
+        if w.contains(where: \.isNumber) || w.dropFirst().dropLast().contains("-") { m *= 1.2 }
+        return 60 / Double(wpm) * (min(m, 3.4) + (breaks.contains(i) ? 2.2 : 0))
     }
     private var clock: Double { ProcessInfo.processInfo.systemUptime }
 
@@ -84,13 +96,24 @@ final class Reader: Identifiable {
     func toggle() { playing ? pause() : play() }
     func play() {
         guard !playing, !words.isEmpty else { return }
-        if cur >= words.count - 1 { jump(0) } else if paused, prefs.rewind > 0 { cur = max(chapter?.start ?? 0, cur - prefs.rewind) }
+        if cur >= words.count - 1 { jump(start) } else if paused, prefs.rewind > 0 { cur = max(chapter?.start ?? 0, cur - prefs.rewind) }
         paused = false; playing = true; from = cur; since = clock; began = since; due = since; step = 0; run += 1
         UIApplication.shared.isIdleTimerDisabled = true
         next()
     }
     private func next() {
         last = group(cur)
+        if cardAt != cur {
+            cardAt = cur
+            if chapters.count > 1, let c = chapters.first(where: { $0.start == cur }), model?.prefs.simple != true {
+                card = c; let mine = run
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                    guard let self, playing, mine == run else { return }
+                    card = nil; since += 1.5; began += 1.5; due = clock; next()
+                }
+                return
+            }
+        }
         var d = (cur...last).reduce(0) { $0 + delay($1) }
         if prefs.ramp { d /= max(0.55 + 0.45 * min(1, Double(step) / 30), min(1, 120 / Double(wpm))) }
         step += 1; due = max(due + d, clock); let mine = run
@@ -100,7 +123,7 @@ final class Reader: Identifiable {
         guard playing, mine == run else { return }
         let atEnd = last >= words.count - 1, turn = chapters.contains { $0.start == last + 1 }
         if atEnd || turn || last - from >= 40 { log(to: last) }
-        if atEnd || recap != nil || finished != nil { stop(); return }
+        if atEnd || recap != nil || finished != nil || won != nil { stop(); return }
         cur = last + 1
         if prefs.eyes > 0, tired > Double(prefs.eyes) * 60 { tired = 0; stop(); rest = true; return }
         next()
@@ -110,23 +133,29 @@ final class Reader: Identifiable {
         guard end >= from else { return }
         let now = clock, s = Engine.read.get(ReaderState.self, "read", from, end, (now - since) * 1000, (now - began) * 1000)
         tired += now - since; from = end + 1; since = now; take(s)
-        if let r = s?.recap { recap = r; waitingFinish = s?.finished } else if let f = s?.finished { finished = f }
+        if let r = s?.recap { recap = r; waitingFinish = s?.finished } else if let f = s?.finished { won = f }
         else if s?.ended == true { model?.say("End of the book. Read most of it to count it as finished.") }
     }
     func pause() {
         guard playing else { return }
         if cur > from { log(to: cur - 1) }
         stop()
-        if recap == nil, finished == nil, let s = Engine.read.get(ReaderState.self, "rest") { take(s); if let t = s.tryWpm, t > 0 { state.tryWpm = t } }
+        if recap == nil, finished == nil, won == nil, let s = Engine.read.get(ReaderState.self, "rest") { take(s); if let t = s.tryWpm, t > 0 { state.tryWpm = t } }
     }
     private func stop() {
-        playing = false; run += 1; paused = true
+        playing = false; run += 1; paused = true; card = nil; tell()
         UIApplication.shared.isIdleTimerDisabled = false
     }
     private func take(_ s: ReaderState?) {
         guard let s else { return }
         state = s; if let m = s.marks { marks = m }
-        model?.news(s.toasts ?? [], s.celeb)
+        notes += s.toasts ?? []; if let c = s.celeb { cheer = c }
+        if !playing { tell() }
+    }
+    /// Good news waits until the reader stops, so nothing covers the words.
+    private func tell() {
+        let n = notes, c = cheer; notes = []; cheer = nil
+        if !n.isEmpty || c != nil { model?.news(n, c) }
     }
 
     // MARK: Moving around
@@ -137,14 +166,23 @@ final class Reader: Identifiable {
         take(Engine.read.get(ReaderState.self, "seek", cur, back))
         if was { play() }
     }
-    private static let short: Set<String> = ["mr.", "mrs.", "ms.", "dr.", "st.", "vs.", "etc.", "prof.", "sr.", "jr.", "no.", "inc."]
-    private func stops(_ i: Int) -> Bool { ends.contains(i) || (strong(words[i]).map { ".!?…".contains($0) } ?? false) && !Self.short.contains(words[i].lowercased()) }
+    func stops(_ i: Int) -> Bool { ends.contains(i) || (strong(words[i]).map { ".!?…".contains($0) } ?? false) && !Self.soft(words[i]) }
     func backSentence() {
         var i = cur; if i > 0, stops(i - 1) { i -= 1 }
         let floor = max(0, cur - 80); while i > floor, !stops(i - 1) { i -= 1 }
         jump(i, back: true)
     }
     func nextSentence() { var e = cur; while e < words.count - 1, !stops(e) { e += 1 }; jump(e + 1) }
+    /// The words to show under the big word: whole paragraphs, from close before it to well after it.
+    var around: (a: Int, b: Int, sent: ClosedRange<Int>) {
+        let lo = chapter?.start ?? 0, hi = (chapters.first { $0.start > cur }?.start ?? words.count) - 1
+        var s = cur; while s > max(lo, cur - 90), !stops(s - 1) { s -= 1 }
+        var e = cur; while e < min(hi, cur + 90), !stops(e) { e += 1 }
+        var a = cur; while a > max(lo, cur - 34), !ends.contains(a - 1) { a -= 1 }
+        if a > lo, !ends.contains(a - 1) { a = max(s, cur - 34) }
+        var b = cur; while b < hi, b - cur < 170 { b += 1 }
+        return (a, b, s...max(s, e))
+    }
     func speed(_ n: Int) { take(Engine.read.get(ReaderState.self, "speed", max(50, min(state.cap ?? 250, n)))) }
     func mark() { let on = marked; take(Engine.read.get(ReaderState.self, "mark", cur)); model?.say(on ? "Bookmark removed" : "Bookmark saved") }
     func set(_ key: String, _ value: Any) { model?.setReading(key, value); prefs = Engine.read.get(ReadPrefs.self, "settings") ?? prefs; last = group(cur) }
@@ -154,7 +192,7 @@ final class Reader: Identifiable {
         if let s = try? JSONDecoder().decode(ReaderState.self, from: Data(t.utf8)) { model?.news(s.toasts ?? [], s.celeb) }
         skipRecap(); return true
     }
-    func skipRecap() { recap = nil; if last < words.count - 1 { cur = last + 1; last = group(cur) }; if let f = waitingFinish { waitingFinish = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.finished = f } } }
+    func skipRecap() { recap = nil; if last < words.count - 1 { cur = last + 1; last = group(cur) }; if let f = waitingFinish { waitingFinish = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.won = f } } }
     func close() {
         pause(); if let s = Engine.read.get(ReaderState.self, "close") { model?.news(s.toasts ?? [], s.celeb) }
     }
@@ -169,30 +207,33 @@ struct ReaderScreen: View {
     @Environment(\.scenePhase) private var phase
     @State private var sheet: Sheet?
     @State private var meaning: WordMeaning?
+    @AppStorage("readHints") private var hints = 0
     enum Sheet: String, Identifiable { case contents, page, look; var id: String { rawValue } }
 
     var body: some View {
         ZStack {
             ThemeBackground()
+            if palette.picture { palette.bg.opacity(0.7).ignoresSafeArea() }     // a soft veil, so the words are easy to read on any picture
             GeometryReader { g in
                 let snug = g.size.height < 620, wide = g.size.width > g.size.height && g.size.width > 640
                 VStack(spacing: snug ? 6 : 12) {
-                    top.opacity(r.playing ? 0.25 : 1)
-                    if wide, !r.playing {
-                        HStack(spacing: 18) { stage(g.size).frame(maxWidth: .infinity); context.frame(maxWidth: 380) }.frame(maxHeight: .infinity)
+                    top.opacity(r.playing ? 0.12 : 1)
+                    if wide {
+                        HStack(spacing: 18) { stage(g.size).frame(maxWidth: .infinity); page.frame(maxWidth: 400) }.frame(maxHeight: .infinity)
                     } else {
                         stage(g.size).frame(maxHeight: .infinity)
-                        if !r.playing { context.frame(height: snug ? 96 : 150).transition(.opacity) }
+                        page.frame(height: snug ? 100 : max(140, min(330, g.size.height * 0.27)))
                     }
                     if let t = r.state.tryWpm, t > 0, !r.playing { coach(t) }
-                    progress.opacity(r.playing ? 0.35 : 1)
-                    controls(snug).opacity(r.playing ? 0.5 : 1)
+                    progress.opacity(r.playing ? 0.12 : 1)
+                    controls(snug).opacity(r.playing ? 0.25 : 1)
                 }
                 .padding(.horizontal, 18).padding(.top, 4).padding(.bottom, 10).frame(maxWidth: 1000).frame(maxWidth: .infinity)
                 .animation(.easeOut(duration: 0.25), value: r.playing)
             }
         }
         .overlay(alignment: .top) { ToastView() }
+        .overlay { if let f = r.won, model.celebration == nil { BigWin(kick: "You finished it", title: f.title, sub: f.books == 1 ? "Your first book. That’s a big one." : "That’s \(f.books) books now.", button: "See how it went") { r.finished = f; r.won = nil }.transition(.opacity) } }
         .overlay { if let c = model.celebration { CelebrationView(c: c) } }
         .onChange(of: phase) { _, p in if p != .active { r.pause() } }
         .sheet(item: $sheet) { s in
@@ -222,25 +263,46 @@ struct ReaderScreen: View {
     }
 
     private func stage(_ size: CGSize) -> some View {
-        WordStage(r: r, look: model.look, still: model.prefs.simple)
+        ZStack {
+            if let c = r.card { ChapterCard(title: c.title).transition(.opacity) } else { WordStage(r: r, look: model.look, still: model.prefs.simple) }
+            if hints < 3, !r.playing { Text("Tap to play. Swipe to step.").font(.footnote).foregroundStyle(palette.muted).frame(maxHeight: .infinity, alignment: .bottom).accessibilityHidden(true) }
+        }
             .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
-            .onTapGesture { r.toggle() }
+            .onTapGesture { if !r.playing, hints < 3 { hints += 1 }; r.toggle() }
             .gesture(DragGesture(minimumDistance: 30).onEnded { v in guard abs(v.translation.width) > abs(v.translation.height) else { return }; if v.translation.width > 0 { r.backSentence() } else { r.nextSentence() } })
             .accessibilityElement().accessibilityLabel(r.playing ? "Reading" : r.text).accessibilityHint("Double tap to \(r.playing ? "pause" : "read")").accessibilityAddTraits(.isButton)
     }
 
-    /// The sentence around the word, so it is easy to find your place. Tap any word to go there.
+    /// Its place is kept while the words play, so the big word never moves.
+    private var page: some View { ZStack { if r.playing { Color.clear } else { context.transition(.opacity) } } }
+    /// The page around the word, so it is easy to find your place. Tap any word to go there.
     private var context: some View {
-        let a = max(0, r.cur - 16), b = min(r.words.count - 1, r.cur + 22)
-        var t = AttributedString()
-        for i in a...b {
-            var w = AttributedString(r.words[i]); w.link = URL(string: "atomjump:\(i)")
-            w.foregroundColor = i >= r.cur && i <= r.last ? palette.accent : palette.muted
-            if i >= r.cur && i <= r.last { w.font = Fonts.font(model.look.font ?? "serif", 17, bold: true) }
-            t += w; t += AttributedString(r.ends.contains(i) && i < b ? "\n" : " ")
+        let v = r.around, id = model.look.font ?? "serif"
+        let text = VStack(alignment: .leading, spacing: 9) {
+            if r.chapters.count > 1, let c = r.chapter, v.a == c.start { Text(c.title).font(.system(.headline, design: .serif)) } else if v.a > 0, r.breaks.contains(v.a - 1) { SceneBreak() }
+            ForEach(Para.split(r, v.a, v.b)) { p in
+                Text(line(p, v.sent, id)).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
+                if r.breaks.contains(p.b), p.b < v.b { SceneBreak() }
+            }
         }
-        return Text(t).font(Fonts.font(model.look.font ?? "serif", 17)).lineSpacing(3).multilineTextAlignment(.leading).minimumScaleFactor(0.7).frame(maxWidth: 620, maxHeight: .infinity, alignment: .top)
-            .environment(\.openURL, OpenURLAction { u in if u.scheme == "atomjump", let i = Int(u.absoluteString.dropFirst(9)) { r.jump(i) }; return .handled })
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // the text may be longer than its place: it is cut off softly at the bottom
+        return Color.clear.overlay(alignment: .top) { text }.clipped().frame(maxWidth: 640)
+        .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.78), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+        .overlay(alignment: .bottomTrailing) {
+            Button { sheet = .page } label: { Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 14, weight: .bold)).frame(width: 42, height: 42).background(palette.surface, in: Circle()).shadow(color: .black.opacity(0.14), radius: 5, y: 2).contentShape(Circle()) }.buttonStyle(Press()).accessibilityLabel("See the page")
+        }
+        .environment(\.openURL, OpenURLAction { u in if u.scheme == "atomjump", let i = Int(u.absoluteString.dropFirst(9)) { r.jump(i) }; return .handled })
+    }
+    private func line(_ p: Para, _ sent: ClosedRange<Int>, _ id: String) -> AttributedString {
+        var t = AttributedString()
+        for i in p.a...p.b {
+            var w = AttributedString(r.words[i]); w.link = URL(string: "atomjump:\(i)"); let now = i >= r.cur && i <= r.last
+            w.foregroundColor = now || sent.contains(i) ? palette.ink : palette.muted; w.font = Fonts.font(id, 17)
+            if now { w.backgroundColor = palette.accent.opacity(0.26) }
+            t += w; if i < p.b { t += AttributedString(" ") }
+        }
+        return t
     }
 
     private func coach(_ t: Int) -> some View {
@@ -267,14 +329,14 @@ struct ReaderScreen: View {
         VStack(spacing: snug ? 6 : 10) {
             HStack(spacing: 0) {
                 small("text.magnifyingglass", "Define") { r.pause(); let w = r.words[r.cur]; Task { if let m = await Shelf.define(w) { meaning = m; model.news(m.toasts, nil) } } }
-                small("backward.fill", "Back") { r.backSentence() }
+                small("backward.fill", "Back") { r.backSentence() }.keyboardShortcut(.leftArrow, modifiers: [])
                 Button { r.toggle() } label: { Image(systemName: r.playing ? "pause.fill" : "play.fill").font(.system(size: 26, weight: .bold)).foregroundStyle(palette.dark ? Color.black.opacity(0.88) : .white).frame(width: snug ? 60 : 70, height: snug ? 60 : 70).background(palette.accent, in: Circle()) }.buttonStyle(Press()).accessibilityLabel(r.playing ? "Pause" : "Read").frame(maxWidth: .infinity)
-                small("forward.fill", "Skip") { r.nextSentence() }
+                small("forward.fill", "Skip") { r.nextSentence() }.keyboardShortcut(.rightArrow, modifiers: [])
                 small("speaker.wave.2.fill", "Hear") { r.pause(); model.hear(r.words[r.cur]) }
             }
             HStack(spacing: 14) {
                 step("minus", "Slower") { r.speed(r.wpm - 25) }.disabled(r.wpm <= 50)
-                Button { r.pause(); sheet = .page } label: { VStack(spacing: 0) { Text("\(r.wpm)").font(.system(.title3, design: .rounded, weight: .bold)).monospacedDigit(); Text("words a minute").font(.caption2).foregroundStyle(palette.muted) }.frame(maxWidth: 150) }.buttonStyle(.plain).accessibilityLabel("\(r.wpm) words a minute. See the page.")
+                Button { r.pause(); sheet = .look } label: { VStack(spacing: 0) { Text("\(r.wpm)").font(.system(.title3, design: .rounded, weight: .bold)).monospacedDigit(); Text("words a minute").font(.caption2).foregroundStyle(palette.muted) }.frame(maxWidth: 150) }.buttonStyle(.plain).accessibilityLabel("\(r.wpm) words a minute. Change words and speed.")
                 step("plus", "Faster") { if r.wpm >= (r.state.cap ?? 250) { model.say(r.prefs.next.isEmpty ? "That is the top speed" : r.prefs.next) } else { r.speed(r.wpm + 25) } }
             }
         }.frame(maxWidth: 520)
@@ -284,6 +346,20 @@ struct ReaderScreen: View {
     }
     private func step(_ i: String, _ l: String, _ go: @escaping () -> Void) -> some View {
         Button(action: go) { Image(systemName: i).font(.system(size: 16, weight: .bold)).frame(width: 46, height: 36).background(palette.ink.opacity(0.08), in: Capsule()).contentShape(Capsule()) }.buttonStyle(Press()).accessibilityLabel(l)
+    }
+}
+
+/// “Chapter Four: The Storm” on two lines, before the first word of the chapter.
+struct ChapterCard: View {
+    let title: String
+    @Environment(\.palette) private var palette
+    var body: some View {
+        let cut = title.range(of: #"^(chapter|part|book|act|stave)?\s*[\w-]+([ -]\w+)?\s*[:.–—]\s+"#, options: [.regularExpression, .caseInsensitive])
+        let small = cut.map { title[$0].trimmingCharacters(in: CharacterSet(charactersIn: " :.–—")) }, big = cut.map { String(title[$0.upperBound...]) } ?? title
+        VStack(spacing: 6) {
+            if let small { Text(small).font(.subheadline.weight(.semibold)).foregroundStyle(palette.accent) }
+            Text(big).font(.system(.largeTitle, design: .serif, weight: .bold)).foregroundStyle(palette.ink).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6)
+        }.padding(.horizontal, 12)
     }
 }
 
@@ -367,7 +443,7 @@ struct ContentsSheet: View {
                         }
                     }
                     Section(r.chapters.isEmpty ? "" : "Chapters") {
-                        if r.chapters.isEmpty { Button("Start over") { r.jump(0); dismiss() } }
+                        if r.chapters.isEmpty { Button("Start over") { r.jump(r.start); dismiss() } }
                         ForEach(r.chapters) { c in
                             Button { r.jump(c.start); dismiss() } label: {
                                 HStack { Text(c.title).fontWeight(c.i == r.chapter?.i ? .bold : .regular).foregroundStyle(c.i == r.chapter?.i ? palette.accent : palette.ink); Spacer(); if c.mins > 0 { Text(BookInfo.time(c.mins)).font(.footnote.monospacedDigit()).foregroundStyle(palette.muted) } }.contentShape(Rectangle())
@@ -380,25 +456,32 @@ struct ContentsSheet: View {
     }
 }
 
+struct Para: Identifiable {
+    var a: Int; var b: Int; var id: Int { a }
+    @MainActor static func split(_ r: Reader, _ a: Int, _ b: Int) -> [Para] {
+        var out: [Para] = [], s = a
+        for i in a...max(a, b) where r.ends.contains(i) || i == b || i - s > 220 { out.append(Para(a: s, b: i)); s = i + 1 }
+        return out
+    }
+}
+struct SceneBreak: View {
+    @Environment(\.palette) private var palette
+    var body: some View { Text("•  •  •").font(.footnote.weight(.bold)).foregroundStyle(palette.muted).frame(maxWidth: .infinity).accessibilityHidden(true) }
+}
+
 /// The chapter as a normal page. Tap a word to start there.
 struct PageSheet: View {
     let r: Reader
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
-    private struct Para: Identifiable { var a: Int; var b: Int; var id: Int { a } }
-    private var paras: [Para] {
-        let a = r.chapter?.start ?? 0, b = (r.chapters.first { $0.start > a }?.start ?? r.words.count) - 1
-        var out: [Para] = [], s = a
-        for i in a...max(a, b) where r.ends.contains(i) || i == b || i - s > 220 { out.append(Para(a: s, b: i)); s = i + 1 }
-        return out
-    }
+    private var paras: [Para] { let a = r.chapter?.start ?? 0; return Para.split(r, a, max(a, (r.chapters.first { $0.start > a }?.start ?? r.words.count) - 1)) }
     var body: some View {
         let list = paras
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 14) { ForEach(list) { p in Text(line(p)).lineSpacing(5).id(p.a) } }.padding(20).frame(maxWidth: 720).frame(maxWidth: .infinity)
+                    LazyVStack(alignment: .leading, spacing: 14) { ForEach(list) { p in VStack(spacing: 14) { Text(line(p)).lineSpacing(5).frame(maxWidth: .infinity, alignment: .leading); if r.breaks.contains(p.b) { SceneBreak() } }.id(p.a) } }.padding(20).frame(maxWidth: 720).frame(maxWidth: .infinity)
                 }
                 .onAppear { if let p = list.last(where: { $0.a <= r.cur }) { proxy.scrollTo(p.a, anchor: .center) } }
             }

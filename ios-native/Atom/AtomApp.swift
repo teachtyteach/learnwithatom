@@ -101,7 +101,7 @@ struct WelcomeView: View {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "-shot"), i + 1 < a.count else { return }
         let shot = a[i + 1]; if shot == "welcome" { return }; keep = shot == "takeoff"
-        welcomed()
+        welcomed(); if !shot.hasPrefix("r-") { m.show("math") }
         Engine.math.debug("S.name='Maya';UNITS.slice(0,4).forEach(function(u){u.topics.forEach(function(x,i){var t=T(x[0]);t.c=12;t.t=14;t.recent=Array(u.n<4||i<3?10:5).fill(true);t.rp=60})});for(var i=0;i<9;i++){var d=new Date();d.setDate(d.getDate()-i);S.days[dayKey(d)]=6+(i*5)%13;if(i)S.warmDays[dayKey(d)]=1}S.rp=computeRP();S.peak=S.rp;S.last={unit:4,topic:'writeEq'};S.look.atomc='ac_ice';" + (a.contains("-dress") ? "reqMet=function(){return true};S.look.hat='sh1';S.look.face='r_shades';S.look.atomc='ac_s3';S.look.theme='m_slope';" : "") + "save()")
         m.refresh(); m.toast = nil
         if shot.hasPrefix("r-") { reading(m, String(shot.dropFirst(2)), a.contains("-dress"), tab); return }
@@ -109,6 +109,24 @@ struct WelcomeView: View {
         case "learn", "rewards", "stats", "settings": tab(shot)
         case "unit", "hats", "themes", "season", "badges": Demo.open = shot; tab(shot == "unit" ? "learn" : "rewards")
         case "num": Engine.math.debug("S.pref.lnOff=true"); m.start("practice", "twoStep")
+        case "drag1", "drag2", "drag3", "drag4", "drag5":     // hands-on graphs: fresh, moved wrong, right
+            let id = ["drag1": "readMB", "drag2": "sysGraph", "drag3": "reflect", "drag4": "translate", "drag5": "lineFit"][shot] ?? "readMB"
+            for _ in 0..<200 { m.start("practice", id); if m.session?.q?.type == "drag" { break } }
+            guard let d = m.session?.drag else { break }
+            func send(_ p: [DragInfo.P]) { m.call("drag", "[" + p.map { "[\($0.x),\($0.y)]" }.joined(separator: ",") + "]") }
+            if shot == "drag2" { for _ in 0..<2 { send(d.h.map { .init(x: $0.x == 5 ? 4 : $0.x + 1, y: $0.y, l: "") }) } }
+            if shot == "drag3" { send(d.h.map { .init(x: $0.x == 6 ? 5 : $0.x + 1, y: $0.y, l: "") }) }
+            if shot == "drag5" { send(d.ans) }
+        case "t10": m.start("t10")
+        case "t10r": m.start("t10"); for _ in 0..<90 where m.session?.screen == "question" {
+            if m.session?.done == true { m.call("next") } else if m.session?.ln != nil { m.call("lnFlip") } else if let d = m.session?.drag { m.call("drag", "[" + d.ans.map { "[\($0.x),\($0.y)]" }.joined(separator: ",") + "]") }
+            else if m.session?.q?.type == "choice" { m.call("choose", m.session?.q?.right ?? 0) } else { let a = Engine.math.eval("JSON.stringify([].concat(st.p.a).map(String))"), v = (try? JSONDecoder().decode([String].self, from: Data(a.utf8))) ?? []; if v.count > 1 { m.call("answer", v[0], v[1]) } else { m.call("answer", v.first ?? "0") } } }
+            m.celebration = nil
+        case "offer": Engine.math.debug("S.pref.lnOff=true;T('subst').recent=[false,false,false]"); m.start("practice", "subst"); for _ in 0..<30 where m.session?.q?.type != "pair" { m.start("practice", "subst") }; m.call("answer", "91", "92"); m.call("answer", "93", "94")
+        case "gapq": m.start("gap", "subst")
+        case "gap": m.start("gap", "subst"); for _ in 0..<20 where m.session?.screen == "question" { m.call("skip") }
+        case "win": Engine.math.debug("S.tests=S.tests||{};S.tests[UNITS[0].n]={lastRes:{}};testResults(UNITS[0],{pct:1,right:12,tot:12,passed:true,missed:[],fresh:[],rp:80})"); m.call("view")
+        case "tier": m.celebration = Celebration(rank: "Gold V", img: "rk_3_V", unlocks: ["Butter theme", "Ocean accent"], tier: true)
         case "ln1", "ln2", "ln3", "ln4", "ln5", "ln6", "ln7", "ln8":      // line by line and the story coach, part way in
             let k = Int(shot.dropFirst(2)) ?? 1, id = [1: "bothSides", 2: "bothSides", 3: "bothSides", 4: "elim", 5: "elim"][k] ?? "sysWord"
             for _ in 0..<60 { m.start("practice", id); if m.session?.ln != nil, k < 6 || m.session?.q?.ask.contains("saves") == true { break } }
@@ -152,12 +170,27 @@ extension Demo {
             @MainActor func go(_ n: String) { if let b = (Engine.read.get([BookInfo].self, "books") ?? []).first(where: { $0.title.contains(n) }) { m.open(b.id) } }
             switch shot {
             case "books": tab("learn")
+            case "break", "wrap", "wrapcard", "arc-scramble", "arc-missing", "arc-match", "calm-breathe", "calm-snow", "calm-ripples", "calm-lava", "calm-stars", "calm-rain":
+                if shot != "break" { Engine.read.debug("NATR.debug(\"stats.days[todayKey()].w=1400;stats.days['2026-01-05']={w:900000,ms:2e8,g:1000};store.set('pace:stats',stats)\")"); Engine.read.raw("wake"); m.refresh(); m.toast = nil; m.celebration = nil }
+                Demo.open = shot; NotificationCenter.default.post(name: Notification.Name("demo-fun"), object: nil)
+            case "web": Demo.open = "web:black hole"; tab("learn")
+            case "webpage": Demo.open = "web:https://simple.wikipedia.org/wiki/Black_hole"; tab("learn")
+            case "webnews": Demo.open = "web:https://science.nasa.gov/universe/black-holes/"; tab("learn")
             case "classlib", "free": Demo.open = shot; tab("learn")
             case "rewards", "stats", "settings": tab(shot)
             case "season", "badges", "themes": Demo.open = shot; tab("rewards")
             case "reader": go("Wild")
+            case "epub", "epubcard", "epubplay", "epubpage", "epubtoc", "epubbreak":     // a made-up book with the same mess real ones have
+                guard let b = try? Importer.open(URL(fileURLWithPath: "/tmp/made.epub")), let id = try? Shelf.add(b) else { m.say("no book file"); return }
+                m.open(id); guard let r = m.reader else { return }
+                let about = "\(b.title) | \(b.author)\n\(r.chapters.map { "\($0.title) \($0.start)" })\nstart \(r.start) at \(r.cur) of \(r.words.count) breaks \(r.breaks.sorted())\n" + b.chapters.map { "[\($0.title)|\($0.loose ?? false)] " + $0.text.prefix(200).debugDescription }.joined(separator: "\n") + "\n" + r.words.joined(separator: " ")
+                try? about.write(toFile: "/tmp/ui/epub.txt", atomically: true, encoding: .utf8)
+                if shot == "epubbreak" { r.jump((r.breaks.min() ?? 0) + 3) }
+                if shot == "epubcard" { try? await Task.sleep(for: .seconds(4.6)); r.play() }
+                if shot == "epubplay" { r.jump(r.start + 24); try? await Task.sleep(for: .seconds(2)); r.play() }
             case "playing": go("Wild"); try? await Task.sleep(for: .seconds(1)); m.reader?.play()
             case "recap": go("Wild"); m.reader?.recap = .init(chapter: "I: Into the Primitive", ask: "What problem is the main character facing?")
+            case "won": go("Window"); m.reader?.won = .init(title: "The Open Window", words: 1208, days: 1, books: 3, wpm: 200)
             case "done": go("Window"); m.reader?.finished = .init(title: "The Open Window", words: 1208, days: 1, books: 3, wpm: 200)
             default: break
             }

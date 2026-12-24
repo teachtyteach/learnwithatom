@@ -11,8 +11,8 @@ var NAT = (function () {
   S.teacher = false; S.welcomed = true; S.sound = true; S.pref = S.pref || {};
   toast = function (m, k) { out.toasts.push([strip(m), k || '']); };
   sfx = function (k) { out.sounds.push(k); };
-  celebrate = showCeleb = function () { var r = rankInfo(rpNow()); out.celeb = { rank: r.full, img: rankImg(), unlocks: (st.newUnlocks || []).map(function (x) { return strip(typeof x === 'string' ? x : x.name || (x.it && x.it[1]) || x[1] || ''); }).filter(Boolean).slice(0, 6) }; st.newUnlocks = []; };
-  showMaster = function () { out.celeb = { rank: 'Master of 8th Grade', img: 'rk_master', unlocks: [] }; };
+  celebrate = showCeleb = function () { var r = rankInfo(rpNow()); out.celeb = { rank: r.full, img: rankImg(), tier: r.div === 'V' || !!S.master, unlocks: (st.newUnlocks || []).map(function (x) { return strip(typeof x === 'string' ? x : x.name || (x.it && x.it[1]) || x[1] || ''); }).filter(Boolean).slice(0, 6) }; st.newUnlocks = []; };
+  showMaster = function () { out.celeb = { rank: 'Master of 8th Grade', img: 'rk_master', tier: true, unlocks: [] }; };
   feedback = function (kind, html) { fb = { kind: kind, html: String(html) }; };
   practice = function () {}; arena = function () {}; qrRender = function () {}; preDraw = function () {}; decorate = function () {}; renderActions = function () {}; home = function () { st.screen = 'home'; st.mode = null; };
   countdown = function (done) { S.__go = null; NAT._cd = done; };
@@ -47,7 +47,7 @@ var NAT = (function () {
   var MODE = function () { return st.mode === null ? (st.p && st.p.mystery ? 'mystery' : 'practice') : st.mode; };
   function view() {
     if (res) return pack({ screen: 'result', result: res });
-    if (st.mode === 'lesson' && st.screen === 'lesson') { var L = st.lesson, c = LESSONS[L.id] || ['', []], p0 = L.ex, tot = exTotal(p0); return pack({ screen: 'lesson', lesson: { id: L.id, name: tname(L.id), unit: unitLabel(st.unit), idea: c[0], ideaES: es(c[0]), keys: c[1], q: qjson(p0), sol: { lead: '', steps: p0.work ? [] : p0.steps.slice(0, L.shown), work: p0.work && L.shown ? work(p0.work, L.shown) : '' }, shown: L.shown, total: tot, answer: String(p0.show) } }); }
+    if (st.mode === 'lesson' && st.screen === 'lesson') { var L = st.lesson, c = LESSONS[L.id] || ['', []], p0 = L.ex, tot = exTotal(p0); return pack({ screen: 'lesson', lesson: { id: L.id, name: tname(L.id), unit: st.unit ? unitLabel(st.unit) : 'Foundations', idea: c[0], ideaES: es(c[0]), keys: c[1], q: qjson(p0), sol: { lead: '', steps: p0.work ? [] : p0.steps.slice(0, L.shown), work: p0.work && L.shown ? work(p0.work, L.shown) : '' }, shown: L.shown, total: tot, answer: String(p0.show) } }); }
     if (st.screen === 'countdown' && st.run) return pack({ screen: 'count', mode: 'rapid', title: 'Quick Play' });   // 3-2-1
     var p = st.p; if (!p) return pack({ screen: 'none' });
     var m = MODE(), v = { screen: 'question', mode: m, id: seq, title: tname(p.topic), unit: st.unit ? unitLabel(st.unit) : 'Foundations', sub: '', i: 0, n: 0, q: qjson(p), done: !!st.done, tries: st.tries, hint: '', hintSteps: [], hintWork: '', canHint: false, hintLabel: '', skip: false, lives: -1, hp: -1, boss: '', until: 0, score: -1, correct: st.sess ? st.sess.c : 0, total: st.sess ? st.sess.t : 0, streak: st.sess ? st.sess.streak : 0, rp: st.sess ? st.sess.rp : 0, mastered: topicMastered(p.topic), need: goalOf(p.topic)[0], have: goalRight(p.topic), warmStart: p.ramp === 0, fb: null, next: 'Next' };
@@ -61,12 +61,25 @@ var NAT = (function () {
     if (m === 'mystery') { v.sub = 'Mystery problem'; v.next = 'Done'; }
     if (m === 'rapid') { v.sub = 'Quick Play'; v.until = st.run.end || 0; v.score = st.run.score; }
     if (m === 'boss') { var R = st.qr; v.sub = R.B.name; v.i = R.i; v.n = R.queue.length; v.lives = R.lives; v.hp = Math.max(0, BOSS_HP - R.ok) / BOSS_HP; v.boss = R.B.col; v.until = R.end || 0; v.next = R.over ? 'See result' : 'Next'; v.score = R.ok; }
+    if (m === 'gap') { v.sub = 'Finding the gap'; v.title = 'For ' + tname(S.gapC.from); v.i = S.gapC.n; v.n = GAP_MAX; v.skip = true; v.skipLabel = 'I don’t know this one'; }
+    if (m === 'mist' && st.mq.t10) { v.sub = 'Today’s 10'; v.track = st.mq.res.map(function (x) { return !!x[1]; }); v.next = v.i >= v.n - 1 ? 'See results' : 'Next'; }
+    if (p.type === 'drag') v.drag = drag(p);
+    if (st.done && fb && fb.kind === 'bad' && (m === 'practice' || m === 'mist') && gapWant(p.topic)) v.gapOffer = p.topic;
     if (typeof LN !== 'undefined') { v.lnKind = LN.sync(); v.ln = LN.on && LN.L.p === p && (!st.done || LN.L.done) ? LN.view() : null; }
     if (fb) v.fb = feed(p, m); return pack(v);
   }
+  /* hands-on graphs, as plain data */
+  function drag(p) { var d = p.drag, pt = function (a) { return { x: a[0], y: a[1], l: a[2] || '' }; }, ok = !!st.done && !!st.dr && !!p.ok(st.dr);
+    return { box: d.box, h: d.h.map(pt), old: (d.old || []).map(pt), ans: d.ans.map(pt), fixed: (d.fixed || []).map(pt), dots: (d.dots || []).map(pt), at: st.done && st.dr ? st.dr.map(pt) : null, poly: !!d.poly, group: !!d.group, pivot: !!d.pivot, star: d.star == null ? -1 : d.star,
+      line: (d.line || []).map(function (e) { return Array.isArray(e) ? { h: -1, x: e[0], y: e[1] } : { h: e, x: 0, y: 0 }; }), lines: (d.lines || []).map(function (L) { return { m: L.m, b: L.b }; }), mirror: d.mirror ? { m: d.mirror.m == null ? null : d.mirror.m, b: d.mirror.b == null ? 0 : d.mirror.b } : null, good: ok }; }
+  function capture(f) { var g = grade, r = null; grade = function (c) { r = !!c; }; try { f(); } finally { grade = g; } return r; }
+  function gapTake(r) { if (r == null || st.done) return view(); st.done = true; out.sounds.push(r ? 'good' : 'tick'); gapMark(r); fresh(); return view(); }
+  gapDraw = function () {};
+  gapResults = function () { var g = gapPlan(); if (!g) return; st.mode = null; st.screen = 'results'; sfx('mission');
+    result('gap', { good: false, title: g.gap ? 'Found it: ' + g.gapName : 'Your basics are strong', text: g.gap ? g.name + ' gets easier once this one is solid. It takes about 5 minutes.' : 'So the tricky part is ' + g.name + ' itself. A quick lesson should clear it up.', again: g.gap ? 'Fix ' + g.gapName : 'Start the lesson', topic: g.id, path: g.gap ? g.path : [], solid: g.ok }); };
   function feed(p, m) {
     var h = fb.html, rp = (h.match(/rptag[^>]*>([+−-]?\d+) RP/) || [])[1] || '', o = { kind: fb.kind, title: '', note: '', rp: rp, sol: null, why: '', final: !!st.done };
-    if (fb.kind === 'hint') { if (/^(Type a number|Fill in)/.test(h)) { o.kind = 'info'; o.title = strip(h); return o; } return null; }
+    if (fb.kind === 'hint') { if (/^(Type a number|Fill in|Drag )/.test(h)) { o.kind = 'info'; o.title = strip(h); return o; } return null; }
     if (fb.kind === 'good') { o.title = strip(h.split('<span class="rptag')[0]) || 'Correct!'; if (st.sess && st.sess.streak >= 3 && (m === 'practice' || m === 'mist')) o.note = st.sess.streak + ' in a row'; if (st.justMastered) o.note = 'Topic mastered!'; return o; }
     if (!st.done) { o.title = 'Not quite'; o.note = strip(h).replace(/^Not quite\. /, '').replace(' Tap Hint if you are stuck.', ''); }
     else { o.title = /Time is up/.test(h) ? 'Time is up' : m === 'test' ? 'Not this time' : 'Let’s look at it'; o.answer = String(p.show); if (m !== 'test' && m !== 'rapid') o.sol = solution(p); if (/Too fast/.test(h)) o.note = 'Too fast. Quick misses cost double.'; if (/warm start/.test(h)) o.note = 'Warm start: no RP lost.'; }
@@ -75,14 +88,16 @@ var NAT = (function () {
   }
   function pack(v) { v.toasts = out.toasts; v.sounds = out.sounds; v.celeb = out.celeb; out = { toasts: [], sounds: [], celeb: null }; return JSON.stringify(v); }
   function fresh() { seq++; fb = null; }
-  function result(kind, o) { o.kind = kind; o.rows = o.rows || []; o.unit = o.unit || 0; o.topic = o.topic || ''; o.again = o.again || ''; o.good = !!o.good; res = o; }
+  function result(kind, o) { o.kind = kind; o.rows = o.rows || []; o.unit = o.unit || 0; o.topic = o.topic || ''; o.again = o.again || ''; o.good = !!o.good; ['big', 'title', 'text'].forEach(function (k) { o[k] = o[k] == null ? '' : String(o[k]); }); res = o; }
   testResults = function (u, r) { st.screen = 'results'; var L = S.tests[u.n].lastRes || {};
     result('test', { good: r.passed, big: Math.round(r.pct * 100) + '%', title: r.passed ? (r.pct === 1 ? 'Perfect score' : 'Unit complete') : 'Not yet', text: r.right + ' of ' + r.tot + ' right. 80% passes.', rp: r.rp || 0, unlocks: names(r.fresh), unit: u.n, note: r.passed ? (r.missed.length ? 'Practice the missed topics, then go for 100%.' : '') : 'Get 4 of 5 right on each marked topic. Then take it again tomorrow.', rows: u.topics.map(function (t) { var a = L[t[0]] || []; return { id: t[0], name: t[1], ok: a.every(Boolean), text: a.filter(Boolean).length + ' of ' + a.length }; }) }); };
   masteredScreen = function (id) { var u = unitOfTopic(id), left = u.topics.filter(function (t) { return !topicMastered(t[0]); }), T0 = S.tests[u.n]; st.screen = 'mastered'; st.mode = null; sfx('mission');
     result('mastered', { good: true, big: '', title: tname(id), text: left.length ? (u.topics.length - left.length) + ' of ' + u.topics.length + ' topics mastered in ' + unitLabel(u.n) + '.' : 'Every topic in this unit is mastered.', rp: Math.round(topicBudget(id)), unit: u.n, topic: left.length ? left[0][0] : '', again: left.length ? 'Next: ' + left[0][1] : (T0 && T0.passed ? '' : 'Take the unit test') }); };
-  finishLesson = function () { var id = st.lesson.id, first = !S.lessons[id], g = 0; if (first) { S.lessons[id] = today(); g = applyRP(LESSON_RP, null); } save(); st.mode = null; sfx('mission'); result('lesson', { good: true, title: 'Lesson complete', big: '', text: tname(id), rp: g, unit: st.unit, topic: id, again: 'Practice it' }); checkBadges(); };
+  finishLesson = function () { var F = S.gapFix; if (F && F.id === st.lesson.id) { S.lessons[F.id] = S.lessons[F.id] || today(); save(); if (F.from === F.id) { gapBack(); return; } st.mode = null; sfx('mission'); var fresh = !(T(F.from).gapGoal || topicMastered(F.from)); gapGrant();
+      result('gapdone', { good: true, title: 'Gap closed', text: tname(F.id) + ' is solid. Now ' + tname(F.from) + ' should feel different.' + (fresh ? ' Fresh start: get 4 of 5 right to master it.' : ''), again: 'Back to ' + tname(F.from), topic: F.from }); return; }
+    var id = st.lesson.id, first = !S.lessons[id], g = 0; if (first) { S.lessons[id] = today(); g = applyRP(LESSON_RP, null); } save(); st.mode = null; sfx('mission'); result('lesson', { good: true, title: 'Lesson complete', big: '', text: tname(id), rp: g, unit: st.unit, topic: id, again: 'Practice it' }); checkBadges(); };
   (function () { var f = finishWarm; finishWarm = function () { var m = st.warm.misses, s0 = S.shields || 0; f.apply(this, arguments); var n = dayStreak(); result('warm', { good: true, big: String(n), title: n === 1 ? 'Streak started' : 'Day streak', text: (m ? 'All 3 right after ' + m + (m > 1 ? ' redos.' : ' redo.') : '3 for 3 on the first try.') + ((S.shields || 0) > s0 ? ' You earned a streak shield.' : ' Come back tomorrow.') }); };
-    var d = mistDone; mistDone = function () { var q = st.mq, c = st.sess.c, n = q.q.length, by = {}; (q.res || []).forEach(function (x) { (by[x[0]] = by[x[0]] || []).push(x[1]); }); d.apply(this, arguments); st.mode = null; if (q.rv) result('review', { good: c >= n * .7, big: c + '/' + n, title: c === n ? 'Perfect' : c >= n * .7 ? 'Strong work' : 'Good practice', text: 'Right on the first try', again: 'Another 8', rows: Object.keys(by).map(function (id) { return { id: id, name: tname(id), ok: by[id].every(Boolean), text: by[id].every(Boolean) ? 'Solid' : 'Look again' }; }) }); else { var left = mistTotal(); result('mist', { good: q.fixed > 0, big: String(q.fixed), title: q.fixed === 1 ? 'Mistake fixed' : 'Mistakes fixed', text: left ? left + ' left' : 'All clear!', again: left ? 'Keep going' : '' }); } };
+    var d = mistDone; mistDone = function () { var q = st.mq, c = st.sess.c, n = q.q.length, by = {}; (q.res || []).forEach(function (x) { (by[x[0]] = by[x[0]] || []).push(x[1]); }); d.apply(this, arguments); st.mode = null; if (q.rv) result(q.t10 ? 't10' : 'review', { streak: q.t10 ? dayStreak() : 0, rp: q.t10 && q.rp > 0 ? Math.round(q.rp) : 0, good: c >= n * .7, big: c + '/' + n, title: c === n ? 'Perfect' : c >= n * .7 ? 'Strong work' : 'Good practice', text: 'Right on the first try', again: q.t10 ? 'Do 10 more' : 'Another 8', rows: Object.keys(by).map(function (id) { return { id: id, name: tname(id), ok: by[id].every(Boolean), text: by[id].every(Boolean) ? 'Solid' : 'Look again' }; }) }); else { var left = mistTotal(); result('mist', { good: q.fixed > 0, big: String(q.fixed), title: q.fixed === 1 ? 'Mistake fixed' : 'Mistakes fixed', text: left ? left + ' left' : 'All clear!', again: left ? 'Keep going' : '' }); } };
     var e = endRun; endRun = function () { var R = st.run; if (!R) return; var prev = S.best.rapid[R.unit] || 0; e.apply(this, arguments); result('rapid', { good: R.score > prev, big: String(R.score), title: R.score > prev && R.score > 0 ? 'New personal best' : 'Quick Play', text: 'Right in 60 seconds' + (R.score + R.miss ? ' · ' + Math.round(100 * R.score / (R.score + R.miss)) + '% accuracy' : '') + (R.score > prev ? '' : ' · Best: ' + prev), again: 'Play again' }); checkMissions(); };
     var b = qrResult; qrResult = function () { var R = st.qr; b.apply(this, arguments); result('boss', { good: R.win, big: R.ok + '/' + R.queue.length, title: R.win ? R.B.name + ' is defeated!' : R.B.name + ' wins this round', text: R.win ? 'Boss beaten this week.' : 'Get 6 right before you run out of hearts.', again: R.win ? '' : 'Try again' }); }; })();
   preResults = function () { st.screen = 'results'; st.mode = null; var H = (S.preHist || []).slice(-1)[0]; if (!H) return; var ids = Object.keys(H.st), c = function (k) { return ids.filter(function (i) { return H.st[i] === k; }).length; }, nx = preNextTopic();
@@ -92,26 +107,28 @@ var NAT = (function () {
     view: view,
     /* start something */
     go: function (mode, arg, arg2) {
-      res = null; fresh(); st.mode = null; st.justMastered = null; st.focusBack = null; st.sess = { c: 0, t: 0, streak: 0, rp: 0 };
+      res = null; fresh(); st.mode = null; st.screen = 'home'; st.p = null; st.justMastered = null; st.focusBack = null; st.sess = { c: 0, t: 0, streak: 0, rp: 0 };
       if (mode === 'practice') { var u = arg === 'mix' ? U(arg2) : unitOfTopic(arg); st.unit = u.n; st.topic = arg; if (arg !== 'mix') S.last = { unit: u.n, topic: arg }; save(); st.screen = 'practice'; newProblem(); }
       else if (mode === 'lesson') { st.unit = unitOfTopic(arg).n; startLesson(arg); }
       else if (mode === 'test') { st.unit = +arg; startTest(); }
       else if (mode === 'warm') startWarm(); else if (mode === 'review') startReview(); else if (mode === 'mist') startMist(); else if (mode === 'mystery') mysteryStart();
       else if (mode === 'boss') startQR('boss');
+      else if (mode === 't10') t10Start(); else if (mode === 't10more') t10Start(true); else if (mode === 'gap') gapStart(arg); else if (mode === 'gapfix') gapFix(); else if (mode === 'gapback') gapBack();
       else if (mode === 'rapid') { if (arg) st.unit = +arg; startRun('rapid', !arg); st.run.end = 0; }
       else if (mode === 'pre') { if (arg && !S.pre) { var L = JSON.parse(arg); preUnits = function () { return L; }; } preStart(); }
       return view(); },
     begin: function () { if (NAT._cd) { var d = NAT._cd; NAT._cd = null; fresh(); d(); } return view(); },   // after the 3-2-1
-    answer: function (a, b) { if (st.done) return view(); if (typeof LN !== "undefined" && LN.on) LN.stop(); fb = null; document.getElementById('a1').value = a; document.getElementById('a2').value = b == null ? '' : b; if (st.mode === 'pre') { var k = S.pre && S.pre.n; preAnswer(null); if (S.pre === null || !S.pre || S.pre.n !== k) fresh(); } else check(); return view(); },
+    answer: function (a, b) { if (st.done) return view(); if (typeof LN !== "undefined" && LN.on) LN.stop(); fb = null; document.getElementById('a1').value = a; document.getElementById('a2').value = b == null ? '' : b; if (st.mode === 'gap') return gapTake(capture(check)); if (st.mode === 'pre') { var k = S.pre && S.pre.n; preAnswer(null); if (S.pre === null || !S.pre || S.pre.n !== k) fresh(); } else check(); return view(); },
     /* line by line and the story coach */
     lnPick: function (i) { if (st.done || !LN.on) return view(); fb = null; LN.pick(i); return A._ln(); },
     lnCheck: function (t) { if (st.done || !LN.on) return view(); fb = null; LN.check(JSON.parse(t)); return A._ln(); },
     lnTap: function (n) { if (!st.done && LN.on) LN.tap(n); return view(); },
     lnFlip: function () { if (!st.done) { fb = null; LN.flip(); } return view(); },
     _ln: function () { if (LN.L.done) LN.finish(); else sfx(LN.L.mk === 'bad' ? 'bad' : 'tick'); return view(); },
-    choose: function (i) { if (st.done) return view(); fb = null; st.typed = null; if (st.mode === 'pre') { preAnswer({ dataset: { choice: String(i) } }); fresh(); } else grade(st.p.choices[i] === st.p.a, i); return view(); },
+    choose: function (i) { if (st.done) return view(); fb = null; st.typed = null; if (st.mode === 'gap') return gapTake(st.p.choices[i] === st.p.a); if (st.mode === 'pre') { preAnswer({ dataset: { choice: String(i) } }); fresh(); } else grade(st.p.choices[i] === st.p.a, i); return view(); },
     hint: function () { if (!st.done) { st.hintLevel++; fb = null; } return view(); },
-    skip: function () { if (st.mode === 'pre' && !st.done) { st.done = true; preMark(S.pre, st.p.topic, false, true); save(); preAsk(); fresh(); } return view(); },
+    drag: function (t) { if (st.done || !st.p || st.p.type !== 'drag') return view(); fb = null; DG.check(JSON.parse(t)); return view(); },
+    skip: function () { if (st.mode === 'gap') { if (!st.done) { st.done = true; out.sounds.push('tick'); gapMark(false, true); fresh(); } return view(); } if (st.mode === 'pre' && !st.done) { st.done = true; preMark(S.pre, st.p.topic, false, true); save(); preAsk(); fresh(); } return view(); },
     timeUp: function () { if (st.mode === 'rapid') endRun(); else if (st.mode === 'boss' && !st.done) gradeQR(false, null, true); return view(); },
     next: function () { var m = MODE(); fresh();
       if (st.mode === 'lesson') { if (st.screen === 'lesson') { lessonTurn(); st.screen = 'practice'; } else lessonNext(); }
@@ -120,13 +137,13 @@ var NAT = (function () {
       else newProblem(); return view(); },
     step: function (all) { st.lesson.shown = all ? exTotal(st.lesson.ex) : Math.min(exTotal(st.lesson.ex), st.lesson.shown + 1); return view(); },
     example: function () { st.lesson.ex = lessonExample(st.lesson.id); st.lesson.shown = 0; return view(); },
-    leave: function () { res = null; fb = null; if (st.mode === 'rapid') { st.run = null; } st.mode = null; st.screen = 'home'; st.p = null; save(); return pack({ screen: 'none' }); },
+    leave: function () { S.gapC = null; if (st.mode === 'lesson') S.gapFix = null; res = null; fb = null; if (st.mode === 'rapid') { st.run = null; } st.mode = null; st.screen = 'home'; st.p = null; save(); return pack({ screen: 'none' }); },
     word: function (w) { var k = String(w).toLowerCase(), g = GLOSS[k] || GLOSS[k.replace(/s$/, '')] || GLOSS[k.replace(/es$/, '')], e = GLOSS_ES[k] || GLOSS_ES[k.replace(/s$/, '')] || GLOSS_ES[k.replace(/es$/, '')]; return JSON.stringify({ def: g || '', es: e ? e[0] : '', esDef: e ? e[1] : '' }); },
     words: function () { return JSON.stringify(GKEYS); },
 
     home: function () { try { applyShields(); checkMissions(); } catch (e) {} var rp = rpNow(), r = rankInfo(rp), l = null, d = D(), w = weekNow(), se = seaNow(), lv = seaLevel(seaXP(se)), cs = curSeason();
       if (S.last && !topicMastered(S.last.topic)) l = S.last; var nx = null; if (!l) { var H = (S.preHist || []).length && preNextTopic(); if (H) l = { unit: H.unit, topic: H.topic }; else for (var i = 0; i < UNITS.length && !l; i++) for (var j = 0; j < UNITS[i].topics.length; j++) if (!topicMastered(UNITS[i].topics[j][0])) { l = { unit: UNITS[i].n, topic: UNITS[i].topics[j][0] }; break; } }
-      return pack({ name: S.name || '', hello: greeting(), rp: rp, rank: S.master ? 'Master of 8th Grade' : r.full, img: rankImg(), lo: r.lo, hi: r.hi || rp, nextRank: r.next || '', title: strip(lookItem('title')[1]), stamp: S.look.stamp && S.look.stamp !== 'none' ? 'st_' + S.look.stamp : '', streak: dayStreak(), shields: S.shields || 0, warm: warmDone(), started: totalSolved() > 0,
+      return pack({ name: S.name || '', hello: greeting(), rp: rp, rank: S.master ? 'Master of 8th Grade' : r.full, img: rankImg(), lo: r.lo, hi: r.hi || rp, nextRank: r.next || '', title: strip(lookItem('title')[1]), stamp: S.look.stamp && S.look.stamp !== 'none' ? 'st_' + S.look.stamp : '', t10: (function () { var s = t10Now(); return { have: s ? s.res.length : 0, of: s ? s.q.length : T10_N, done: !!(s && s.done) }; })(), streak: dayStreak(), shields: S.shields || 0, warm: warmDone(), started: totalSolved() > 0,
         go: l ? { topic: l.topic, unit: l.unit, name: tname(l.topic), label: unitLabel(l.unit), first: totalSolved() === 0 } : null, pre: S.pre ? 1 : (S.preHist || []).length ? 0 : 2,
         missions: todaysMissions().map(function (m) { return { id: m.id, text: m.txt, have: Math.min(m.val(d), m.goal), of: m.goal }; }), weekly: { name: w.c.name, text: w.c.txt, have: w.v, of: w.c.goal },
         mistakes: mistTotal(), review: rvPool().due.length + rvPool().weak.length, canReview: rvPick().length > 0 && totalSolved() >= 10, mystery: mysteryState() || '', boss: { name: bossNow().name, color: bossNow().col, beat: !!S.bosses[bossNow().wk] },
