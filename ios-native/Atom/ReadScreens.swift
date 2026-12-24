@@ -7,7 +7,7 @@ struct SubjectSwitch: View {
     @EnvironmentObject private var model: AppModel
     var body: some View {
         Picker("Subject", selection: Binding(get: { model.subject }, set: { s in withAnimation(.easeOut(duration: 0.2)) { model.show(s) } })) { Text("Math").tag("math"); Text("Reading").tag("read") }
-            .pickerStyle(.segmented).frame(maxWidth: 420).environment(\.colorScheme, palette.dark ? .dark : .light)
+            .pickerStyle(.segmented).frame(maxWidth: 420).environment(\.colorScheme, palette.dark ? .dark : .light).id(palette.dark)
     }
 }
 

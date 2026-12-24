@@ -11,11 +11,11 @@ final class TapTests: XCTestCase {
     }
     func readingPart() {
         app.swipeDown(); tap("Settings"); sleep(1); tap("Home"); sleep(1); tap("Reading"); sleep(2); shot("r-home"); tap("Pick your first book"); sleep(2); shot("r-class")
-        tap("The Open Window"); sleep(2); shot("r-reader"); tap("Read"); sleep(6); shot("r-playing"); tap("Pause"); sleep(1); shot("r-paused")
+        tap("Hearts and Hands"); sleep(2); shot("r-reader"); tap("Read"); sleep(6); shot("r-playing"); tap("Pause"); sleep(1); shot("r-paused")
         tap("Define"); sleep(3); shot("r-define"); app.swipeDown(velocity: .fast); sleep(1); tap("Hear"); sleep(1); tap("Bookmark"); sleep(1); tap("Faster"); sleep(1); tap("Back"); sleep(1); shot("r-after")
         tap("Words and speed"); sleep(1); shot("r-look"); tap("Done"); sleep(1); let w = app.buttons.matching(NSPredicate(format: "label CONTAINS 'See the page'")).firstMatch; if w.waitForExistence(timeout: 3) { w.tap(); sleep(1); shot("r-page"); tap("Done"); sleep(1) } else { log("no page button") }
         tap("Close"); sleep(1); shot("r-home2"); tap("Books"); sleep(1); shot("r-books"); tap("Add a book"); sleep(1); shot("r-add"); tap("Paste text"); sleep(1)
-        let t = app.textViews.firstMatch; if t.waitForExistence(timeout: 3) { t.tap(); t.typeText("Atom likes to read. He reads every day. One two three four five six."); tap("Read"); sleep(2); shot("r-paste"); tap("Read"); sleep(10); shot("r-end"); tap("Close"); sleep(1) } else { log("no paste box") }
+        let t = app.textViews.firstMatch; if t.waitForExistence(timeout: 3) { t.tap(); t.typeText("Atom likes to read. He reads every day. One two three four five six." + String(repeating: " Atom reads one more page today.", count: 8)); tap("Read"); sleep(2); shot("r-paste"); tap("Read"); sleep(26); shot("r-end"); tap("Close"); sleep(1) } else { log("no paste box") }
         tap("Rewards"); sleep(1); shot("r-rewards"); tap("Stats"); sleep(1); shot("r-stats"); tap("Reading journal"); sleep(1); tap("Settings"); sleep(1); shot("r-settings"); tap("Home"); sleep(1); tap("Math"); sleep(1); shot("back-math")
     }
     /// Solve one line: pick moves until the keypad shows, miss once, then switch back.
