@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="atom-app" content="1">
-<meta name="atom-build" content="atom-v140-k170563"><!-- keep the same as CACHE in sw.js -->
+<meta name="atom-build" content="atom-v141-k02d93e"><!-- keep the same as CACHE in sw.js -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atom</title>
 <meta name="description" content="Atom is a free speed reader. Words show up one at a time so your eyes stay still. No account, no ads, works offline. Made for STEM Launch.">
@@ -12065,7 +12065,7 @@ html.as-home .as-sheet #bdgBtn{margin:0 0 14px!important}
   /* ---- home: backups move out of the page and into a small sheet ---- */
   function homeMenu(b) {
     var f = $('footer', b), hd = $('header', b); if (!f || !hd) return;
-    var d = document.createElement('dialog'); d.className = 'as-sheet'; d.innerHTML = '<div class="as-grab"></div><h2>' + (window.innerHeight < 870 ? 'More' : 'Backup') + '</h2>'; if (window.innerHeight < 870) { var bg = $('#bdgBtn'); if (bg) { d.appendChild(bg); bg.addEventListener('click', function () { d.close(); }, true); } } d.appendChild(f); document.body.appendChild(d);
+    var d = document.createElement('dialog'); d.className = 'as-sheet'; d.innerHTML = '<div class="as-grab"></div><h2>' + (window.innerHeight < 960 ? 'More' : 'Backup') + '</h2>'; if (window.innerHeight < 960) { var bg = $('#bdgBtn'); if (bg) { d.appendChild(bg); bg.addEventListener('click', function () { d.close(); }, true); } } d.appendChild(f); document.body.appendChild(d);
     var m = document.createElement('button'); m.type = 'button'; m.className = 'as-more'; m.setAttribute('aria-label', 'More and backup');
     m.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.500 8.500 12 4l4.500 4.500M4 14v5a1.500 1.500 0 0 0 1.500 1.500h13A1.500 1.500 0 0 0 20 19v-5"/></svg>';
     m.addEventListener('click', function () { buzz(); d.showModal(); }); d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
