@@ -1,3 +1,1 @@
-iPhone SE (3rd generation)|r-epubbreak r-reader r-epub+dress r-books
-iPhone 17 Pro|r-epubbreak r-reader r-reader+dress r-reader+dark
-iPad Pro 11-inch (M4)|r-reader r-books
+iPhone Duo|welcome v:r-new v:home r-home learn unit v:rewards stats settings hats themes season badges num drag3 v:gap r-books r-break r-arc-match r-calm-breathe r-wrap r-web r-classlib r-free r-rewards r-stats r-settings r-season r-badges r-themes v:r-reader r-playing r-recap v:r-won r-done v:win home+dark r-reader+dress

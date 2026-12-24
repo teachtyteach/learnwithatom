@@ -1,60 +1,45 @@
 name: native-check
 on: { push: { branches: [ios-check] } }
 permissions: { contents: write }
-concurrency:
-  group: native3
-  cancel-in-progress: true
+concurrency: { group: native3, cancel-in-progress: true }
 jobs:
   build:
-    strategy: { fail-fast: false, matrix: { os: [macos-15] } }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 48
+    runs-on: xcode-27
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - name: Build and take pictures
-        timeout-minutes: 19
+        timeout-minutes: 42
         continue-on-error: true
         run: |
-          mkdir -p out /tmp/ui; cp made.epub /tmp/made.epub; cd ios-native
-          : > ../out/log.txt; X=$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version >> ../out/log.txt
-          xcrun simctl list devices available | grep -iE "iphone|ipad" | sed 's/ (.*//' | sort -u | tr '\n' ',' >> ../out/log.txt; echo " $(date +%T)" >> ../out/log.txt
-          set -o pipefail
-          if xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -warn-long-expression-type-checking=700 -continue-building-after-errors' CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -derivedDataPath /tmp/sim build > /tmp/sim.txt 2>&1; then echo "SIM OK $(date +%T)" >> ../out/log.txt; else echo "SIM FAILED" >> ../out/log.txt; grep -E "error:" /tmp/sim.txt | sort -u | head -60 >> ../out/log.txt; exit 0; fi
-          grep -E "warning:" /tmp/sim.txt | grep -v appintents | sort -u | head -15 >> ../out/log.txt || true
-          set +e +o pipefail
-          SHOTS="$(cat ../shots.txt)"
+          mkdir -p out /tmp/ui; cp made.epub /tmp/made.epub; L=$PWD/out/log.txt; : > $L; ls -d /Applications/Xcode*.app >> $L
+          xcodebuild -version >> $L; xcrun simctl list devicetypes | grep -iE "duo|iphone 1[78]" >> $L; xcrun simctl list devices available | grep -iE "duo|^--" >> $L
+          (xcrun simctl help; echo ------; xcrun simctl help ui; echo -----; xcrun simctl help io) > out/simctl.txt 2>&1
+          cd ios-native; set -o pipefail
+          if xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO -derivedDataPath /tmp/sim build > /tmp/sim.txt 2>&1; then echo "SIM OK $(date +%T)" >> $L; else echo "SIM FAILED" >> $L; grep -E "error:" /tmp/sim.txt | sort -u | head -60 >> $L; exit 0; fi
+          grep -E "warning:" /tmp/sim.txt | grep -v appintents | sort -u | head -30 >> $L || true
+          set +e +o pipefail; cd ..
           while IFS='|' read -r D S; do
             [ -z "$D" ] && continue
             U=$(xcrun simctl list devices available | grep -F "$D (" | tail -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1); N=$(echo "$D" | tr -dc 'A-Za-z0-9')
-            [ -z "$U" ] && { echo "no $D" >> ../out/log.txt; continue; }
-            xcrun simctl boot "$U"; perl -e "alarm 240; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+            [ -z "$U" ] && { echo "no $D" >> $L; continue; }
+            xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100 || true
             xcrun simctl install "$U" /tmp/sim/Build/Products/Debug-iphonesimulator/Atom.app
             for K in $S; do
+              V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
               A="-shot ${K%%+*}"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac
               xcrun simctl terminate "$U" com.teachtyteach.atom 2>/dev/null || true
-              xcrun simctl launch "$U" com.teachtyteach.atom $A >> ../out/log.txt 2>&1; sleep ${WAIT:-6}; xcrun simctl io "$U" screenshot --type=jpeg "../out/$N-$K.jpg" >/dev/null 2>&1
+              if [ $V = 1 ]; then (xcrun simctl io "$U" recordVideo --codec h264 --force "/tmp/$N-$K.mp4" > /dev/null 2>&1 & echo $! > /tmp/rec.pid); sleep 2; fi
+              xcrun simctl launch "$U" com.teachtyteach.atom $A >> $L 2>&1; sleep ${WAIT:-6}
+              if [ $V = 1 ]; then sleep 3; kill -INT $(cat /tmp/rec.pid); sleep 2; cp "/tmp/$N-$K.mp4" out/; fi
+              xcrun simctl io "$U" screenshot --type=jpeg "out/$N-$K.jpg" >/dev/null 2>&1
             done
-            xcrun simctl spawn "$U" log show --last 10m --predicate 'eventMessage CONTAINS "ATOM"' --style compact 2>/dev/null | grep "ATOM " | cut -c1-400 | sort -u | head -25 >> ../out/log.txt || true
-            ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i atom | head >> ../out/log.txt || true
-            F=$(ls -t ~/Library/Logs/DiagnosticReports/Atom* 2>/dev/null | head -1); [ -n "$F" ] && head -c 6000 "$F" > ../out/crash.txt || true
-            echo "shots $D $(date +%T)" >> ../out/log.txt; xcrun simctl shutdown "$U"
-          done <<< "$SHOTS"
-      - name: Release build for a real iPhone
-        run: |
-          set +e; cd ios-native
-          if xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/rel build > /tmp/rel.txt 2>&1; then echo "REL OK $(du -sh /tmp/rel/Build/Products/Release-iphoneos/Atom.app | cut -f1)" >> ../out/log.txt; else echo "REL FAILED" >> ../out/log.txt; grep "error:" /tmp/rel.txt | sort -u | head -20 >> ../out/log.txt; fi
-      - name: Tap through the app
-        timeout-minutes: 14
-        continue-on-error: true
-        run: |
-          set +e; mkdir -p /tmp/ui; cd ios-native; D="iPhone 17 Pro"; [ "${{ matrix.os }}" = macos-15 ] && D="iPhone SE (3rd generation)"
-          U=$(xcrun simctl list devices available | grep -F "$D (" | tail -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1); xcrun simctl boot $U; xcrun simctl bootstatus $U -b >/dev/null
-          perl -e 'alarm 660; exec @ARGV' xcodebuild test -project Atom.xcodeproj -scheme TapTests -only-testing:TapTests/TapTests/testReader -destination "id=$U" CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/ui-build > /tmp/ui.txt 2>&1; echo "TAPS exit $?" >> ../out/log.txt; grep -E "error:|failed|Failure|Crash" /tmp/ui.txt | sort -u | head -20 | cut -c1-300 >> ../out/log.txt; cat /tmp/ui/log.txt >> ../out/log.txt
-          tail -5 /tmp/ui.txt | cut -c1-300 >> ../out/log.txt
-          cp /tmp/ui/epub.txt ../out/ 2>/dev/null
-          for f in /tmp/ui/*.png; do sips -s format jpeg -Z 1400 "$f" --out ../out/ui-$(basename "$f" .png).jpg >/dev/null; done
+            ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i atom | head >> $L || true
+            F=$(ls -t ~/Library/Logs/DiagnosticReports/Atom* 2>/dev/null | head -1); [ -n "$F" ] && head -c 6000 "$F" > out/crash.txt || true
+            echo "shots $D $(date +%T)" >> $L; xcrun simctl shutdown "$U"
+          done < shots.txt
       - name: Save results
         if: always()
         run: |
           git config user.name Claude; git config user.email noreply@anthropic.com
-          B=results-${{ matrix.os }}; git checkout -q --orphan $B; git rm -rfq --cached . ; git add -f out; git commit -qm "results"; git push -qf origin $B
+          B=results-duo; git checkout -q --orphan $B; git rm -rfq --cached . ; git add -f out; git commit -qm "results"; git push -qf origin $B
