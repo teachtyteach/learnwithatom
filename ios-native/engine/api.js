@@ -1,0 +1,149 @@
+/* What the native screens talk to. Every call returns plain JSON. */
+var NAT = (function () {
+  'use strict';
+  var out = { toasts: [], sounds: [], celeb: null }, seq = 0, fb = null, res = null, lessonShown = 0;
+  /* ---- the app is for anyone: every unit is open, no class calendar, no classroom-only extras ---- */
+  unitOpen = function () { return true; }; gated = function () { return false; }; PACING.length = 0; if (typeof REVIEW !== 'undefined') REVIEW.length = 0;
+  focusMaybe = function () { return null; }; focusEntry = function () { return null; };
+  (function () { var i = MISSIONS.findIndex(function (m) { return m.id === 'surv'; }); if (i >= 0) MISSIONS.splice(i, 1); })();
+  (function () { for (var i = MISSIONS.length - 1; i >= 0; i--) if (/^r_/.test(MISSIONS[i].id)) MISSIONS.splice(i, 1); })();
+  todaysMissions = function () { var h = 7, c = today(); for (var i = 0; i < c.length; i++) h = (h * 31 + c.charCodeAt(i)) >>> 0; var pool = MISSIONS.filter(function (m) { return m.id !== 'major'; }), o = [MISSIONS.find(function (m) { return m.id === 'major'; })]; while (o.length < 3) { h = (h * 1103515245 + 12345) >>> 0; o.push(pool.splice(h % pool.length, 1)[0]); } return o; };
+  S.teacher = false; S.welcomed = true; S.sound = true; S.pref = S.pref || {};
+  toast = function (m, k) { out.toasts.push([strip(m), k || '']); };
+  sfx = function (k) { out.sounds.push(k); };
+  celebrate = showCeleb = function () { var r = rankInfo(rpNow()); out.celeb = { rank: r.full, img: rankImg(), unlocks: (st.newUnlocks || []).map(function (x) { return strip(typeof x === 'string' ? x : x.name || (x.it && x.it[1]) || x[1] || ''); }).filter(Boolean).slice(0, 6) }; st.newUnlocks = []; };
+  showMaster = function () { out.celeb = { rank: 'Master of 8th Grade', img: 'rk_master', unlocks: [] }; };
+  feedback = function (kind, html) { fb = { kind: kind, html: String(html) }; };
+  practice = function () {}; arena = function () {}; qrRender = function () {}; preDraw = function () {}; decorate = function () {}; renderActions = function () {}; home = function () { st.screen = 'home'; st.mode = null; };
+  countdown = function (done) { S.__go = null; NAT._cd = done; };
+  function strip(h) { return String(h == null ? '' : h).replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<span class="ureq">[\s\S]*?<\/span>/g, '').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim(); }
+  function rankImg() { if (S.master) return 'rk_master'; var r = rankInfo(rpNow()); return 'rk_' + TIERS.indexOf(r.tier) + '_' + r.div; }
+  function names(L) { return L.filter(function (x) { var k = String(x).split(': '), c = CATS.find(function (c) { return LOCKER[c[0]].name === k[0]; }); return c && LOCKER[c[0]].items.some(function (i) { return i[1] === k.slice(1).join(': ') && usable(c[0], i); }); }).map(strip).slice(0, 8); }
+  function U(n) { return UNITS.find(function (u) { return u.n === +n; }); }
+  function tname(id) { for (var i = 0; i < UNITS.length; i++) for (var j = 0; j < UNITS[i].topics.length; j++) if (UNITS[i].topics[j][0] === id) return UNITS[i].topics[j][1]; var f = FOUND.topics.find(function (t) { return t[0] === id; }); return f ? f[1] : id; }
+
+  /* ---- things to unlock ---- */
+  var SKIP = /^(Read|LS|Robots|DoNow|DNWeek|Own|Combo) ?/;
+  function parts(req) { req = String(req); return req.indexOf('Either ') === 0 ? req.slice(7).split('|') : [req]; }
+  function usable(cat, it) { if (cat === 'theme' && (it[3] === 'Photo' || it[0] === 'stem' || it[0] === 'season')) return false; if (!it[2]) return !/^From Atom Reading/.test(it[3] || ''); var p = parts(it[2]).filter(function (r) { return !SKIP.test(r); }); if (!p.length) return false; if (/^Secret /.test(p[0]) || isSecretItem(it)) return unlocked(it); return true; }
+  function label(it) { if (!it[2]) return ''; var r = parts(it[2]).filter(function (x) { return !SKIP.test(x); })[0]; try { return strip(reqLabel(r)).replace(/^\d+ (?=[A-Z])/, ''); } catch (e) { return r; } }
+  var ART = { hat: 1, face: 1, neck: 1, atomc: 1, stamp: 1 };
+  function item(cat, it) {
+    var on = unlocked(it), pg = null; if (!on) { try { pg = reqProgress(parts(it[2]).filter(function (x) { return !SKIP.test(x); })[0]); } catch (e) {} }
+    var o = { id: it[0], name: strip(it[1]), on: !!on, use: S.look[cat] === it[0] || (it[0] === 'none' && !S.look[cat]), need: on ? '' : label(it), have: pg ? Math.min(pg[0], pg[1]) : -1, of: pg ? pg[1] : 0, img: '', c: [], group: it[3] && typeof it[3] === 'string' ? it[3] : '' };
+    if (ART[cat] && it[0] !== 'none') o.img = cat === 'stamp' ? 'st_' + it[0] : 'g_' + cat + '_' + it[0];
+    if (cat === 'accent' && it[0] !== 'theme') o.c = [it[3][0], it[4][0]];
+    if (cat === 'celeb') o.img = (typeof EMOJI_CEL !== 'undefined' && EMOJI_CEL[it[0]]) || '🎉';
+    return o;
+  }
+  var CATS = [['theme', 'Themes', 'Colors and scenes for the whole app'], ['hat', 'Hats', 'For Atom'], ['face', 'Glasses', 'For Atom'], ['neck', 'Neckwear', 'For Atom'], ['atomc', 'Atom colors', 'Paint jobs and glows'], ['title', 'Titles', 'Shown under your name'], ['stamp', 'Stamps', 'A pin next to your name'], ['accent', 'Accent colors', 'Buttons and highlights'], ['celeb', 'Rank-up effects', 'When you rank up'], ['sound', 'Sound packs', 'Right and wrong answers']];
+  function list(cat) { return LOCKER[cat].items.filter(function (it) { return usable(cat, it); }); }
+
+  /* ---- the question on screen ---- */
+  function work(w, n) { return w ? workHTML(w, n) : ''; }
+  function solution(p) { if (p.fixRight) return { lead: p.steps[0], steps: p.fixRight, work: '' }; if (p.fix) return { lead: p.steps[0], steps: [], work: work(p.work) }; if (p.work) return { lead: '', steps: [], work: work(p.work) }; return { lead: '', steps: p.steps || [], work: '' }; }
+  function es(h) { if (!S.pref.esq || !window.AtomES) return ''; try { return AtomES.tr(h) || ''; } catch (e) { return ''; } }
+  function qjson(p) { return { ask: p.ask, askES: es(p.ask), eq: p.eq || '', eq2: p.eq2 || '', vis: p.vis || '', type: p.type, fmt: p.fmt || '', choices: p.choices || [], choicesES: (p.choices || []).map(es), topic: p.topic, right: p.type === 'choice' ? p.choices.indexOf(p.a) : -1, show: String(p.show) }; }
+  var MODE = function () { return st.mode === null ? (st.p && st.p.mystery ? 'mystery' : 'practice') : st.mode; };
+  function view() {
+    if (res) return pack({ screen: 'result', result: res });
+    if (st.mode === 'lesson' && st.screen === 'lesson') { var L = st.lesson, c = LESSONS[L.id] || ['', []], p0 = L.ex, tot = exTotal(p0); return pack({ screen: 'lesson', lesson: { id: L.id, name: tname(L.id), unit: unitLabel(st.unit), idea: c[0], ideaES: es(c[0]), keys: c[1], q: qjson(p0), sol: { lead: '', steps: p0.work ? [] : p0.steps.slice(0, L.shown), work: p0.work && L.shown ? work(p0.work, L.shown) : '' }, shown: L.shown, total: tot, answer: String(p0.show) } }); }
+    if (st.screen === 'countdown' && st.run) return pack({ screen: 'count', mode: 'rapid', title: 'Quick Play' });   // 3-2-1
+    var p = st.p; if (!p) return pack({ screen: 'none' });
+    var m = MODE(), v = { screen: 'question', mode: m, id: seq, title: tname(p.topic), unit: st.unit ? unitLabel(st.unit) : 'Foundations', sub: '', i: 0, n: 0, q: qjson(p), done: !!st.done, tries: st.tries, hint: '', hintSteps: [], hintWork: '', canHint: false, hintLabel: '', skip: false, lives: -1, hp: -1, boss: '', until: 0, score: -1, correct: st.sess ? st.sess.c : 0, total: st.sess ? st.sess.t : 0, streak: st.sess ? st.sess.streak : 0, rp: st.sess ? st.sess.rp : 0, mastered: topicMastered(p.topic), need: goalOf(p.topic)[0], have: goalRight(p.topic), warmStart: p.ramp === 0, fb: null, next: 'Next' };
+    if (m === 'practice' || m === 'mist' || m === 'lesson') { v.canHint = !st.done && (st.hintLevel === 0 || (st.hintLevel === 1 && !!firstStep(p))); v.hintLabel = st.hintLevel ? 'First step' : 'Hint'; }
+    if (st.hintLevel > 0) { v.hint = p.hint; v.hintES = es(p.hint); if (st.hintLevel > 1) { var fs = firstStep(p); if (p.work) { v.hintWork = work(p.work, 1); } else v.hintSteps = fs || []; } }
+    if (m === 'test') { v.i = S.testing.i; v.n = S.testing.queue.length; v.sub = 'Unit test'; v.next = v.i >= v.n - 1 ? 'See results' : 'Next'; }
+    if (m === 'warm') { v.i = st.warm.i; v.n = WARM_N; v.sub = 'Daily warm-up'; v.next = !st.warm.ok ? 'Try a new one' : v.i >= WARM_N - 1 ? 'Finish' : 'Next'; }
+    if (m === 'mist') { v.i = st.mq.i; v.n = st.mq.q.length; v.sub = st.mq.rv ? 'Smart Review' : 'Fix my mistakes'; v.next = v.i >= v.n - 1 ? 'Finish' : 'Next'; }
+    if (m === 'lesson') { v.i = st.lesson.got; v.n = LESSON_NEED; v.sub = 'Your turn'; v.next = st.lesson.got >= LESSON_NEED ? 'Finish lesson' : 'Next'; }
+    if (m === 'pre') { var P = S.pre, cap = Math.max(3, Math.floor(PRE_N / P.units.length)); v.sub = 'Starting check'; v.i = Math.round(1000 * (P.ui + Math.min(.95, P.un / cap)) / P.units.length); v.n = 1000; v.skip = true; }
+    if (m === 'mystery') { v.sub = 'Mystery problem'; v.next = 'Done'; }
+    if (m === 'rapid') { v.sub = 'Quick Play'; v.until = st.run.end || 0; v.score = st.run.score; }
+    if (m === 'boss') { var R = st.qr; v.sub = R.B.name; v.i = R.i; v.n = R.queue.length; v.lives = R.lives; v.hp = Math.max(0, BOSS_HP - R.ok) / BOSS_HP; v.boss = R.B.col; v.until = R.end || 0; v.next = R.over ? 'See result' : 'Next'; v.score = R.ok; }
+    if (fb) v.fb = feed(p, m); return pack(v);
+  }
+  function feed(p, m) {
+    var h = fb.html, rp = (h.match(/rptag[^>]*>([+−-]?\d+) RP/) || [])[1] || '', o = { kind: fb.kind, title: '', note: '', rp: rp, sol: null, why: '', final: !!st.done };
+    if (fb.kind === 'hint') { if (/^(Type a number|Fill in)/.test(h)) { o.kind = 'info'; o.title = strip(h); return o; } return null; }
+    if (fb.kind === 'good') { o.title = strip(h.split('<span class="rptag')[0]) || 'Correct!'; if (st.sess && st.sess.streak >= 3 && (m === 'practice' || m === 'mist')) o.note = st.sess.streak + ' in a row'; if (st.justMastered) o.note = 'Topic mastered!'; return o; }
+    if (!st.done) { o.title = 'Not quite'; o.note = strip(h).replace(/^Not quite\. /, '').replace(' Tap Hint if you are stuck.', ''); }
+    else { o.title = /Time is up/.test(h) ? 'Time is up' : m === 'test' ? 'Not this time' : 'Let’s look at it'; o.answer = String(p.show); if (m !== 'test' && m !== 'rapid') o.sol = solution(p); if (/Too fast/.test(h)) o.note = 'Too fast. Quick misses cost double.'; if (/warm start/.test(h)) o.note = 'Warm start: no RP lost.'; }
+    if (m !== 'test' && m !== 'pre') try { o.why = strip(whyWrong(p, st.typed == null ? null : [].concat(st.typed)) || ''); } catch (e) {} if (!o.why && p.type !== 'choice' && st.typed != null && m !== 'test') try { o.why = strip(whyWrong(p, st.typed) || ''); } catch (e) {}
+    return o;
+  }
+  function pack(v) { v.toasts = out.toasts; v.sounds = out.sounds; v.celeb = out.celeb; out = { toasts: [], sounds: [], celeb: null }; return JSON.stringify(v); }
+  function fresh() { seq++; fb = null; }
+  function result(kind, o) { o.kind = kind; o.rows = o.rows || []; o.unit = o.unit || 0; o.topic = o.topic || ''; o.again = o.again || ''; o.good = !!o.good; res = o; }
+  testResults = function (u, r) { st.screen = 'results'; var L = S.tests[u.n].lastRes || {};
+    result('test', { good: r.passed, big: Math.round(r.pct * 100) + '%', title: r.passed ? (r.pct === 1 ? 'Perfect score' : 'Unit complete') : 'Not yet', text: r.right + ' of ' + r.tot + ' right. 80% passes.', rp: r.rp || 0, unlocks: names(r.fresh), unit: u.n, note: r.passed ? (r.missed.length ? 'Practice the missed topics, then go for 100%.' : '') : 'Get 4 of 5 right on each marked topic. Then take it again tomorrow.', rows: u.topics.map(function (t) { var a = L[t[0]] || []; return { id: t[0], name: t[1], ok: a.every(Boolean), text: a.filter(Boolean).length + ' of ' + a.length }; }) }); };
+  masteredScreen = function (id) { var u = unitOfTopic(id), left = u.topics.filter(function (t) { return !topicMastered(t[0]); }), T0 = S.tests[u.n]; st.screen = 'mastered'; st.mode = null; sfx('mission');
+    result('mastered', { good: true, big: '', title: tname(id), text: left.length ? (u.topics.length - left.length) + ' of ' + u.topics.length + ' topics mastered in ' + unitLabel(u.n) + '.' : 'Every topic in this unit is mastered.', rp: Math.round(topicBudget(id)), unit: u.n, topic: left.length ? left[0][0] : '', again: left.length ? 'Next: ' + left[0][1] : (T0 && T0.passed ? '' : 'Take the unit test') }); };
+  finishLesson = function () { var id = st.lesson.id, first = !S.lessons[id], g = 0; if (first) { S.lessons[id] = today(); g = applyRP(LESSON_RP, null); } save(); st.mode = null; sfx('mission'); result('lesson', { good: true, title: 'Lesson complete', big: '', text: tname(id), rp: g, unit: st.unit, topic: id, again: 'Practice it' }); checkBadges(); };
+  (function () { var f = finishWarm; finishWarm = function () { var m = st.warm.misses, s0 = S.shields || 0; f.apply(this, arguments); var n = dayStreak(); result('warm', { good: true, big: String(n), title: n === 1 ? 'Streak started' : 'Day streak', text: (m ? 'All 3 right after ' + m + (m > 1 ? ' redos.' : ' redo.') : '3 for 3 on the first try.') + ((S.shields || 0) > s0 ? ' You earned a streak shield.' : ' Come back tomorrow.') }); };
+    var d = mistDone; mistDone = function () { var q = st.mq, c = st.sess.c, n = q.q.length, by = {}; (q.res || []).forEach(function (x) { (by[x[0]] = by[x[0]] || []).push(x[1]); }); d.apply(this, arguments); st.mode = null; if (q.rv) result('review', { good: c >= n * .7, big: c + '/' + n, title: c === n ? 'Perfect' : c >= n * .7 ? 'Strong work' : 'Good practice', text: 'Right on the first try', again: 'Another 8', rows: Object.keys(by).map(function (id) { return { id: id, name: tname(id), ok: by[id].every(Boolean), text: by[id].every(Boolean) ? 'Solid' : 'Look again' }; }) }); else { var left = mistTotal(); result('mist', { good: q.fixed > 0, big: String(q.fixed), title: q.fixed === 1 ? 'Mistake fixed' : 'Mistakes fixed', text: left ? left + ' left' : 'All clear!', again: left ? 'Keep going' : '' }); } };
+    var e = endRun; endRun = function () { var R = st.run; if (!R) return; var prev = S.best.rapid[R.unit] || 0; e.apply(this, arguments); result('rapid', { good: R.score > prev, big: String(R.score), title: R.score > prev && R.score > 0 ? 'New personal best' : 'Quick Play', text: 'Right in 60 seconds' + (R.score + R.miss ? ' · ' + Math.round(100 * R.score / (R.score + R.miss)) + '% accuracy' : '') + (R.score > prev ? '' : ' · Best: ' + prev), again: 'Play again' }); checkMissions(); };
+    var b = qrResult; qrResult = function () { var R = st.qr; b.apply(this, arguments); result('boss', { good: R.win, big: R.ok + '/' + R.queue.length, title: R.win ? R.B.name + ' is defeated!' : R.B.name + ' wins this round', text: R.win ? 'Boss beaten this week.' : 'Get 6 right before you run out of hearts.', again: R.win ? '' : 'Try again' }); }; })();
+  preResults = function () { st.screen = 'results'; st.mode = null; var H = (S.preHist || []).slice(-1)[0]; if (!H) return; var ids = Object.keys(H.st), c = function (k) { return ids.filter(function (i) { return H.st[i] === k; }).length; }, nx = preNextTopic();
+    result('pre', { good: true, big: '', title: 'Your path is ready', text: 'Know it ' + c('k') + ' · Almost ' + c('a') + ' · Start here ' + c('s'), k: c('k'), a: c('a'), s: c('s'), topic: nx ? nx.topic : '', again: nx ? 'Start: ' + nx.nm : '', rows: ids.map(function (id) { return { id: id, name: tname(id), ok: H.st[id] === 'k', text: { k: 'Know it', a: 'Almost', s: 'Start here' }[H.st[id]] }; }) }); };
+
+  var A = {
+    view: view,
+    /* start something */
+    go: function (mode, arg, arg2) {
+      res = null; fresh(); st.mode = null; st.justMastered = null; st.focusBack = null; st.sess = { c: 0, t: 0, streak: 0, rp: 0 };
+      if (mode === 'practice') { var u = arg === 'mix' ? U(arg2) : unitOfTopic(arg); st.unit = u.n; st.topic = arg; if (arg !== 'mix') S.last = { unit: u.n, topic: arg }; save(); st.screen = 'practice'; newProblem(); }
+      else if (mode === 'lesson') { st.unit = unitOfTopic(arg).n; startLesson(arg); }
+      else if (mode === 'test') { st.unit = +arg; startTest(); }
+      else if (mode === 'warm') startWarm(); else if (mode === 'review') startReview(); else if (mode === 'mist') startMist(); else if (mode === 'mystery') mysteryStart();
+      else if (mode === 'boss') startQR('boss');
+      else if (mode === 'rapid') { if (arg) st.unit = +arg; startRun('rapid', !arg); st.run.end = 0; }
+      else if (mode === 'pre') { if (arg && !S.pre) { var L = JSON.parse(arg); preUnits = function () { return L; }; } preStart(); }
+      return view(); },
+    begin: function () { if (NAT._cd) { var d = NAT._cd; NAT._cd = null; fresh(); d(); } return view(); },   // after the 3-2-1
+    answer: function (a, b) { if (st.done) return view(); fb = null; document.getElementById('a1').value = a; document.getElementById('a2').value = b == null ? '' : b; if (st.mode === 'pre') { var k = S.pre && S.pre.n; preAnswer(null); if (S.pre === null || !S.pre || S.pre.n !== k) fresh(); } else check(); return view(); },
+    choose: function (i) { if (st.done) return view(); fb = null; st.typed = null; if (st.mode === 'pre') { preAnswer({ dataset: { choice: String(i) } }); fresh(); } else grade(st.p.choices[i] === st.p.a, i); return view(); },
+    hint: function () { if (!st.done) { st.hintLevel++; fb = null; } return view(); },
+    skip: function () { if (st.mode === 'pre' && !st.done) { st.done = true; preMark(S.pre, st.p.topic, false, true); save(); preAsk(); fresh(); } return view(); },
+    timeUp: function () { if (st.mode === 'rapid') endRun(); else if (st.mode === 'boss' && !st.done) gradeQR(false, null, true); return view(); },
+    next: function () { var m = MODE(); fresh();
+      if (st.mode === 'lesson') { if (st.screen === 'lesson') { lessonTurn(); st.screen = 'practice'; } else lessonNext(); }
+      else if (m === 'test') nextTest(); else if (m === 'warm') warmNext(); else if (m === 'mist') mistNext(); else if (m === 'boss') qrNext();
+      else if (m === 'mystery') result('mystery', { good: mysteryState() === 'win', big: '', title: mysteryState() === 'win' ? 'Mystery solved' : 'Not this time', text: 'A new one shows up tomorrow.' });
+      else newProblem(); return view(); },
+    step: function (all) { st.lesson.shown = all ? exTotal(st.lesson.ex) : Math.min(exTotal(st.lesson.ex), st.lesson.shown + 1); return view(); },
+    example: function () { st.lesson.ex = lessonExample(st.lesson.id); st.lesson.shown = 0; return view(); },
+    leave: function () { res = null; fb = null; if (st.mode === 'rapid') { st.run = null; } st.mode = null; st.screen = 'home'; st.p = null; save(); return pack({ screen: 'none' }); },
+    word: function (w) { var k = String(w).toLowerCase(), g = GLOSS[k] || GLOSS[k.replace(/s$/, '')] || GLOSS[k.replace(/es$/, '')], e = GLOSS_ES[k] || GLOSS_ES[k.replace(/s$/, '')] || GLOSS_ES[k.replace(/es$/, '')]; return JSON.stringify({ def: g || '', es: e ? e[0] : '', esDef: e ? e[1] : '' }); },
+    words: function () { return JSON.stringify(GKEYS); },
+
+    home: function () { try { applyShields(); checkMissions(); } catch (e) {} var rp = rpNow(), r = rankInfo(rp), l = null, d = D(), w = weekNow(), se = seaNow(), lv = seaLevel(seaXP(se)), cs = curSeason();
+      if (S.last && !topicMastered(S.last.topic)) l = S.last; var nx = null; if (!l) { var H = (S.preHist || []).length && preNextTopic(); if (H) l = { unit: H.unit, topic: H.topic }; else for (var i = 0; i < UNITS.length && !l; i++) for (var j = 0; j < UNITS[i].topics.length; j++) if (!topicMastered(UNITS[i].topics[j][0])) { l = { unit: UNITS[i].n, topic: UNITS[i].topics[j][0] }; break; } }
+      return pack({ name: S.name || '', hello: greeting(), rp: rp, rank: S.master ? 'Master of 8th Grade' : r.full, img: rankImg(), lo: r.lo, hi: r.hi || rp, nextRank: r.next || '', title: strip(lookItem('title')[1]), stamp: S.look.stamp && S.look.stamp !== 'none' ? 'st_' + S.look.stamp : '', streak: dayStreak(), shields: S.shields || 0, warm: warmDone(), started: totalSolved() > 0,
+        go: l ? { topic: l.topic, unit: l.unit, name: tname(l.topic), label: unitLabel(l.unit), first: totalSolved() === 0 } : null, pre: S.pre ? 1 : (S.preHist || []).length ? 0 : 2,
+        missions: todaysMissions().map(function (m) { return { id: m.id, text: m.txt, have: Math.min(m.val(d), m.goal), of: m.goal }; }), weekly: { name: w.c.name, text: w.c.txt, have: w.v, of: w.c.goal },
+        mistakes: mistTotal(), review: rvPool().due.length + rvPool().weak.length, canReview: rvPick().length > 0 && totalSolved() >= 10, mystery: mysteryState() || '', boss: { name: bossNow().name, color: bossNow().col, beat: !!S.bosses[bossNow().wk] },
+        season: { name: se.name, color: SEA_COL[se.idx], level: lv, xp: seaXP(se) - seaNeed(lv), need: SEA_STEP }, pass: cs && seasonStateOf(cs) === 'active' ? { name: cs.name, emoji: cs.emoji, have: Math.min(seasonTasks(cs.id), 15), of: 15 } : null, best: S.stats.rapidBest || 0 }); },
+    units: function () { return JSON.stringify(UNITS.map(function (u) { var t = S.tests[u.n], m = um(u.n); return { n: u.n, label: unitLabel(u.n), name: u.name, color: m[0], glyph: m[1], mastered: u.topics.filter(function (x) { return topicMastered(x[0]); }).length, passed: !!(t && t.passed), perfect: !!(t && t.perfect), best: t ? Math.round((t.best || 0) * 100) : 0, ready: u.topics.every(function (x) { return topicMastered(x[0]); }) || !!(t && t.passed), testing: !!(S.testing && S.testing.unit === u.n), test: u.topics.length * TEST_PER_TOPIC, wait: !!(t && !t.passed && t.last === today()), flags: flaggedIn(u).length,
+      topics: u.topics.map(function (x) { var id = x[0]; return { id: id, name: x[1], mastered: topicMastered(id), have: Math.min(goalRight(id), goalOf(id)[0]), need: goalOf(id)[0], flag: !!T(id).flag, right: T(id).c, lesson: !!S.lessons[id] }; }) }; })); },
+    stats: function () { var days = S.days || {}, wk = [], now = new Date(); for (var i = 6; i >= 0; i--) { var d = new Date(now); d.setDate(d.getDate() - i); wk.push({ d: ['S', 'M', 'T', 'W', 'T', 'F', 'S'][d.getDay()], n: days[dayKey(d)] || 0, today: i === 0 }); }
+      var c = {}; Object.keys(days).forEach(function (k) { c[k] = days[k]; });
+      return JSON.stringify({ right: totalSolved(), streak: dayStreak(), dayBest: S.stats.dayBest || dayStreak(), row: S.stats.streakBest || 0, mastered: UNITS.reduce(function (a, u) { return a + u.topics.filter(function (x) { return topicMastered(x[0]); }).length; }, 0), topics: UNITS.reduce(function (a, u) { return a + u.topics.length; }, 0), tests: unitsPassed(), units: UNITS.length, quick: S.stats.rapidBest || 0, mystery: S.mysteryWins || 0, week: wk, days: c }); },
+    badges: function () { return JSON.stringify(BADGES.filter(function (b) { return S.badges[b[0]] || (!b[6] && !/tower|robot|ranked|reading|do-now|teacher|homework/i.test(b[1] + ' ' + b[2])); }).map(function (b) { var c = String(b[4] || ''); return { id: b[0], name: strip(b[1]), how: strip(b[2]), mark: strip(b[3]), color: /^#/.test(c) ? c : { champion: '#c455ff', diamond: '#3b82f6', emerald: '#10b981', platinum: '#22b8cf', gold: '#d69a0c', silver: '#8795a8', bronze: '#b06a34', copper: '#a8542b', flame: '#f08a24', accent: '#d7372b' }[(c.match(/--(?:r-)?(\w+)/) || [])[1]] || '#5b6b8c', on: !!S.badges[b[0]] }; })); },
+    cats: function () { return JSON.stringify(CATS.map(function (c) { var L = list(c[0]).filter(function (i) { return i[0] !== 'none' && i[0] !== 'theme'; }), u = LOCKER[c[0]].items.find(function (i) { return i[0] === S.look[c[0]]; }); return { id: c[0], name: c[1], sub: c[2], have: L.filter(unlocked).length, of: L.length, using: u ? strip(u[1]) : 'None' }; })); },
+    items: function (cat) { return JSON.stringify(list(cat).map(function (i) { return item(cat, i); })); },
+    equip: function (cat, id) { var it = LOCKER[cat].items.find(function (i) { return i[0] === id; }); if (it && unlocked(it)) { S.look[cat] = id; save(); } return A.look(); },
+    look: function () { var g = function (c) { var k = S.look[c], it = LOCKER[c].items.find(function (i) { return i[0] === k; }); return it && unlocked(it) && k !== 'none' ? k : ''; }, a = LOCKER.accent.items.find(function (i) { return i[0] === S.look.accent; }), pk = SND_PACKS[g('sound') || 'classic'] || SND_PACKS.classic, h = g('hat');
+      return JSON.stringify({ theme: usable('theme', LOCKER.theme.items.find(function (i) { return i[0] === (g('theme') || 'auto'); }) || ['auto', '', null]) ? g('theme') || 'auto' : 'auto', hat: h ? 'g_hat_' + h : '', face: g('face') ? 'g_face_' + g('face') : '', neck: g('neck') ? 'g_neck_' + g('neck') : '', color: g('atomc') ? 'g_atomc_' + g('atomc') : 'g_base_x', accent: a && a[0] !== 'theme' && unlocked(a) ? [a[3][0], a[4][0]] : [], celeb: EMOJI_CEL[g('celeb')] || '', stamp: g('stamp') ? 'st_' + g('stamp') : '', title: strip(lookItem('title')[1]), sound: { type: pk.type || 'sine', mul: pk.mul || 1, len: pk.len || 1, gap: pk.gap || 0, vol: pk.vol || 1 } }); },
+    season: function () { var se = seaNow(), xp = seaXP(se), lv = seaLevel(xp), cs = curSeason(), P = SEASONS.map(function (s) { return { id: s.id, name: s.name, emoji: s.emoji, state: seasonStateOf(s), when: fmtRange(s), have: Math.min(15, seasonTasks(s.id)), items: s.items.filter(function (i) { return !i.secret && LOCKER[i.cat] && CATS.some(function (c) { return c[0] === i.cat; }); }).map(function (i) { return { need: i.need, name: strip(i.name), cat: (CATS.find(function (c) { return c[0] === i.cat; }) || [0, ''])[1], got: seasonTasks(s.id) >= i.need }; }) }; });
+      return JSON.stringify({ name: se.name, color: SEA_COL[se.idx], level: lv, max: SEA_MAX, xp: xp - seaNeed(lv), need: SEA_STEP, ends: preDay(se.b), items: SEA_ITEMS.map(function (it) { var id = it.pre + (se.idx + 1), L = LOCKER[it.cat] && LOCKER[it.cat].items.find(function (x) { return x[0] === id; }); return { lvl: it.lvl, cat: it.cat, label: CAT_LABEL[it.cat] || it.cat, id: id, name: L ? strip(L[1]) : it.nm(se.idx), got: !!(L && unlocked(L)), img: ART[it.cat] ? (it.cat === 'stamp' ? 'st_' + id : 'g_' + it.cat + '_' + id) : it.cat === 'theme' ? 'th_' + id : it.cat === 'celeb' ? (EMOJI_CEL[id] || '🎉') : '' }; }).filter(function (x) { return CATS.some(function (c) { return c[0] === x.cat; }); }), passes: P }); },
+    settings: function () { return JSON.stringify({ name: S.name || '', spanish: !!S.pref.esq, ramp: PREF('ramp', true), sound: S.pref.snd !== false, haptics: S.pref.hap !== false, simple: !!S.pref.simple, reminder: S.pref.rem || '' }); },
+    set: function (k, v) { v = JSON.parse(v); if (k === 'name') S.name = String(v).slice(0, 30); else S.pref[{ spanish: 'esq', ramp: 'ramp', sound: 'snd', haptics: 'hap', simple: 'simple', reminder: 'rem' }[k]] = v; save(); return A.settings(); },
+    exportAll: function () { save(); return JSON.stringify(S); },
+    importAll: function (t) { try { t = String(t).trim(); if (t.indexOf('LPM1:') === 0) t = JSON.stringify(dec64(t)); var o = JSON.parse(t); if (typeof o === 'string') o = JSON.parse(o); if (o.math) o = typeof o.math === 'string' ? JSON.parse(o.math) : o.math; if (o.S) o = o.S; if (!o || !o.topics) return 'no'; o.teacher = false; localStorage.setItem(KEY, JSON.stringify(o)); return 'ok'; } catch (e) { return 'no'; } },
+    peek: function () { return String(globalThis.__e); },
+    preInfo: function () { return JSON.stringify(UNITS.map(function (u) { return { n: u.n, label: unitLabel(u.n), name: u.name }; })); }
+  };
+  try { applyShields(); checkBadges(); } catch (e) {} out = { toasts: [], sounds: [], celeb: null };
+  return A;
+})();
