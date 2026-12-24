@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><link rel="preload" as="image" href="/atom-takeoff.webp"><script>try{document.documentElement.style.background=localStorage.getItem('atom:load:read').split('|')[0]}catch(e){}</script>
+<meta charset="utf-8"><link rel="preload" as="image" href="/atom-fly.webp"><script>try{document.documentElement.style.background=localStorage.getItem('atom:load:read').split('|')[0]}catch(e){}</script>
 <meta name="atom-app" content="1">
-<meta name="atom-build" content="atom-v151-k9c27e3"><!-- keep the same as CACHE in sw.js -->
+<meta name="atom-build" content="atom-v156-k73bd3b"><!-- keep the same as CACHE in sw.js -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atom</title>
 <meta name="description" content="Atom is a free speed reader. Words show up one at a time so your eyes stay still. No account, no ads, works offline. Made for STEM Launch.">
@@ -2361,16 +2361,84 @@ window.AtomGear = (function () {
   function mount(defs) { if (document.getElementById('agDefs')) return; var add = function () { document.body.insertAdjacentHTML('afterbegin', '<svg id="agDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' + (defs || '') + DEFS + '</defs></svg>'); }; if (document.body) add(); else document.addEventListener('DOMContentLoaded', add); }
   return { art: art, vb: vb, defs: DEFS, hidesAntenna: hidesAntenna, clip: clip, cut: function (hat) { return hidesAntenna(hat) ? 'clip-path:' + CUT : ''; }, head: head, mount: mount };
 })();
-</script><!--/ATOM-GEAR--></head>
+</script><!--/ATOM-GEAR--><!--ATOM-WOW--><style>.awow{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;z-index:9980;overflow:hidden;background:#2B3879;color:#fff;--sd:min(100vw,60vh,540px);display:flex;flex-direction:column;align-items:center;justify-content:center;animation:awin .25s!important;transform:none!important}
+.awow::before,.awow::after{display:none!important}
+.awow::backdrop{background:none;backdrop-filter:none}
+.awow.out{opacity:0;transition:opacity .28s;pointer-events:none}
+.awow #confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.awstage{position:relative;width:var(--sd);height:var(--sd);flex:none;margin-top:-3vh}
+.awfly{width:100%;height:100%;display:block;opacity:0;position:relative;z-index:1}.awow.go .awfly{opacity:1}.awfly.st{object-fit:contain;padding:18%}
+/* the painting is three flights wide and moves with him, so his planet and stars stay where they were drawn */
+.awsky{position:absolute;left:-100%;top:-100%;width:300%;height:300%;background:#2B3879 url(/space-bg.webp) center/100% 100%;transform:scale(1.2) translate(2.4%,1%);-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+.awow.go .awsky{transform:none;transition:transform .62s cubic-bezier(.45,0,.3,1) .42s}
+.awtx::before{content:'';position:absolute;inset:-14% -6%;z-index:-1;background:radial-gradient(closest-side,#2B3879 35%,rgba(43,56,121,0))}
+.awtx{position:relative;z-index:2;text-align:center;padding:0 24px;max-width:460px;width:100%;margin-top:calc(var(--sd)*-.1);opacity:0;transform:translateY(12px)}
+.awow.go .awtx{opacity:1;transform:none;transition:opacity .4s .95s,transform .5s cubic-bezier(.2,.8,.3,1) .95s}
+.awmark{margin:0 auto 6px;display:grid;place-items:center}.awmark svg,.awmark img{width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(10,16,50,.45))}
+.awkick{margin:0 0 4px;font:700 13px/1.3 var(--body,system-ui),system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#FBE7A6}
+.awow h2{margin:0;font:700 clamp(30px,8.4vw,42px)/1.12 Georgia,serif;color:#fff;text-wrap:balance}
+.awsub{margin:8px 0 0;font:500 17px/1.45 var(--body,system-ui),system-ui,sans-serif;color:#D9E2FB}
+.awow ul{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.awow li{padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.13);font:600 14px/1.35 var(--body,system-ui),system-ui,sans-serif}
+.awac{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.awb{all:unset;box-sizing:border-box;cursor:pointer;min-width:150px;text-align:center;padding:14px 26px;border-radius:99px;background:#fff;color:#1B2550;font:700 17px/1.2 var(--body,system-ui),system-ui,sans-serif}.awb.ghost{background:rgba(255,255,255,.15);color:#fff}.awb:active{transform:scale(.97)}.awb:focus-visible{outline:3px solid #F7C65B;outline-offset:3px}
+.awsm{display:block;margin:-6px auto -14px;max-width:62vw;height:auto;aspect-ratio:1}.awsm.st{object-fit:contain;padding:12%}
+@keyframes awin{from{opacity:0}}
+@media(min-aspect-ratio:13/10){.awow{flex-direction:row;gap:1vw;--sd:min(52vw,96vh,620px)}.awstage{margin:0}.awtx{margin:0;flex:0 0 400px;max-width:44vw}}
+@media(prefers-reduced-motion:reduce){.awow,.awow *{animation:none!important;transition:none!important}}
+</style><script>/* Atom's flight, drawn by Tyler (Dec 24 2026).
+   AtomWow.show(...)  big wins, full screen, in space.   AtomWow.small(box)  small wins, on any background.
+   Pictures: /atom-fly.webp (see-through), /atom-space.webp (the space flight), /space-bg.webp (the painting). */
+window.AtomWow = (function () {
+  'use strict';
+  var got = {}, still = function () { try { return matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('nomo'); } catch (e) { return false; } };
+  function pic(u) { return got[u] || (got[u] = fetch(u).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).catch(function (e) { delete got[u]; throw e; })); }
+  /* a fresh address each time, so the flight starts from the beginning */
+  function play(img, u) {
+    if (still()) { img.src = '/atom-rocket.webp'; img.classList.add('st'); return Promise.resolve(); }
+    return pic(u).then(function (b) { var s = URL.createObjectURL(b); return new Promise(function (ok) { img.onload = function () { ok(); setTimeout(function () { URL.revokeObjectURL(s); }, 9000); }; img.onerror = ok; img.src = s; }); })
+      .catch(function () { img.src = '/atom-rocket.webp'; img.classList.add('st'); });
+  }
+  function el(t, c, h) { var e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; }
+  function txt(t, c, s) { var e = el(t, c); e.textContent = s; return e; }
+  var open = null, line = [], held = [];
+  /* big wins take turns. Any other pop-up that wants to open during one waits until he is done. */
+  var sm = window.HTMLDialogElement && HTMLDialogElement.prototype.showModal;
+  if (sm) HTMLDialogElement.prototype.showModal = function () { if (open && !this.classList.contains('awow')) { if (held.indexOf(this) < 0) held.push(this); return; } return sm.apply(this, arguments); };
+  function after() { if (open) return; if (line.length) return show(line.shift()); held.splice(0).forEach(function (d) { if (d.isConnected && !d.open) sm.call(d); }); }
+  /* o: kick, title, sub, mark (html), list [text], button, alt, onshow, done(alt) */
+  function show(o) {
+    if (open) { line.push(o); return; }
+    var w = el(sm ? 'dialog' : 'div', 'awow'); w.setAttribute('aria-label', o.title);
+    var sky = el('div', 'awsky'), st = el('div', 'awstage'), im = el('img', 'awfly'), tx = el('div', 'awtx'); im.alt = ''; st.append(sky, im); w.append(st, tx);
+    if (o.canvas) { var cv = el('canvas'); cv.id = 'confetti'; w.append(cv); }
+    if (o.mark) tx.append(el('div', 'awmark', o.mark));
+    if (o.kick) tx.append(txt('p', 'awkick', o.kick)); tx.append(txt('h2', '', o.title)); if (o.sub) tx.append(txt('p', 'awsub', o.sub));
+    if (o.list && o.list.length) { var l = el('ul'); o.list.slice(0, 4).forEach(function (x) { l.append(txt('li', '', x)); }); if (o.list.length > 4) l.append(txt('li', '', 'and ' + (o.list.length - 4) + ' more')); tx.append(l); }
+    var ac = el('div', 'awac'), b = txt('button', 'awb', o.button || 'Continue'); b.type = 'button'; ac.append(b); if (o.alt) { var a = txt('button', 'awb ghost', o.alt); a.type = 'button'; ac.append(a); a.onclick = function () { shut(true); }; } tx.append(ac);
+    var back = document.activeElement; document.body.append(w); if (sm) { sm.call(w); w.addEventListener('cancel', function (e) { e.preventDefault(); shut(false); }); } b.onclick = function () { shut(false); };
+    function key(e) { if (e.key === 'Escape' || e.key === 'Enter' && document.activeElement !== a) { e.preventDefault(); e.stopPropagation(); shut(false); } else if (e.key === 'Tab') { e.preventDefault(); (a && document.activeElement === b ? a : b).focus(); } }
+    document.addEventListener('keydown', key, true);
+    function shut(alt) { if (!open) return; open = null; document.removeEventListener('keydown', key, true); w.classList.add('out'); setTimeout(function () { if (w.close) try { w.close(); } catch (e) {} w.remove(); }, 300); try { back && back.isConnected && back.focus({ preventScroll: true }); } catch (e) {} if (o.done) o.done(!!alt); setTimeout(after, 320); }
+    open = shut;
+    play(im, '/atom-space.webp').then(function () { if (!open) return; void w.offsetWidth; w.classList.add('go'); setTimeout(function () { if (open === shut) { b.focus({ preventScroll: true }); if (o.onshow) try { o.onshow(); } catch (e) {} } }, still() ? 0 : 980); });
+    return shut;
+  }
+  function small(box, px) { if (!box) return; var im = el('img', 'awsm'); im.alt = ''; im.width = im.height = px || 190; box.prepend(im); play(im, '/atom-fly.webp'); return im; }
+  /* get them while nothing else is going on, so a win never waits */
+  addEventListener('load', function () { setTimeout(function () { if (still() || navigator.connection && navigator.connection.saveData) return; pic('/atom-space.webp').catch(function () {}); pic('/atom-fly.webp').catch(function () {}); new Image().src = '/space-bg.webp'; }, 7000); });
+  return { show: show, small: small, get open() { return !!open; } };
+})();
+</script><!--/ATOM-WOW-->
+</head>
 <body data-screen="library">
 <!--ATOM-LOAD--><style>
 #splash{position:fixed;inset:0;z-index:9990;display:grid;place-items:center;align-content:center;background:var(--bg);transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
-#splash .tk{width:min(100vw,62vh,470px);aspect-ratio:1;display:block;opacity:0;-webkit-mask:linear-gradient(90deg,transparent,#000 14%);mask:linear-gradient(90deg,transparent,#000 14%)}
+#splash .tk{width:min(100vw,62vh,470px);aspect-ratio:1;display:block;opacity:0}
 #splash.go .tk{opacity:1}
 #splash b{font:700 clamp(34px,6vh,46px)/1 Georgia,serif;color:var(--ink);margin-top:-7vh;opacity:0;transform:translateY(8px);transition:opacity .45s .75s,transform .45s .75s}
 #splash.go b{opacity:1;transform:none}#splash b i{color:var(--accent);font-style:normal}
-</style><div id="splash" aria-hidden="true"><img class="tk" src="/atom-takeoff.webp" alt="" fetchpriority="high"><b>Atom<i>.</i></b></div><script>(function(){
+</style><div id="splash" aria-hidden="true"><img class="tk" src="/atom-fly.webp" alt="" fetchpriority="high"><b>Atom<i>.</i></b></div><script>(function(){
   /* Atom takes off while the page gets ready. A tap skips it. */
   var s=document.getElementById('splash'),im=s.querySelector('img'),b=s.querySelector('b'),K='atom:load:read',t=0;
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){s.remove();return}
@@ -7692,6 +7760,7 @@ function showCeremony(r) {
   $("#cerEmb").innerHTML = emblem(r.i, 110); $("#cerName").textContent = RANKS[rankFam(r.i)][1];
   const ul = []; for (let l = Math.max(0, r.i - 4); l <= r.i; l++) ul.push(...unlockList(l));
   $("#cerList").replaceChildren(...ul.slice(0, 8).map(t => el("li", "", t)));
+  if (window.AtomWow) return AtomWow.show({ kick: "New rank", title: RANKS[rankFam(r.i)][1], mark: emblem(r.i, 110), list: ul, onshow: () => { confetti(); buzz(); chime(); } });
   dlg.showModal(); confetti(); buzz(); chime();
 }
 $("#cerOk").onclick = () => $("#cerDlg").close();
@@ -8844,7 +8913,9 @@ function showFinished() {
     .forEach(([a, v]) => { const r = el("div"); r.append(el("span", "", a), el("b", "", v)); box.append(r); });
   const n = stats.finished || 1;
   $("#doneMsg").textContent = (n === 1 ? "Your first book. That's a big one." : `That's ${n} books now.`) + (isAdult() ? "" : " Atom is proud of you!");
-  confetti(); $("#doneDlg").showModal();
+  const openDone = () => { if (!$("#doneDlg").open) $("#doneDlg").showModal(); };
+  if (window.AtomWow && !isAdult() && !isPlain()) AtomWow.show({ kick: "You finished it", title: m.title, sub: $("#doneMsg").textContent, button: "See how it went", onshow: () => { confetti(); chime(); }, done: openDone });
+  else { confetti(); openDone(); }
 }
 $("#doneLib").onclick = () => { $("#doneDlg").close(); $("#back").click(); };
 $("#doneAgain").onclick = () => { $("#doneDlg").close(); seek(0); };

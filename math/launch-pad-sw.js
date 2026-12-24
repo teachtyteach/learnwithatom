@@ -2,7 +2,7 @@
    Opens the saved page right away (fast on slow Wi-Fi), then checks quietly for a newer one.
    When there is one, the page shows "Atom has an update". Unchanged pages cost almost nothing to check. */
 const CACHE = "lpm-fast1", OLD = "lpm-", PAGE = "/math/";
-const FILES = ["spanish.js?v=1", "launch-pad-manifest.json", "lpm-icon-192.png", "/atom-rocket.webp", "/atom-takeoff.webp", "/atom-head-c.webp", "/atom-head-b.webp"];
+const FILES = ["spanish.js?v=1", "launch-pad-manifest.json", "lpm-icon-192.png", "/atom-rocket.webp", "/atom-fly.webp", "/atom-space.webp", "/space-bg.webp", "/atom-head-c.webp", "/atom-head-b.webp"];
 // a school filter can answer with its own "blocked" page: only keep pages that are really Atom
 const real = async r => { if (!r || !r.ok || r.redirected || r.type !== "basic") return false; try { return (await r.clone().text()).includes('name="atom-build"'); } catch (e) { return false; } };
 const getPage = () => fetch(PAGE, { cache: "no-cache" });
