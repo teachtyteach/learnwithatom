@@ -9,27 +9,32 @@ final class Engine {
     static let shared = Engine()
     private var js = JSContext()!
     private var dirty = false
-    private(set) var problem: String?
 
-    private static var file: URL {
+    nonisolated private static var file: URL {
         let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return folder.appendingPathComponent("atom.json")
     }
 
-    private init() { boot(dark: false) }
+    private init() {}
 
-    private func boot(dark: Bool) {
-        js.exceptionHandler = { [weak self] _, error in
+    /// Reading in the problem makers takes a moment, so it happens off to the side while Atom flies in.
+    func load(_ done: @escaping @MainActor () -> Void) {
+        let js = JSContext()!; self.js = js
+        let work = Thread { Self.fill(js); DispatchQueue.main.async { done() } }
+        work.stackSize = 8 << 20; work.qualityOfService = .userInitiated; work.start()
+    }
+
+    nonisolated private static func fill(_ js: JSContext) {
+        js.exceptionHandler = { _, error in
             let text = error?.toString() ?? "unknown"
             let line = error?.objectForKeyedSubscript("line")?.toString() ?? ""
             NSLog("ATOM engine: %@ line %@", text, line)
-            MainActor.assumeIsolated { self?.problem = text }
         }
-        if let data = try? Data(contentsOf: Self.file), let store = try? JSONSerialization.jsonObject(with: data) as? [String: String] {
+        if let data = try? Data(contentsOf: file), let store = try? JSONSerialization.jsonObject(with: data) as? [String: String] {
             js.setObject(store, forKeyedSubscript: "__store" as NSString)
         }
-        js.evaluateScript("var __dirty=false;var __saved=function(){__dirty=true};var __dark=\(dark);")
+        js.evaluateScript("var __dirty=false;var __saved=function(){__dirty=true};var __dark=false;")
         for name in ["shim", "site", "api"] {
             guard let url = Bundle.main.url(forResource: name, withExtension: "js"), let code = try? String(contentsOf: url, encoding: .utf8) else { NSLog("ATOM missing %@", name); continue }
             js.evaluateScript(code, withSourceURL: url)
@@ -61,10 +66,8 @@ final class Engine {
     func debug(_ code: String) { js.evaluateScript(code); saveIfNeeded() }
     #endif
 
-    /// Puts a backup in place and starts the engine over from it.
+    /// Puts a backup in place. The engine has to load again after this.
     func restore(_ text: String) -> Bool {
-        guard raw("importAll", [text]) == "ok" else { return false }
-        js = JSContext()!; boot(dark: false)
-        return true
+        raw("importAll", [text]) == "ok"
     }
 }

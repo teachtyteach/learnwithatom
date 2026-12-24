@@ -6,7 +6,7 @@ function turn(v,acc){n++;modes[v.mode]=(modes[v.mode]||0)+1;const ok=Math.random
   if(v.q.type==='choice')return J(`NAT.choose(${ok?v.q.right:(v.q.right+1)%v.q.choices.length})`);
   const a=ev('JSON.stringify(st.p.a)');const A=JSON.parse(a);const f=x=>ok?String(x):String(Math.round(x)+3);
   return Array.isArray(A)?J(`NAT.answer(${JSON.stringify(f(A[0]))},${JSON.stringify(f(A[1]))})`):J(`NAT.answer(${JSON.stringify(f(A))})`)}
-function run(name,cmd,acc,max=400){let v;try{v=J(cmd);if(name==='rapid'){v=J('NAT.begin()')}
+function run(name,cmd,acc,max=400){let v;try{v=J(cmd);if(v.screen==='none'&&!/warm|mystery|test|mist/.test(name))errs[name+' did not start']=cmd;if(name==='rapid'){v=J('NAT.begin()')}
   for(let i=0;i<max;i++){if(v.screen==='result'){ends[name]=(ends[name]||0)+1;ends[name+':'+v.result.kind]=JSON.stringify(v.result).slice(0,260);J('NAT.leave()');return}
     if(v.screen==='lesson'){v=v.lesson.shown<v.lesson.total?J('NAT.step(false)'):J('NAT.next()');continue}
     if(v.screen!=='question'){errs[name+' screen '+v.screen]=1;return}
@@ -14,7 +14,7 @@ function run(name,cmd,acc,max=400){let v;try{v=J(cmd);if(name==='rapid'){v=J('NA
     if(name==='practice'&&i>max-3){J('NAT.leave()');return}
     if(v.done){if(v.fb&&v.fb.sol)soln++;if(!v.fb)errs[name+' no fb']=v.q.ask;v=J('NAT.next()')}else{const b=v;v=turn(v,acc);if(v.screen==='question'&&!v.done&&v.fb==null&&v.id===b.id&&!v.hint&&name!=='pre')errs[name+' stuck '+b.q.type+b.q.fmt]=b.q.ask}}
   errs[name+' never ended']=1;J('NAT.leave()')}catch(e){errs[name+' '+e.message]=e.stack.split('\n').slice(1,5).join('|').slice(0,400)}}
-run('pre',"NAT.go('pre','[1,2,3]')",.7);
+run('rapid',"NAT.go('rapid')",.8);run('rapid',"NAT.go('rapid',1)",.8);run('boss',"NAT.go('boss')",.8);run('pre',"NAT.go('pre','[1,2,3]')",.7);
 const ids=JSON.parse(ev("JSON.stringify(UNITS.flatMap(u=>u.topics.map(t=>t[0])))"));
 for(const id of ids){run('lesson',`NAT.go('lesson','${id}')`,.8);run('practice',`NAT.go('practice','${id}')`,.85,24)}
 run('mix',"NAT.go('practice','mix','1')",.9,30);

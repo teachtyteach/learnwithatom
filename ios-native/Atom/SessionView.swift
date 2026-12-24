@@ -9,9 +9,10 @@ struct SessionScreen: View {
             if let s = model.session {
                 switch s.screen {
                 case "lesson": if let l = s.lesson { LessonScreen(lesson: l) }
+                case "count": CountdownView()
                 case "result": if let r = s.result { ResultScreen(r: r).transition(.scale(scale: 0.96).combined(with: .opacity)) }
                 default:
-                    if s.mode == "rapid", (s.until ?? 0) == 0 { CountdownView() } else { QuestionScreen(s: s) }
+                    QuestionScreen(s: s)
                 }
             }
         }
@@ -172,7 +173,7 @@ struct QuestionScreen: View {
     }
 
     @ViewBuilder private var notes: some View {
-        if let h = s.hint, !h.isEmpty, !done {
+        if let h = s.hint, !h.isEmpty, !done, s.fb == nil {
             Card(padding: 14) {
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Hint", systemImage: "lightbulb.fill").font(.subheadline.weight(.bold)).foregroundStyle(palette.flame)

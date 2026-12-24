@@ -3574,7 +3574,7 @@ function startupPopups(){
 
 /* ---- Atom flies in on load ---- */
 const flyMs=(typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)?0:1100;
-function flyIn(){if(!flyMs)return;const d=document.createElement('div');d.className='flyin';d.innerHTML=`<img src="${MASCOT}" alt=""><b class="flyname">Atom<i>.</i></b>`;document.body.appendChild(d);try{AtomFly.use(d.querySelector('img'))}catch(e){}d.addEventListener('click',()=>d.remove());setTimeout(()=>d.remove(),1500)}
+function flyIn(){}   // the take-off loader at the top of the page does this now
 
 /* ---- robot moods, bedtime nudge, view-as-student chip ---- */
 function moodOf(){

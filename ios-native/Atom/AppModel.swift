@@ -18,7 +18,12 @@ final class AppModel: ObservableObject {
     private var toasts: [String] = []
     private var toastTask: Task<Void, Never>?
 
-    init() { refresh() }
+    @Published var ready = false        // the problem makers are loaded
+    @Published var takeoff = true       // Atom's take-off is on screen
+
+    init() { load() }
+
+    func load() { ready = false; engine.load { [weak self] in self?.refresh(); self?.ready = true } }
 
     func refresh() {
         look = engine.get(Look.self, "look") ?? Look()
@@ -90,7 +95,7 @@ final class AppModel: ObservableObject {
         if prefs.haptics { Haptic.play("tick") }; if cat == "sound" { sound.play("rank") }
     }
 
-    func restore(_ text: String) -> Bool { let ok = engine.restore(text); if ok { refresh() }; return ok }
+    func restore(_ text: String) -> Bool { let ok = engine.restore(text); if ok { takeoff = true; load() }; return ok }
 
     func setReminder(_ time: Date?) {
         let center = UNUserNotificationCenter.current(); center.removeAllPendingNotificationRequests()

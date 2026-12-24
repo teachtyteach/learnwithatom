@@ -11,10 +11,33 @@ struct RootView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var phase
     @State private var tab = "home"
+    @State private var shown = false
     @AppStorage("welcomed") private var welcomed = false
 
     var body: some View {
         let palette = model.palette(scheme)
+        ZStack {
+            Color.clear
+            if shown {
+                tabs.zIndex(0)
+                if !welcomed { WelcomeView { withAnimation(.easeOut(duration: 0.3)) { welcomed = true } }.transition(.opacity).zIndex(1) }
+            }
+            if model.takeoff { TakeoffView(ready: model.ready, landed: { shown = true }) { withAnimation(.easeOut(duration: 0.35)) { model.takeoff = false } }.transition(.opacity).zIndex(2) }
+        }
+        .themed(palette)
+        .overlay(alignment: .top) { if model.session == nil, !model.takeoff { ToastView() } }
+        .environment(\.palette, palette)
+        .fullScreenCover(isPresented: Binding(get: { model.session != nil }, set: { if !$0 { model.leave() } })) {
+            SessionScreen().themed(palette).environmentObject(model)
+        }
+        .overlay { if model.session == nil, let c = model.celebration { CelebrationView(c: c).environment(\.palette, palette) } }
+        .onChange(of: phase) { _, now in if now == .active, model.session == nil, model.ready { model.refresh() } }
+        #if DEBUG
+        .task(id: model.ready) { if model.ready { Demo.run(model) { tab = $0 } welcomed: { welcomed = true; shown = true; if !Demo.keep { model.takeoff = false } } } }
+        #endif
+    }
+
+    private var tabs: some View {
         TabView(selection: $tab) {
             HomeView(tab: $tab).tabItem { Label("Home", systemImage: "house") }.tag("home")
             LearnView().tabItem { Label("Learn", systemImage: "book") }.tag("learn")
@@ -22,20 +45,6 @@ struct RootView: View {
             StatsView().tabItem { Label("Stats", systemImage: "chart.bar") }.tag("stats")
             SettingsView().tabItem { Label("Settings", systemImage: "gearshape") }.tag("settings")
         }
-        .themed(palette)
-        .fullScreenCover(isPresented: Binding(get: { model.session != nil }, set: { if !$0 { model.leave() } })) {
-            SessionScreen().themed(palette).environmentObject(model)
-        }
-        .fullScreenCover(isPresented: Binding(get: { !welcomed }, set: { _ in })) {
-            WelcomeView { welcomed = true }.themed(palette).environmentObject(model)
-        }
-        .overlay(alignment: .top) { if model.session == nil { ToastView() } }
-        .overlay { if model.session == nil, let c = model.celebration { CelebrationView(c: c) } }
-        .environment(\.palette, palette)
-        .onChange(of: phase) { _, now in if now == .active, model.session == nil { model.refresh() } }
-        #if DEBUG
-        .task { Demo.run(model) { tab = $0 } welcomed: { welcomed = true } }
-        #endif
     }
 }
 
@@ -84,11 +93,11 @@ struct WelcomeView: View {
 #if DEBUG
 /// Opens a screen straight from the command line, for taking pictures of the app while building it.
 @MainActor enum Demo {
-    static var open = ""
+    static var open = "", keep = false
     static func run(_ m: AppModel, tab: (String) -> Void, welcomed: () -> Void) {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "-shot"), i + 1 < a.count else { return }
-        let shot = a[i + 1]; if shot == "welcome" { return }
+        let shot = a[i + 1]; if shot == "welcome" { return }; keep = shot == "takeoff"
         welcomed()
         m.engine.debug("S.name='Maya';UNITS.slice(0,4).forEach(function(u){u.topics.forEach(function(x,i){var t=T(x[0]);t.c=12;t.t=14;t.recent=Array(u.n<4||i<3?10:5).fill(true);t.rp=60})});for(var i=0;i<9;i++){var d=new Date();d.setDate(d.getDate()-i);S.days[dayKey(d)]=6+(i*5)%13;if(i)S.warmDays[dayKey(d)]=1}S.rp=computeRP();S.peak=S.rp;S.last={unit:4,topic:'writeEq'};S.look.atomc='ac_ice';" + (a.contains("-dress") ? "reqMet=function(){return true};S.look.hat='sh1';S.look.face='r_shades';S.look.atomc='ac_s3';S.look.theme='m_slope';" : "") + "save()")
         m.refresh(); m.toast = nil

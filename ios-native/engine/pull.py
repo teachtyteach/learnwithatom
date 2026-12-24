@@ -4,7 +4,7 @@ s=open(sys.argv[1]+'/math/index.html',encoding='utf-8').read()
 out=[]
 for m in re.finditer(r'<script(?![^>]*src=)[^>]*>(.*?)</script>',s,re.S):
     t=m.group(1)
-    if 'serviceWorker"in navigator' in t or 'One update button' in t[:200] or 'App layout (Dec 2026)' in t[:80] or 'One fly-in Atom' in t[:120] or 'atom_locker_copy' in t[:120]: continue
+    if 'serviceWorker"in navigator' in t or 'One update button' in t[:200] or 'App layout (Dec 2026)' in t[:80] or 'One fly-in Atom' in t[:120] or 'atom_locker_copy' in t[:120] or 'atom:load:' in t: continue
     if t.startswith('window.ATOM_READ_ART='): t='window.ATOM_READ_ART=null;' if 0 else t   # replaced below
     out.append(t)
 j='\n;\n'.join(out)

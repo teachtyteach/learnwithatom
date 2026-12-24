@@ -10,9 +10,7 @@
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
-		<string>Paper</string>
-		<key>UIImageName</key>
-		<string>Launch</string>
+		<string>Night</string>
 	</dict>
 </dict>
 </plist>

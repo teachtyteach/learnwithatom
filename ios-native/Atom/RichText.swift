@@ -337,7 +337,19 @@ struct Drawing: View {
 
     private var box: CGRect {
         let v = (svg.attr("viewBox") ?? "0 0 300 200").split(whereSeparator: { $0 == " " || $0 == "," }).compactMap { Double($0) }
-        return v.count == 4 ? CGRect(x: v[0], y: v[1], width: v[2], height: v[3]) : CGRect(x: 0, y: 0, width: 300, height: 200)
+        let view = v.count == 4 ? CGRect(x: v[0], y: v[1], width: v[2], height: v[3]) : CGRect(x: 0, y: 0, width: 300, height: 200)
+        // a label at the very edge gets a little more room instead of being cut off
+        var need = view
+        func look(_ n: Node) {
+            if n.name == "text", n.attr("transform") == nil {
+                let size = CGFloat(n.attr("font-size").flatMap(Double.init) ?? 12), wide = CGFloat(n.plain.count) * size * 0.56, x = num(n, "x"), y = num(n, "y")
+                let left = n.attr("text-anchor") == "middle" ? x - wide / 2 : n.attr("text-anchor") == "end" ? x - wide : x
+                need = need.union(CGRect(x: left, y: y - size, width: wide, height: size * 1.25))
+            }
+            if n.name != "g" || n.attr("transform") == nil { n.kids.forEach(look) }
+        }
+        svg.kids.forEach(look)
+        return need.intersection(view.insetBy(dx: -24, dy: -24))
     }
     private func color(_ s: String?) -> Color? {
         guard let s, s != "none", !s.isEmpty else { return nil }

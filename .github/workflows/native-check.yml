@@ -1,6 +1,9 @@
 name: native-check
 on: { push: { branches: [ios-check] } }
 permissions: { contents: write }
+concurrency:
+  group: native
+  cancel-in-progress: true
 jobs:
   build:
     strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15] } }
@@ -9,6 +12,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build and take pictures
+        timeout-minutes: 14
+        continue-on-error: true
         run: |
           mkdir -p out; cd ios-native
           : > ../out/log.txt; X=$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version >> ../out/log.txt
@@ -39,6 +44,8 @@ jobs:
           set +e; cd ios-native
           if xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/rel build > /tmp/rel.txt 2>&1; then echo "REL OK $(du -sh /tmp/rel/Build/Products/Release-iphoneos/Atom.app | cut -f1)" >> ../out/log.txt; else echo "REL FAILED" >> ../out/log.txt; grep "error:" /tmp/rel.txt | sort -u | head -20 >> ../out/log.txt; fi
       - name: Tap through the app
+        timeout-minutes: 14
+        continue-on-error: true
         run: |
           set +e; mkdir -p /tmp/ui; cd ios-native; D="iPhone 17 Pro"; [ "${{ matrix.os }}" = macos-15 ] && D="iPhone SE (3rd generation)"
           U=$(xcrun simctl list devices available | grep -F "$D (" | tail -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1); xcrun simctl boot $U; xcrun simctl bootstatus $U -b >/dev/null

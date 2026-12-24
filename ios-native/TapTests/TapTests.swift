@@ -11,7 +11,7 @@ final class TapTests: XCTestCase {
     }
     func testAll() {
         continueAfterFailure = true
-        app.launch(); sleep(2); shot("welcome")
+        app.launch(); shot("start"); sleep(2); shot("welcome")
         let f = app.textFields.firstMatch; if f.waitForExistence(timeout: 5) { f.tap(); f.typeText("Maya"); shot("typing") }
         tap("Let’s go"); sleep(1); shot("home-new")
         tap("Find your starting spot"); sleep(1); shot("check-sheet"); tap("Start"); sleep(2); shot("check"); tap("Not learned yet"); sleep(1); shot("check2"); tap("Close"); sleep(1); shot("quit"); tap("Finish later"); sleep(1); shot("home-back")
@@ -23,8 +23,8 @@ final class TapTests: XCTestCase {
         tap("Check"); sleep(1); shot("miss1"); tap("7", 2); tap("7", 2); tap("7", 2); tap("Check"); sleep(1); shot("miss2"); tap("Next"); sleep(1); shot("next")
         tap("Help with this question"); sleep(1); shot("menu"); tap("Show Spanish"); sleep(1); shot("spanish")
         let l = app.links.firstMatch; if l.waitForExistence(timeout: 2) { l.tap(); sleep(1); shot("word"); app.swipeDown(velocity: .fast); sleep(1) } else { log("no word link") }
-        tap("Close"); sleep(1); tap("Home"); sleep(1); tap("Quick Play"); sleep(4); shot("quick"); tap("Close"); sleep(1); tap("Stop"); sleep(1)
-        tap("Rewards"); sleep(1); tap("Themes"); sleep(1); tap("Midnight"); sleep(1); shot("locked"); tap("OK"); sleep(1); tap("Dark"); sleep(1); shot("dark"); tap("Home"); sleep(1); shot("home-dark")
-        tap("Rewards"); sleep(1); tap("Settings"); sleep(1); tap("Backup"); sleep(1); shot("backup"); log("done"); app.terminate(); sleep(1); app.launch(); sleep(2); shot("relaunch")
+        tap("Close"); sleep(1); tap("Home"); sleep(1); tap("Quick Play, "); sleep(4); shot("quick"); tap("Close"); sleep(1); tap("Stop"); sleep(1)
+        tap("Rewards"); sleep(1); tap("Themes"); sleep(1); tap("Sunset"); sleep(1); shot("locked"); tap("OK"); sleep(1); tap("Dark"); sleep(1); shot("dark"); tap("Home"); sleep(1); shot("home-dark")
+        tap("Rewards"); sleep(1); tap("Settings"); sleep(1); tap("Backup"); sleep(1); shot("backup"); log("done"); app.terminate(); sleep(1); app.launch(); shot("again"); sleep(2); shot("relaunch"); tap("Continue", 3); sleep(1); shot("cont")
     }
 }
