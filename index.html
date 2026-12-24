@@ -281,7 +281,7 @@
 .sheet .xcard .xrar[data-r=uncommon]{color:#46d17f}.sheet .xcard .xrar[data-r=rare]{color:#4aa3ff}.sheet .xcard .xrar[data-r=epic]{color:#b86bff}.sheet .xcard .xrar[data-r=legendary]{color:#ffbf45}.sheet .xcard .xrar[data-r=limited]{color:#ff5fa8}
 </style>
 <style id="lookCss"></style>
-<meta name="atom-build" content="b4f66f5942"><!--ATOM-GEAR--><script>/* Season pass gear, second take (Dec 2026). Drawn on Atom's head itself: 0,0 is the middle of his face, his head runs -37 to 37.
+<meta name="atom-build" content="7b78066e20"><!--ATOM-GEAR--><script>/* Season pass gear, second take (Dec 2026). Drawn on Atom's head itself: 0,0 is the middle of his face, his head runs -37 to 37.
    Eyes sit near (-16,0) and (16,0). Anything with opacity under .45 is a glow and gets no outline. */
 var NEWG = (function () {
   var lg = function (id, a, st) { return '<linearGradient id="' + id + '" ' + (a || 'x1="0" y1="0" x2="0" y2="1"') + '>' + st.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"' + (s[2] != null ? ' stop-opacity="' + s[2] + '"' : '') + '/>'; }).join('') + '</linearGradient>'; };
@@ -1712,7 +1712,7 @@ window.AtomRank = (function () {
     if (ro === 's') { if (!gd) return; finish(n, 'student', { ro: 's', gd: gd }); return; }
     go.disabled = true;
     sha('wordsmith:' + pw.value).then(function (h) {
-      var ok = ro === 't' ? (h === '2a0e2789c7e50a2fd0141e007182e4e4b3ba4d67912cbffe197c2343a88ae2a5' || h === '3347543f92c446c8cb04297aab3e7a17134542a1068c69a4dda8b2bbff1eb08f') : h === '1351f90e4c6296803a017678fd8e8960f12cf3205097f8617fc49d46c8d5a476';
+      var ok = ro === 't' ? (h === '2a0e2789c7e50a2fd0141e007182e4e4b3ba4d67912cbffe197c2343a88ae2a5' || h === 'f9604c4592b1e9cebddcbfa7d64cf9b33a93bdeb0428ea52e56530da1e6b0f06') : h === '1351f90e4c6296803a017678fd8e8960f12cf3205097f8617fc49d46c8d5a476';
       if (!ok) { msg("That password isn't right."); ready(); return; }
       if (ro === 't') { finish(n, 'adult', { ro: 't', gd: '-' }); try { L.setTeacher(true); } catch (e) {} }
       else finish(n, 'reader', { ro: 'a', gd: '-' });
