@@ -5,7 +5,12 @@ import UIKit
 /// "fy" has no background and works on any theme. "sp" is the space flight, made for the painting behind it.
 final class FlightPlayer: UIView {
     /// Drawn at 24 a second while he flies, then at 12.
-    static let times: [Double] = (0..<28).map { Double($0) / 24 } + (0..<29).map { 28.0 / 24 + Double($0) / 12 }
+    static let times: [Double] = {
+        var list: [Double] = []
+        for i in 0..<28 { list.append(Double(i) / 24) }
+        for i in 0..<29 { list.append(Double(28) / 24 + Double(i) / 12) }
+        return list
+    }()
     var stage: (Int) -> Void
     private let set: String
     private var ready: [Int: CGImage] = [:]

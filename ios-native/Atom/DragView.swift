@@ -25,23 +25,28 @@ struct DragGraph: View {
     private func grid(_ w: CGFloat) -> Grid { Grid(k: (w - 2 * edge) / (d.box[1] - d.box[0]), w: w, e: edge, b: d.box) }
 
     var body: some View {
-        GeometryReader { g in
-            let w = min(g.size.width, g.size.height)
-            Canvas { c, _ in draw(c, grid(w)) }
-                .frame(width: w, height: w).background(palette.ink.opacity(0.03), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .contentShape(Rectangle()).gesture(drag(w), including: done ? .none : .all)
-                .frame(width: g.size.width, height: g.size.height)
+        GeometryReader { (g: GeometryProxy) in
+            paper(min(g.size.width, g.size.height)).frame(width: g.size.width, height: g.size.height)
         }
         .accessibilityElement(children: .contain).overlay { if !done { handles } }
+    }
+    private func paper(_ w: CGFloat) -> some View {
+        let box = RoundedRectangle(cornerRadius: 16, style: .continuous), mask: GestureMask = done ? .none : .all
+        return Canvas { (c: inout GraphicsContext, _: CGSize) in draw(c, grid(w)) }
+            .frame(width: w, height: w).background(palette.ink.opacity(0.03), in: box)
+            .contentShape(Rectangle()).gesture(drag(w), including: mask)
     }
 
     /// VoiceOver: every point can be nudged with swipes.
     private var handles: some View {
-        HStack { ForEach(d.h.indices, id: \.self) { i in
-            Color.clear.frame(width: 44, height: 44).accessibilityElement().accessibilityLabel(i == d.star ? "Star" : d.h[i].l.isEmpty ? "Point \(i + 1)" : d.h[i].l).accessibilityValue(spots.indices.contains(i) ? "\(Int(spots[i].x)), \(Int(spots[i].y))" : "")
-                .accessibilityAction(named: "Right") { move(i, spots[i].x + 1, spots[i].y) }.accessibilityAction(named: "Left") { move(i, spots[i].x - 1, spots[i].y) }
-                .accessibilityAction(named: "Up") { move(i, spots[i].x, spots[i].y + 1) }.accessibilityAction(named: "Down") { move(i, spots[i].x, spots[i].y - 1) }
-        } }.allowsHitTesting(false)
+        HStack { ForEach(d.h.indices, id: \.self) { i in handle(i) } }.allowsHitTesting(false)
+    }
+    private func handle(_ i: Int) -> some View {
+        let name: String = i == d.star ? "Star" : d.h[i].l.isEmpty ? "Point \(i + 1)" : d.h[i].l
+        let p: CGPoint = spots.indices.contains(i) ? spots[i] : .zero
+        return Color.clear.frame(width: 44, height: 44).accessibilityElement().accessibilityLabel(name).accessibilityValue("\(Int(p.x)), \(Int(p.y))")
+            .accessibilityAction(named: "Right") { move(i, p.x + 1, p.y) }.accessibilityAction(named: "Left") { move(i, p.x - 1, p.y) }
+            .accessibilityAction(named: "Up") { move(i, p.x, p.y + 1) }.accessibilityAction(named: "Down") { move(i, p.x, p.y - 1) }
     }
 
     private func drag(_ w: CGFloat) -> some Gesture {
@@ -90,7 +95,7 @@ struct DragGraph: View {
         func through(_ p: CGPoint, _ q: CGPoint, _ col: Color, _ o: Double = 1) { if p.x == q.x { if p.y != q.y { seg(g.at(p.x, b[2]), g.at(p.x, b[3]), col, 3, dash: [], o) } } else { let m = (q.y - p.y) / (q.x - p.x); line(m, p.y - m * p.x, col, 3, dash: [], o) } }
         func shape(_ L: [CGPoint], _ col: Color, dash: [CGFloat] = [], fill: Double = 0.16, _ o: Double = 1) { guard L.count > 2 else { return }; var a = Path(); a.addLines(L.map { g.at($0) }); a.closeSubpath(); c.fill(a, with: .color(col.opacity(fill * o))); c.stroke(a, with: .color(col.opacity(o)), style: StrokeStyle(lineWidth: 2.4, lineJoin: .round, dash: dash)) }
         func dot(_ p: CGPoint, _ r: CGFloat, _ col: Color) { c.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)), with: .color(col)) }
-        func star(_ p: CGPoint, _ r: CGFloat) -> Path { var a = Path(); for i in 0..<10 { let q = i % 2 == 0 ? r : r * 0.45, t = -Double.pi / 2 + Double(i) * .pi / 5, z = CGPoint(x: p.x + cos(t) * q, y: p.y + sin(t) * q); if i == 0 { a.move(to: z) } else { a.addLine(to: z) } }; a.closeSubpath(); return a }
+        func star(_ p: CGPoint, _ r: CGFloat) -> Path { var a = Path(); for i in 0..<10 { let q: CGFloat = i % 2 == 0 ? r : r * 0.45; let t: CGFloat = -CGFloat.pi / 2 + CGFloat(i) * CGFloat.pi / 5; let z = CGPoint(x: p.x + CoreGraphics.cos(t) * q, y: p.y + CoreGraphics.sin(t) * q); if i == 0 { a.move(to: z) } else { a.addLine(to: z) } }; a.closeSubpath(); return a }
         let pt = { (p: DragInfo.P) in CGPoint(x: p.x, y: p.y) }
         if let m = d.mirror { if let s = m.m { line(s, m.b, purple, 3, dash: [8, 7]) } else { seg(g.at(0, b[2]), g.at(0, b[3]), purple, 3, dash: [8, 7]) } }
         if d.pivot { dot(g.at(0, 0), 5, purple) }
