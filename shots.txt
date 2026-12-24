@@ -1,3 +1,3 @@
-iPhone 17 Pro|r-home r-break r-arc-scramble r-arc-missing r-arc-match r-wrap r-wrapcard r-calm-breathe r-calm-lava r-calm-snow r-web r-webpage r-webnews r-rewards r-new
+iPhone 17 Pro|gap r-home r-break r-arc-scramble r-arc-missing r-arc-match r-wrap r-wrapcard r-calm-breathe r-calm-lava r-calm-snow r-web r-webpage r-webnews r-rewards r-new
 iPhone SE (3rd generation)|r-home r-break r-arc-scramble r-arc-match r-wrapcard r-web r-rewards
 iPad Pro 11-inch (M5)|r-break r-arc-scramble r-wrapcard

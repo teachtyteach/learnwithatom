@@ -17,6 +17,18 @@ final class TapTests: XCTestCase {
         app.launchArguments = ["-shot", "gap"]; app.launch(); sleep(5); shot("gap"); tap("Fix"); sleep(1); shot("lesson"); tap("Show all"); tap("Your turn"); sleep(1); shot("turn"); app.terminate()
         app.launchArguments = ["-shot", "home"]; app.launch(); sleep(5); tap("Today"); sleep(2); shot("ten"); tap("Close"); sleep(1); shot("back"); log("done")
     }
+    func testExtras() {
+        continueAfterFailure = true
+        app.launchArguments = ["-shot", "gap"]; app.launch(); sleep(6); shot("gap"); tap("Fix"); sleep(1); shot("lesson"); app.terminate()
+        app.launchArguments = ["-shot", "r-arc-match"]; app.launch(); sleep(8); shot("match")
+        for k in 0..<8 { if app.buttons["Play again"].exists { break }; let b = app.buttons.element(boundBy: 1 + k % 4); if b.waitForExistence(timeout: 4), b.isHittable { b.tap() }; sleep(1); if k == 0 { shot("match1") }; tap("Next", 1); sleep(1) }
+        sleep(2); shot("match-end"); tap("Done"); sleep(1); shot("break"); tap("Word Scramble"); sleep(3); shot("scr")
+        for _ in 0..<8 { let l = app.buttons.matching(NSPredicate(format: "label MATCHES '^[a-z]$'")); if l.count == 0 { break }; l.element(boundBy: 0).tap(); usleep(400000); if l.count == 2 { shot("scr2") } }; sleep(2); shot("scr3"); tap("Skip"); sleep(1); shot("scr4"); tap("Next"); sleep(1); tap("Close"); sleep(1)
+        tap("Ripples"); sleep(2); app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(1); shot("ripples"); tap("Close"); sleep(1); tap("Atom Wrapped"); sleep(1); shot("wrap0")
+        for k in 0..<7 { app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.45)).tap(); sleep(1); if k == 1 || k == 6 { shot("wrap\(k)") } }; app.terminate()
+        app.launchArguments = ["-shot", "r-books"]; app.launch(); sleep(7); tap("Add a book"); sleep(1); shot("add"); tap("Topics and articles"); sleep(1); let f = app.textFields.firstMatch; if f.waitForExistence(timeout: 5) { f.tap(); f.typeText("volcano\n") }; sleep(5); shot("topics")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Read'")).firstMatch.tap(); sleep(8); shot("article"); log("done")
+    }
     func testReading() {
         continueAfterFailure = true
         app.launch(); sleep(3); shot("welcome"); let f = app.textFields.firstMatch; if f.waitForExistence(timeout: 20) { f.tap(); f.typeText("Maya\n") }; log("typed")

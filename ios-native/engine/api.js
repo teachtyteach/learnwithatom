@@ -88,7 +88,7 @@ var NAT = (function () {
   }
   function pack(v) { v.toasts = out.toasts; v.sounds = out.sounds; v.celeb = out.celeb; out = { toasts: [], sounds: [], celeb: null }; return JSON.stringify(v); }
   function fresh() { seq++; fb = null; }
-  function result(kind, o) { o.kind = kind; o.rows = o.rows || []; o.unit = o.unit || 0; o.topic = o.topic || ''; o.again = o.again || ''; o.good = !!o.good; res = o; }
+  function result(kind, o) { o.kind = kind; o.rows = o.rows || []; o.unit = o.unit || 0; o.topic = o.topic || ''; o.again = o.again || ''; o.good = !!o.good; ['big', 'title', 'text'].forEach(function (k) { o[k] = o[k] == null ? '' : String(o[k]); }); res = o; }
   testResults = function (u, r) { st.screen = 'results'; var L = S.tests[u.n].lastRes || {};
     result('test', { good: r.passed, big: Math.round(r.pct * 100) + '%', title: r.passed ? (r.pct === 1 ? 'Perfect score' : 'Unit complete') : 'Not yet', text: r.right + ' of ' + r.tot + ' right. 80% passes.', rp: r.rp || 0, unlocks: names(r.fresh), unit: u.n, note: r.passed ? (r.missed.length ? 'Practice the missed topics, then go for 100%.' : '') : 'Get 4 of 5 right on each marked topic. Then take it again tomorrow.', rows: u.topics.map(function (t) { var a = L[t[0]] || []; return { id: t[0], name: t[1], ok: a.every(Boolean), text: a.filter(Boolean).length + ' of ' + a.length }; }) }); };
   masteredScreen = function (id) { var u = unitOfTopic(id), left = u.topics.filter(function (t) { return !topicMastered(t[0]); }), T0 = S.tests[u.n]; st.screen = 'mastered'; st.mode = null; sfx('mission');
@@ -107,7 +107,7 @@ var NAT = (function () {
     view: view,
     /* start something */
     go: function (mode, arg, arg2) {
-      res = null; fresh(); st.mode = null; st.justMastered = null; st.focusBack = null; st.sess = { c: 0, t: 0, streak: 0, rp: 0 };
+      res = null; fresh(); st.mode = null; st.screen = 'home'; st.p = null; st.justMastered = null; st.focusBack = null; st.sess = { c: 0, t: 0, streak: 0, rp: 0 };
       if (mode === 'practice') { var u = arg === 'mix' ? U(arg2) : unitOfTopic(arg); st.unit = u.n; st.topic = arg; if (arg !== 'mix') S.last = { unit: u.n, topic: arg }; save(); st.screen = 'practice'; newProblem(); }
       else if (mode === 'lesson') { st.unit = unitOfTopic(arg).n; startLesson(arg); }
       else if (mode === 'test') { st.unit = +arg; startTest(); }
