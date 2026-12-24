@@ -137,7 +137,7 @@ extension Demo {
                 if dress { Engine.read.debug("NATR.debug(\"stats.days['2026-01-05']={w:900000,ms:2e8,g:1000};store.set('pace:stats',stats)\");NATR.wake();NATR.equip('theme','harbor');NATR.equip('hat','wizard');NATR.equip('nflair','rainbow');NATR.equip('face','round')") }
                 Engine.read.raw("wake"); m.setReading("name", "Maya"); m.refresh(); m.toast = nil; m.celebration = nil
             }
-            func go(_ n: String) { if let b = (Engine.read.get([BookInfo].self, "books") ?? []).first(where: { $0.title.contains(n) }) { m.open(b.id) } }
+            @MainActor func go(_ n: String) { if let b = (Engine.read.get([BookInfo].self, "books") ?? []).first(where: { $0.title.contains(n) }) { m.open(b.id) } }
             switch shot {
             case "books": tab("learn")
             case "classlib", "free": Demo.open = shot; tab("learn")
