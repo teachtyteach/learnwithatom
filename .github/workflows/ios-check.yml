@@ -1,0 +1,32 @@
+name: ios-check
+on: { push: { branches: [ios-check] } }
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, run, take pictures
+        run: |
+          cd ios; mkdir -p ../out
+          xcodebuild -version | tee ../out/log.txt
+          set -o pipefail
+          xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Release -sdk iphoneos -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/rel build > /tmp/rel.txt 2>&1 && echo "RELEASE OK" >> ../out/log.txt || echo "RELEASE FAILED" >> ../out/log.txt
+          grep -E "error:|warning:" /tmp/rel.txt | sort -u | head -40 >> ../out/log.txt || true
+          xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/sim build > /tmp/sim.txt 2>&1 && echo "SIM OK" >> ../out/log.txt || { echo "SIM FAILED" >> ../out/log.txt; tail -30 /tmp/sim.txt >> ../out/log.txt; }
+          plutil -p /tmp/rel/Build/Products/Release-iphoneos/Atom.app/Info.plist >> ../out/log.txt || true
+          for D in "iPhone 16 Pro" "iPad (A16)"; do
+            U=$(xcrun simctl list devices available | grep -F "$D (" | head -1 | grep -oE '[0-9A-F-]{36}'); N=$(echo "$D" | tr -dc 'A-Za-z0-9')
+            [ -z "$U" ] && { echo "no $D" >> ../out/log.txt; continue; }
+            xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b > /dev/null
+            xcrun simctl install "$U" /tmp/sim/Build/Products/Debug-iphonesimulator/Atom.app
+            xcrun simctl launch "$U" com.teachtyteach.atom >> ../out/log.txt 2>&1; sleep 3; xcrun simctl io "$U" screenshot ../out/$N-1.png; sleep 25; xcrun simctl io "$U" screenshot ../out/$N-2.png
+            xcrun simctl spawn "$U" launchctl list | grep -c teachtyteach.atom >> ../out/log.txt
+            xcrun simctl shutdown "$U"
+          done
+      - name: Save results
+        if: always()
+        run: |
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          git checkout -q --orphan ios-check-results; git rm -rfq --cached . ; git add -f out; git commit -qm "ios check results"; git push -qf origin ios-check-results

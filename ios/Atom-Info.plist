@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>WKAppBoundDomains</key>
+	<array>
+		<string>learnwithatom.org</string>
+	</array>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>Paper</string>
+		<key>UIImageName</key>
+		<string>Launch</string>
+	</dict>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>org.learnwithatom.read</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Atom Reading</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>book</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>org.learnwithatom.math</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Atom Math</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>plus.forwardslash.minus</string>
+		</dict>
+	</array>
+</dict>
+</plist>

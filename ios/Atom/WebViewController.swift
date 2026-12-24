@@ -1,0 +1,270 @@
+import Network
+import SafariServices
+import UIKit
+import WebKit
+
+/// Shows learnwithatom.org full screen. Everything a student earns stays on this device, inside this app.
+/// The site saves itself for offline use, so after the first launch the app works without internet.
+final class WebViewController: UIViewController {
+    static let home = URL(string: "https://learnwithatom.org")!
+    var startPath = "/"
+
+    private var webView: WKWebView!
+    private let cover = CoverView()
+    private let haptics = Haptics()
+    private let network = NWPathMonitor()
+    private var themeWatch: NSKeyValueObservation?
+    private var loaded = false
+    private var downloads: [ObjectIdentifier: URL] = [:]
+    private var lightText = false { didSet { if oldValue != lightText { setNeedsStatusBarAppearanceUpdate() } } }
+
+    override var preferredStatusBarStyle: UIStatusBarStyle { lightText ? .lightContent : .darkContent }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor(named: "Paper")
+        buildWebView()
+        buildCover()
+        open(path: startPath)
+        network.pathUpdateHandler = { [weak self] path in
+            guard path.status == .satisfied else { return }
+            DispatchQueue.main.async { if let self, self.cover.isShowingProblem { self.retry() } }
+        }
+        network.start(queue: .global(qos: .utility))
+    }
+
+    deinit { network.cancel() }
+
+    func open(path: String) {
+        guard let url = URL(string: path, relativeTo: Self.home)?.absoluteURL else { return }
+        startPath = path
+        if isViewLoaded { webView.load(URLRequest(url: url)) }
+    }
+
+    private func retry() {
+        cover.showLoading()
+        open(path: startPath)
+    }
+
+    // MARK: Setup
+
+    private func buildWebView() {
+        let config = WKWebViewConfiguration()
+        config.limitsNavigationsToAppBoundDomains = true   // lets the site keep its offline copy
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
+        config.websiteDataStore = .default()
+        config.userContentController.addUserScript(WKUserScript(source: Self.bridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        config.userContentController.add(WeakHandler(self), name: "atomApp")
+
+        webView = WKWebView(frame: view.bounds, configuration: config)
+        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        webView.allowsBackForwardNavigationGestures = true
+        webView.allowsLinkPreview = false
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.contentInsetAdjustmentBehavior = .never   // the site already leaves room for the notch
+        #if DEBUG
+        webView.isInspectable = true
+        #endif
+        view.addSubview(webView)
+
+        // the area behind the page and the clock follow the student's theme
+        themeWatch = webView.observe(\.themeColor, options: [.new]) { [weak self] web, _ in
+            guard let self, let color = web.themeColor else { return }
+            self.view.backgroundColor = color
+            self.lightText = color.isDark
+        }
+    }
+
+    private func buildCover() {
+        cover.frame = view.bounds
+        cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        cover.onRetry = { [weak self] in self?.retry() }
+        view.addSubview(cover)
+    }
+
+    /// Things a web page can't do by itself inside an app: buzz, print, and know it is installed.
+    private static let bridge = """
+    (function () {
+      var send = function (m) { try { window.webkit.messageHandlers.atomApp.postMessage(m); } catch (e) {} };
+      try { Object.defineProperty(navigator, 'standalone', { get: function () { return true; } }); } catch (e) {}
+      try { Object.defineProperty(navigator, 'vibrate', { value: function (p) { send({ do: 'buzz', ms: [].concat(p)[0] || 0, n: [].concat(p).length }); return true; } }); } catch (e) {}
+      window.print = function () { send({ do: 'print' }); };
+      window.ATOM_APP = true;
+    })();
+    """
+
+    // MARK: Native helpers
+
+    private func printPage() {
+        guard UIPrintInteractionController.isPrintingAvailable else { return }
+        let info = UIPrintInfo(dictionary: nil)
+        info.jobName = webView.title ?? "Atom"
+        info.outputType = .general
+        let printer = UIPrintInteractionController.shared
+        printer.printInfo = info
+        printer.printFormatter = webView.viewPrintFormatter()
+        if traitCollection.userInterfaceIdiom == .pad {
+            printer.present(from: CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1), in: view, animated: true)
+        } else {
+            printer.present(animated: true)
+        }
+    }
+
+    private func share(_ file: URL) {
+        let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = view
+        sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+        topController.present(sheet, animated: true)
+    }
+
+    private func openOutside(_ url: URL) {
+        if url.scheme == "https" || url.scheme == "http" {
+            topController.present(SFSafariViewController(url: url), animated: true)
+        } else if ["mailto", "tel", "sms"].contains(url.scheme ?? "") {
+            UIApplication.shared.open(url)
+        }
+    }
+
+    private var topController: UIViewController {
+        var top: UIViewController = self
+        while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+        return top
+    }
+
+    private static func isOurs(_ url: URL) -> Bool {
+        guard let host = url.host()?.lowercased() else { return false }
+        return host == "learnwithatom.org" || host.hasSuffix(".learnwithatom.org")
+    }
+}
+
+// MARK: - Messages from the page
+
+extension WebViewController: WKScriptMessageHandler {
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, let body = message.body as? [String: Any], let action = body["do"] as? String else { return }
+        switch action {
+        case "buzz": haptics.play(ms: (body["ms"] as? NSNumber)?.intValue ?? 0, count: (body["n"] as? NSNumber)?.intValue ?? 1)
+        case "print": printPage()
+        default: break
+        }
+    }
+}
+
+/// WebKit holds on to its message handler, so hand it something that doesn't hold on to the screen.
+private final class WeakHandler: NSObject, WKScriptMessageHandler {
+    weak var target: WKScriptMessageHandler?
+    init(_ target: WKScriptMessageHandler) { self.target = target }
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        target?.userContentController(controller, didReceive: message)
+    }
+}
+
+// MARK: - Loading
+
+extension WebViewController: WKNavigationDelegate {
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let url = action.request.url else { return decisionHandler(.cancel) }
+        if action.shouldPerformDownload { return decisionHandler(.download) }
+        if ["about", "blob", "data"].contains(url.scheme ?? "") || Self.isOurs(url) { return decisionHandler(.allow) }
+        if action.targetFrame?.isMainFrame == false { return decisionHandler(.allow) }
+        decisionHandler(.cancel)
+        openOutside(url)
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        decisionHandler(response.canShowMIMEType ? .allow : .download)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        loaded = true
+        cover.hide()
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { failed(error) }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { failed(error) }
+
+    private func failed(_ error: Error) {
+        let error = error as NSError
+        // stopped on purpose, or turned into a download
+        if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled { return }
+        if error.domain == "WebKitErrorDomain" && error.code == 102 { return }
+        if let url = error.userInfo[NSURLErrorFailingURLErrorKey] as? URL, Self.isOurs(url) { startPath = url.path().isEmpty ? "/" : url.path() }
+        cover.showProblem(firstTime: !loaded)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { download.delegate = self }
+}
+
+// MARK: - Saving files (backups, pictures)
+
+extension WebViewController: WKDownloadDelegate {
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename name: String, completionHandler: @escaping (URL?) -> Void) {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let file = folder.appendingPathComponent(name)
+            downloads[ObjectIdentifier(download)] = file
+            completionHandler(file)
+        } catch {
+            completionHandler(nil)
+        }
+    }
+
+    func downloadDidFinish(_ download: WKDownload) {
+        if let file = downloads.removeValue(forKey: ObjectIdentifier(download)) { share(file) }
+    }
+
+    func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        downloads.removeValue(forKey: ObjectIdentifier(download))
+        let alert = UIAlertController(title: "That file didn't save", message: "Try again.", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        topController.present(alert, animated: true)
+    }
+}
+
+// MARK: - Pop-ups and new windows
+
+extension WebViewController: WKUIDelegate {
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = action.request.url {
+            if Self.isOurs(url) { webView.load(action.request) } else { openOutside(url) }
+        }
+        return nil
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() })
+        topController.present(alert, animated: true)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(false) })
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) })
+        topController.present(alert, animated: true)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
+        let alert = UIAlertController(title: nil, message: prompt, preferredStyle: .alert)
+        alert.addTextField { $0.text = defaultText }
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(nil) })
+        alert.addAction(UIAlertAction(title: "OK", style: .default) { [weak alert] _ in completionHandler(alert?.textFields?.first?.text) })
+        topController.present(alert, animated: true)
+    }
+}
+
+private extension UIColor {
+    var isDark: Bool {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        getRed(&r, green: &g, blue: &b, alpha: &a)
+        return 0.299 * r + 0.587 * g + 0.114 * b < 0.5
+    }
+}
