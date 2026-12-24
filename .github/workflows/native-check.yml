@@ -2,11 +2,11 @@ name: native-check
 on: { push: { branches: [ios-check] } }
 permissions: { contents: write }
 concurrency:
-  group: native
+  group: native2
   cancel-in-progress: true
 jobs:
   build:
-    strategy: { fail-fast: false, matrix: { os: [macos-15] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
