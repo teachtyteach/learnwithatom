@@ -1,7 +1,7 @@
 import XCTest
 final class TapTests: XCTestCase {
     let app = XCUIApplication(); var n = 0
-    func shot(_ s: String) { n += 1; let p = String(format: "/tmp/ui/%02d-%@.png", n, s); try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: p)) }
+    func shot(_ s: String) { n += 1; let p = String(format: "/tmp/ui/%02d-%@.png", n, s); try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: p)) }
     func log(_ s: String) { let u = URL(fileURLWithPath: "/tmp/ui/log.txt"); let old = (try? String(contentsOf: u, encoding: .utf8)) ?? ""; try? (old + s + "\n").write(to: u, atomically: true, encoding: .utf8) }
     @discardableResult func tap(_ label: String, _ t: Double = 5) -> Bool {
         let b = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
@@ -25,6 +25,6 @@ final class TapTests: XCTestCase {
         let l = app.links.firstMatch; if l.waitForExistence(timeout: 2) { l.tap(); sleep(1); shot("word"); app.swipeDown(velocity: .fast); sleep(1) } else { log("no word link") }
         tap("Close"); sleep(1); tap("Home"); sleep(1); tap("Quick Play, "); sleep(4); shot("quick"); tap("Close"); sleep(1); tap("Stop"); sleep(1)
         tap("Rewards"); sleep(1); tap("Themes"); sleep(1); tap("Sunset"); sleep(1); shot("locked"); tap("OK"); sleep(1); tap("Dark"); sleep(1); shot("dark"); tap("Home"); sleep(1); shot("home-dark")
-        tap("Rewards"); sleep(1); tap("Settings"); sleep(1); tap("Backup"); sleep(1); shot("backup"); log("done"); app.terminate(); sleep(1); app.launch(); shot("again"); sleep(2); shot("relaunch"); tap("Continue", 3); sleep(1); shot("cont")
+        tap("Rewards"); sleep(1); tap("Settings"); sleep(1); tap("Backup"); sleep(1); shot("backup"); log("done"); app.terminate(); sleep(1); app.launch(); shot("again"); sleep(2); shot("relaunch"); tap("Finish your starting", 3); sleep(1); shot("cont")
     }
 }

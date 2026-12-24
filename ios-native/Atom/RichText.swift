@@ -323,9 +323,7 @@ struct WorkView: View {
 // MARK: - Graphs and shapes
 
 private struct RoomKey: EnvironmentKey { static let defaultValue = CGSize(width: 310, height: 300) }
-private struct BigKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues {
-    var big: Bool { get { self[BigKey.self] } set { self[BigKey.self] = newValue } }
     /// The most space a picture may take. Screens lower it when things are tight.
     var pictureRoom: CGSize { get { self[RoomKey.self] } set { self[RoomKey.self] = newValue } }
 }

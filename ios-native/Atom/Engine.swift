@@ -1,5 +1,5 @@
 import Foundation
-import JavaScriptCore
+@preconcurrency import JavaScriptCore
 import SwiftUI
 
 /// Runs the same problem makers, ranks and rewards as learnwithatom.org, with no web page involved.

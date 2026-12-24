@@ -64,17 +64,17 @@ struct QuestionScreen: View {
     var body: some View {
         GeometryReader { g in
             let wide = g.size.width > 700 && g.size.width > g.size.height
-            VStack(spacing: 10) {
+            let snug = g.size.height < 700      // iPhone SE and a closed iPhone Duo
+            VStack(spacing: snug ? 8 : 10) {
                 header
                 if wide {
                     HStack(alignment: .top, spacing: 20) {
-                        middle.frame(maxWidth: .infinity)
+                        middle(snug).frame(maxWidth: .infinity)
                         VStack(spacing: 12) { Spacer(minLength: 0); bottom(tall: g.size.height > 620); Spacer(minLength: 0) }.frame(width: min(400, g.size.width * 0.42))
                     }
-                } else { middle; bottom(tall: g.size.height > 740) }
+                } else { middle(snug); bottom(tall: g.size.height > 740) }
             }
             .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8).frame(maxWidth: wide ? 1100 : 640).frame(maxWidth: .infinity)
-            .environment(\.big, g.size.height > 1000)
         }
         .onChange(of: s.id) { _, _ in a = ""; b = ""; second = false; picked = nil; crossed = [] }
         .onChange(of: s.fb) { _, f in
@@ -127,27 +127,27 @@ struct QuestionScreen: View {
 
     // MARK: Question
 
-    private var middle: some View {
+    private func middle(_ snug: Bool) -> some View {
         ViewThatFits(in: .vertical) {
-            if width == .regular { fixed(430) }; fixed(300); fixed(230); fixed(175); fixed(140)
+            if width == .regular { fixed(430, snug) }; fixed(300, snug); fixed(230, snug); fixed(175, snug); fixed(140, snug)
             ScrollViewReader { proxy in
-                ScrollView { VStack(spacing: 10) { card; notes.id("notes") } }.environment(\.pictureRoom, CGSize(width: 310, height: 210)).scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
+                ScrollView { VStack(spacing: 10) { card(snug); notes.id("notes") } }.environment(\.pictureRoom, CGSize(width: 310, height: snug ? 160 : 210)).scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
                     .onChange(of: s.fb) { _, f in if f != nil { withAnimation(.snappy) { proxy.scrollTo("notes", anchor: .bottom) } } }
             }
         }.frame(maxHeight: .infinity, alignment: .top)
     }
 
-    private func fixed(_ height: CGFloat) -> some View {
-        VStack(spacing: 10) { card; if done || s.fb != nil || !(s.hint ?? "").isEmpty { notes } }.fixedSize(horizontal: false, vertical: true).environment(\.pictureRoom, CGSize(width: height > 400 ? 460 : 310, height: height))
+    private func fixed(_ height: CGFloat, _ snug: Bool) -> some View {
+        VStack(spacing: snug ? 8 : 10) { card(snug); if done || s.fb != nil || !(s.hint ?? "").isEmpty { notes } }.fixedSize(horizontal: false, vertical: true).environment(\.pictureRoom, CGSize(width: height > 400 ? 460 : 310, height: height))
     }
 
-    private var card: some View {
-        Card(padding: 18) {
-            VStack(alignment: .leading, spacing: 14) {
+    private func card(_ snug: Bool) -> some View {
+        Card(padding: snug ? 13 : 18) {
+            VStack(alignment: .leading, spacing: snug ? 8 : 14) {
                 HStack(alignment: .top, spacing: 10) {
                     VStack(alignment: .leading, spacing: 8) {
-                        RichView(q.ask, size: 21, words: !game)
-                        if !q.askES.isEmpty { RichView(q.askES, size: 17, serif: false).foregroundStyle(palette.muted) }
+                        RichView(q.ask, size: snug ? 19 : 21, words: !game)
+                        if !q.askES.isEmpty { RichView(q.askES, size: snug ? 15 : 17, serif: false).foregroundStyle(palette.muted) }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     if !game {
                         Menu {
@@ -163,11 +163,11 @@ struct QuestionScreen: View {
                 if !q.eq.isEmpty {
                     HStack(spacing: 8) {
                         if !q.eq2.isEmpty { Image(systemName: "curlybraces").hidden().frame(width: 0); Text("{").font(.system(size: 58, weight: .ultraLight, design: .serif)).accessibilityHidden(true) }
-                        VStack(alignment: q.eq2.isEmpty ? .center : .leading, spacing: 8) { RichView(q.eq, size: 28, weight: .semibold, center: q.eq2.isEmpty); if !q.eq2.isEmpty { RichView(q.eq2, size: 28, weight: .semibold) } }
+                        VStack(alignment: q.eq2.isEmpty ? .center : .leading, spacing: 8) { RichView(q.eq, size: snug ? 25 : 28, weight: .semibold, center: q.eq2.isEmpty); if !q.eq2.isEmpty { RichView(q.eq2, size: 28, weight: .semibold) } }
                     }.frame(maxWidth: .infinity)
                 }
                 if !q.vis.isEmpty { RichView(q.vis, size: 18, center: true).frame(maxWidth: .infinity) }
-                if typed { AnswerBoxes(fmt: q.fmt, pair: q.type == "pair", a: a, b: b, second: $second, done: done, right: s.fb?.kind == "good").frame(maxWidth: .infinity).modifier(Shake(times: shake)) }
+                if typed { AnswerBoxes(fmt: q.fmt, pair: q.type == "pair", a: a, b: b, second: $second, done: done, right: s.fb?.kind == "good", snug: snug).frame(maxWidth: .infinity).modifier(Shake(times: shake)) }
             }
         }
     }
@@ -258,11 +258,12 @@ struct AnswerBoxes: View {
     let fmt: String, pair: Bool, a: String, b: String
     @Binding var second: Bool
     let done: Bool, right: Bool
+    var snug = false
     @Environment(\.palette) private var palette
     private func t(_ s: String) -> some View { Text(s).font(.system(size: 22, weight: .semibold, design: .serif)) }
     private func box(_ v: String, _ hint: String, _ me: Bool) -> some View {
         Text(v.isEmpty ? hint : v).font(.system(size: 24, weight: .semibold, design: .serif)).foregroundStyle(v.isEmpty ? palette.muted.opacity(0.7) : palette.ink).lineLimit(1).minimumScaleFactor(0.5)
-            .frame(minWidth: pair ? 64 : 120, maxWidth: pair ? 100 : 170, minHeight: 52).padding(.horizontal, 8)
+            .frame(minWidth: pair ? 64 : 120, maxWidth: pair ? 100 : 170, minHeight: snug ? 44 : 52).padding(.horizontal, 8)
             .background(palette.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(done ? (right ? palette.good : palette.bad) : me ? palette.accent : palette.line, lineWidth: me || done ? 2.5 : 1.2))
             .contentShape(Rectangle()).onTapGesture { if !done { second = hint == "y" || hint == "b" } }
@@ -281,7 +282,7 @@ struct Keypad: View {
     @Environment(\.palette) private var palette
     private var rows: [[String]] { [["1", "2", "3", "del"], ["4", "5", "6", "/"], ["7", "8", "9", "−"], pair ? [".", "0", "next"] : [".", "0", "clear"]] }
     var body: some View {
-        Grid(horizontalSpacing: 7, verticalSpacing: 7) {
+        Grid(horizontalSpacing: 7, verticalSpacing: tall ? 7 : 6) {
             ForEach(rows.indices, id: \.self) { r in
                 GridRow {
                     ForEach(rows[r], id: \.self) { k in
@@ -294,7 +295,7 @@ struct Keypad: View {
     private func key(_ k: String) -> some View {
         Button { press(k) } label: {
             Group { switch k { case "del": Image(systemName: "delete.left"); case "next", "clear": Text(k == "next" ? "Next box" : "Clear").font(.system(size: 17, weight: .semibold)); case "/": Text("a/b").font(.system(size: 19, weight: .semibold, design: .serif)); default: Text(k) } }
-                .font(.system(size: 25, weight: .medium, design: .rounded)).frame(maxWidth: .infinity, minHeight: tall ? 52 : 43)
+                .font(.system(size: 25, weight: .medium, design: .rounded)).frame(maxWidth: .infinity, minHeight: tall ? 52 : 41)
                 .background(["del", "/", "−", "next", "clear", "."].contains(k) ? palette.ink.opacity(0.1) : palette.surface.opacity(0.96), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                 .shadow(color: .black.opacity(palette.dark ? 0 : 0.06), radius: 1, y: 1).foregroundStyle(palette.ink).contentShape(Rectangle())
         }.buttonStyle(Press()).buttonRepeatBehavior(k == "del" ? .enabled : .disabled)

@@ -76,7 +76,7 @@ struct WelcomeView: View {
                 AtomView(look: model.look, float: true).frame(maxWidth: 190, maxHeight: 200)
                 VStack(spacing: 8) {
                     Text("Hi, I’m Atom!").font(.system(.largeTitle, design: .serif, weight: .bold))
-                    Text("Let’s get good at 8th grade math together.").font(.title3).foregroundStyle(palette.muted).multilineTextAlignment(.center)
+                    Text("Let’s get good at 8th grade math together.").font(.title3).fixedSize(horizontal: false, vertical: true).foregroundStyle(palette.muted).multilineTextAlignment(.center)
                 }
                 TextField("Your first name (optional)", text: $name).textContentType(.givenName).submitLabel(.go).focused($typing).onSubmit(finish)
                     .font(.title3).padding(.horizontal, 18).frame(height: 54).background(palette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).padding(.top, 8)

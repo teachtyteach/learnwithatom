@@ -18,8 +18,9 @@ struct HomeView: View {
                     GeometryReader { g in
                         let wide = g.size.width > 700
                         ViewThatFits(in: .vertical) {
-                            page(h, wide).frame(minHeight: 0, maxHeight: .infinity, alignment: wide && g.size.height > 800 ? .center : .top)
-                            ScrollView { page(h, wide) }.scrollIndicators(.hidden)
+                            page(h, wide, false).frame(minHeight: 0, maxHeight: .infinity, alignment: wide && g.size.height > 800 ? .center : .top)
+                            page(h, wide, true).frame(maxHeight: .infinity, alignment: .top)
+                            ScrollView { page(h, wide, true) }.scrollIndicators(.hidden)
                         }.frame(maxWidth: wide ? 1040 : 640).frame(maxWidth: .infinity)
                     }
                 }
@@ -30,20 +31,20 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder private func page(_ h: HomeInfo, _ wide: Bool) -> some View {
+    @ViewBuilder private func page(_ h: HomeInfo, _ wide: Bool, _ snug: Bool) -> some View {
         Group {
-            if wide { HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { hero(h); goButton(h) ; seasonRow(h) }; VStack(spacing: 12) { today(h); missions(h) } }
-            } else { VStack(spacing: 12) { hero(h); goButton(h); today(h); missions(h); seasonRow(h) } }
-        }.padding(.horizontal, 16).padding(.vertical, 8)
+            if wide { HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { hero(h, snug); goButton(h, snug); seasonRow(h) }; VStack(spacing: 12) { today(h, snug); missions(h, snug) } }
+            } else { VStack(spacing: snug ? 8 : 12) { hero(h, snug); goButton(h, snug); today(h, snug); missions(h, snug); seasonRow(h) } }
+        }.padding(.horizontal, 16).padding(.vertical, snug ? 4 : 8)
     }
 
-    private func hero(_ h: HomeInfo) -> some View {
-        Card(padding: 14) {
-            VStack(spacing: 10) {
+    private func hero(_ h: HomeInfo, _ snug: Bool) -> some View {
+        Card(padding: snug ? 10 : 14) {
+            VStack(spacing: snug ? 4 : 10) {
                 HStack(spacing: 12) {
-                    if model.prefs.simple { ArtImage(name: h.img).frame(width: 64, height: 64) } else { AtomView(look: model.look, float: true).frame(width: 92, height: 98) }
+                    if model.prefs.simple { ArtImage(name: h.img).frame(width: 64, height: 64) } else { AtomView(look: model.look, float: true).frame(width: snug ? 64 : 92, height: snug ? 68 : 98) }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(h.name.isEmpty ? h.hello : "\(h.hello), \(h.name)").font(.system(.title2, design: .serif, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)
+                        Text(h.name.isEmpty ? h.hello : "\(h.hello), \(h.name)").font(.system(.title2, design: .serif, weight: .bold)).lineLimit(snug ? 1 : 2).minimumScaleFactor(0.7)
                         HStack(spacing: 5) { if !h.stamp.isEmpty { ArtImage(name: h.stamp).frame(width: 18, height: 18) }; Text(h.title).font(.subheadline).foregroundStyle(palette.muted).lineLimit(1) }
                     }
                     Spacer(minLength: 0)
@@ -60,46 +61,46 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder private func goButton(_ h: HomeInfo) -> some View {
-        if h.pre == 1 { big("Finish your starting check", "Picks up where you stopped", "flag.checkered") { model.start("pre") }
-        } else if h.pre == 2, !h.started { big("Find your starting spot", "A short check. Not graded.", "flag.checkered") { picking = true } }
-        if let go = h.go, h.pre != 1 { big(go.first ? "Start learning" : "Continue", "\(go.label) · \(go.name)", "play.fill", quiet: h.pre == 2 && !h.started) { model.start("practice", go.topic) } }
+    @ViewBuilder private func goButton(_ h: HomeInfo, _ snug: Bool) -> some View {
+        if h.pre == 1 { big("Finish your starting check", "Picks up where you stopped", "flag.checkered", snug: snug) { model.start("pre") }
+        } else if h.pre == 2, !h.started { big("Find your starting spot", "A short check. Not graded.", "flag.checkered", snug: snug) { picking = true } }
+        if let go = h.go, h.pre != 1 { big(go.first ? "Start learning" : "Continue", "\(go.label) · \(go.name)", "play.fill", quiet: h.pre == 2 && !h.started, snug: snug) { model.start("practice", go.topic) } }
     }
-    private func big(_ t: String, _ s: String, _ icon: String, quiet: Bool = false, _ go: @escaping () -> Void) -> some View {
+    private func big(_ t: String, _ s: String, _ icon: String, quiet: Bool = false, snug: Bool, _ go: @escaping () -> Void) -> some View {
         Button(action: go) {
             HStack(spacing: 14) {
                 Image(systemName: icon).font(.title3.weight(.bold)).frame(width: 28)
                 VStack(alignment: .leading, spacing: 1) { Text(t).font(.headline); Text(s).font(.subheadline).opacity(0.85).lineLimit(1).minimumScaleFactor(0.8) }
                 Spacer(); Image(systemName: "chevron.right").font(.footnote.weight(.bold)).opacity(0.7)
             }
-            .padding(.horizontal, 18).padding(.vertical, 12).frame(maxWidth: .infinity)
+            .padding(.horizontal, 18).padding(.vertical, snug ? 7 : 12).frame(maxWidth: .infinity)
             .background(quiet ? AnyShapeStyle(palette.surface.opacity(0.94)) : AnyShapeStyle(palette.accent), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .foregroundStyle(quiet ? palette.ink : palette.dark ? Color.black.opacity(0.88) : .white).contentShape(Rectangle())
         }.buttonStyle(Press())
     }
 
-    private func today(_ h: HomeInfo) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-            tile("Warm-up", h.warm ? "Done today" : "3 quick ones", "sun.max.fill", palette.flame, done: h.warm) { model.start("warm") }
-            if h.canReview { tile("Smart Review", "8 for you", "arrow.triangle.2.circlepath", Color(hex: "#2f8cf5")) { model.start("review") }
-            } else { tile("Boss of the Week", h.boss.beat ? "Beaten!" : h.boss.name, "shield.lefthalf.filled", Color(hex: h.boss.color), done: h.boss.beat) { model.start("boss") } }
-            tile("Mystery", h.mystery.isEmpty ? "One try" : h.mystery == "win" ? "Solved" : "New tomorrow", "questionmark.circle.fill", Color(hex: "#7c4fe0"), done: !h.mystery.isEmpty) { model.start("mystery") }
-            tile("Quick Play", h.best > 0 ? "Best: \(h.best)" : "60 seconds", "bolt.fill", Color(hex: "#c49412")) { model.start("rapid") }
+    private func today(_ h: HomeInfo, _ snug: Bool) -> some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: snug ? 7 : 10) {
+            tile("Warm-up", h.warm ? "Done today" : "3 quick ones", "sun.max.fill", palette.flame, done: h.warm, snug: snug) { model.start("warm") }
+            if h.canReview { tile("Smart Review", "8 for you", "arrow.triangle.2.circlepath", Color(hex: "#2f8cf5"), snug: snug) { model.start("review") }
+            } else { tile("Boss of the Week", h.boss.beat ? "Beaten!" : h.boss.name, "shield.lefthalf.filled", Color(hex: h.boss.color), done: h.boss.beat, snug: snug) { model.start("boss") } }
+            tile("Mystery", h.mystery.isEmpty ? "One try" : h.mystery == "win" ? "Solved" : "New tomorrow", "questionmark.circle.fill", Color(hex: "#7c4fe0"), done: !h.mystery.isEmpty, snug: snug) { model.start("mystery") }
+            tile("Quick Play", h.best > 0 ? "Best: \(h.best)" : "60 seconds", "bolt.fill", Color(hex: "#c49412"), snug: snug) { model.start("rapid") }
         }
     }
-    private func tile(_ t: String, _ s: String, _ icon: String, _ c: Color, done: Bool = false, _ go: @escaping () -> Void) -> some View {
+    private func tile(_ t: String, _ s: String, _ icon: String, _ c: Color, done: Bool = false, snug: Bool, _ go: @escaping () -> Void) -> some View {
         Button(action: go) {
             HStack(spacing: 10) {
                 Image(systemName: done ? "checkmark" : icon).font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: 34, height: 34).background(done ? palette.good : c, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 VStack(alignment: .leading, spacing: 0) { Text(t).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75); Text(s).font(.caption).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.8) }
                 Spacer(minLength: 0)
-            }.padding(11).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
+            }.padding(.horizontal, 11).padding(.vertical, snug ? 7 : 11).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
         }.buttonStyle(Press())
     }
 
-    private func missions(_ h: HomeInfo) -> some View {
-        Card(padding: 14) {
-            VStack(spacing: 9) {
+    private func missions(_ h: HomeInfo, _ snug: Bool) -> some View {
+        Card(padding: snug ? 10 : 14) {
+            VStack(spacing: snug ? 5 : 9) {
                 HStack { Text("Today’s missions").font(.subheadline.weight(.bold)); Spacer(); Text("\(h.missions.filter(\.done).count) of 3").font(.footnote).foregroundStyle(palette.muted) }
                 ForEach(h.missions) { m in line(m.text, m.have, m.of) }
                 Divider(); line("This week: " + h.weekly.text.replacingOccurrences(of: " this week", with: ""), h.weekly.have, h.weekly.of)
@@ -135,7 +136,7 @@ struct StartingCheckSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 14) {
-                Text("How far have you gotten in 8th grade math?").font(.system(.title2, design: .serif, weight: .bold))
+                Text("How far have you gotten in 8th grade math?").font(.system(.title2, design: .serif, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                 Text("Atom asks a few questions from each unit up to there. Then you skip what you know.").foregroundStyle(palette.muted)
                 Picker("Last unit", selection: $last) { ForEach(model.units) { Text("\($0.label): \($0.name)").tag($0.n) } }.pickerStyle(.wheel)
                 Button("Start") {
@@ -275,7 +276,7 @@ struct RewardsView: View {
                         HStack(spacing: 10) {
                             icon(dress[c.id]?.0 ?? icons[c.id] ?? "star.fill", dress[c.id]?.1 ?? tints[c.id] ?? "#5b6b8c")
                             VStack(alignment: .leading, spacing: 3) { Text(c.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8); HStack(spacing: 6) { Bar(value: Double(c.have) / Double(max(1, c.of)), color: palette.accent, height: 4); Text("\(c.have)/\(c.of)").font(.caption2.monospacedDigit()).foregroundStyle(palette.muted).fixedSize() } }
-                        }.padding(11).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
+                        }.padding(.horizontal, 11).padding(.vertical, snug ? 7 : 11).background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
                     }.buttonStyle(Press()).accessibilityLabel("\(c.name), \(c.have) of \(c.of)")
                 }
             }
