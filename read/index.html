@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><link rel="preload" as="image" href="/atom-takeoff.webp"><script>try{document.documentElement.style.background=localStorage.getItem('atom:load:read').split('|')[0]}catch(e){}</script>
 <meta name="atom-app" content="1">
-<meta name="atom-build" content="atom-v148-k9d3d2b"><!-- keep the same as CACHE in sw.js -->
+<meta name="atom-build" content="atom-v151-k9c27e3"><!-- keep the same as CACHE in sw.js -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atom</title>
 <meta name="description" content="Atom is a free speed reader. Words show up one at a time so your eyes stay still. No account, no ads, works offline. Made for STEM Launch.">
@@ -294,10 +294,6 @@ td:not(:first-child),th:not(:first-child){text-align:right}
 .qtop{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 body.adult .qrow{display:none!important}
 /* splash */
-#splash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;align-content:center;gap:10px;background:var(--bg);transition:opacity .4s}
-#splash.out{opacity:0;pointer-events:none}
-#splash .spin{width:150px;animation:flyin .9s cubic-bezier(.2,.9,.25,1.15) both}
-#splash img{width:150px;height:auto;display:block}
 .splashname{font:700 34px Georgia,serif;color:var(--ink);opacity:0;animation:fadeup .5s .55s ease-out forwards}.splashname i{color:var(--accent);font-style:normal}
 @keyframes flyin{0%{transform:translate(-60vw,60vh) rotate(-25deg) scale(.6)}70%{transform:translate(6px,-8px) rotate(4deg) scale(1.03)}100%{transform:none}}
 @keyframes fadeup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -2367,7 +2363,25 @@ window.AtomGear = (function () {
 })();
 </script><!--/ATOM-GEAR--></head>
 <body data-screen="library">
-<div id="splash" aria-hidden="true"><div class="spin"><img class="mascot splashbot" src="atom-rocket.png" alt=""></div><b class="splashname">Atom<i>.</i></b></div><script>try{AtomFly.use(document.querySelector("#splash img"))}catch(e){}</script>
+<!--ATOM-LOAD--><style>
+#splash{position:fixed;inset:0;z-index:9990;display:grid;place-items:center;align-content:center;background:var(--bg);transition:opacity .35s}
+#splash.out{opacity:0;pointer-events:none}
+#splash .tk{width:min(100vw,62vh,470px);aspect-ratio:1;display:block;opacity:0;-webkit-mask:linear-gradient(90deg,transparent,#000 14%);mask:linear-gradient(90deg,transparent,#000 14%)}
+#splash.go .tk{opacity:1}
+#splash b{font:700 clamp(34px,6vh,46px)/1 Georgia,serif;color:var(--ink);margin-top:-7vh;opacity:0;transform:translateY(8px);transition:opacity .45s .75s,transform .45s .75s}
+#splash.go b{opacity:1;transform:none}#splash b i{color:var(--accent);font-style:normal}
+</style><div id="splash" aria-hidden="true"><img class="tk" src="/atom-takeoff.webp" alt="" fetchpriority="high"><b>Atom<i>.</i></b></div><script>(function(){
+  /* Atom takes off while the page gets ready. A tap skips it. */
+  var s=document.getElementById('splash'),im=s.querySelector('img'),b=s.querySelector('b'),K='atom:load:read',t=0;
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){s.remove();return}
+  document.documentElement.style.background='';
+  // the page's theme is not ready yet, so start in the colors it had last time
+  try{var c=(localStorage.getItem(K)||'').split('|');if(c.length===3){s.style.background=c[0];b.style.color=c[1];b.firstElementChild.style.color=c[2]}}catch(e){}
+  addEventListener('pagehide',function(){try{var d=document.createElement('div');d.style.cssText='background:var(--bg);color:var(--ink);border-color:var(--accent)';document.body.appendChild(d);var g=getComputedStyle(d);localStorage.setItem(K,[g.backgroundColor,g.color,g.borderTopColor].join('|'));d.remove()}catch(e){}});
+  function end(){if(!s)return;var x=s;s=null;x.classList.add('out');setTimeout(function(){x.remove()},380)}
+  function go(){if(!s||t)return;t=1;s.classList.add('go');setTimeout(end,1350)}
+  if(im.complete&&im.naturalWidth)go();else{im.onload=go;im.onerror=end;setTimeout(function(){if(!t)end()},2000)}
+  s.addEventListener('click',end)})();</script><!--/ATOM-LOAD-->
 <script>try{if(!localStorage.getItem("pace:welcomed"))document.documentElement.classList.add("firstrun");var _s=JSON.parse(localStorage.getItem("pace:settings")||"{}");if(!localStorage.getItem("pace:welcomed")||(_s.mode==="adult"&&!_s.viewStudent)||(_s.mode==="reader"&&_s.plain)||matchMedia("(prefers-reduced-motion: reduce)").matches||_s.motion)document.getElementById("splash").remove();}catch(e){}</script>
 <div id="bd" aria-hidden="true"></div>
 
@@ -10053,8 +10067,6 @@ function openCalm() {
   CALM.forEach(([k, n, lv]) => { const ok = isAdult() || lvlNow() >= lv, c = el("button", "fchip", ok ? n : "🔒 " + n); c.type = "button"; c.dataset.k = k; c.onclick = () => ok ? go(k) : toast(`${n} unlocks at ${LEVELS[lv][1]}.`); row.append(c); });
   requestAnimationFrame(() => go("breathe"));
 }
-/* loading screen: Atom flies in, then gets out of the way */
-(function () { const sp = document.getElementById("splash"); if (!sp) return; const t0 = performance.now(); const done = () => { sp.classList.add("out"); setTimeout(() => sp.remove(), 450); }; setTimeout(done, Math.max(0, 1100 - (performance.now() - t0))); sp.addEventListener("click", done); })();
 /* updates: compare this page's build with the newest one online */
 const BUILD = (document.querySelector('meta[name="atom-build"]') || {}).content || "";
 function swSettle(r, ms) { // wait for a new worker to finish installing
