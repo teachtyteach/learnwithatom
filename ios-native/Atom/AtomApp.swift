@@ -180,6 +180,14 @@ extension Demo {
             case "rewards", "stats", "settings": tab(shot)
             case "season", "badges", "themes": Demo.open = shot; tab("rewards")
             case "reader": go("Wild")
+            case "epub", "epubcard", "epubplay", "epubpage", "epubtoc", "epubbreak":     // a made-up book with the same mess real ones have
+                guard let b = try? Importer.open(URL(fileURLWithPath: "/tmp/made.epub")), let id = try? Shelf.add(b) else { m.say("no book file"); return }
+                m.open(id); guard let r = m.reader else { return }
+                let about = "\(b.title) | \(b.author)\n\(r.chapters.map { "\($0.title) \($0.start)" })\nstart \(r.start) at \(r.cur) of \(r.words.count) breaks \(r.breaks.sorted())\n" + b.chapters.map { "[\($0.title)|\($0.loose ?? false)] " + $0.text.prefix(200).debugDescription }.joined(separator: "\n") + "\n" + r.words.joined(separator: " ")
+                try? about.write(toFile: "/tmp/ui/epub.txt", atomically: true, encoding: .utf8)
+                if shot == "epubbreak" { r.jump((r.breaks.min() ?? 0) + 3) }
+                if shot == "epubcard" { try? await Task.sleep(for: .seconds(4.6)); r.play() }
+                if shot == "epubplay" { r.jump(r.start + 24); try? await Task.sleep(for: .seconds(2)); r.play() }
             case "playing": go("Wild"); try? await Task.sleep(for: .seconds(1)); m.reader?.play()
             case "recap": go("Wild"); m.reader?.recap = .init(chapter: "I: Into the Primitive", ask: "What problem is the main character facing?")
             case "won": go("Window"); m.reader?.won = .init(title: "The Open Window", words: 1208, days: 1, books: 3, wpm: 200)

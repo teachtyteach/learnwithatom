@@ -1481,6 +1481,7 @@ function newProblem(){
   if(st.mode==='mist'){const id=st.mq.q[st.mq.i];st.unit=unitOfTopic(id).n;st.p=gen(id);st.tries=0;st.done=false;st.hintLevel=0;st.autoSpeak=true;practice();return}
   if(st.mode==='warm'){const id=st.warm.topics[st.warm.i];st.unit=unitOfTopic(id).n;st.p=gen(id);st.tries=0;st.done=false;st.hintLevel=0;st.autoSpeak=true;practice();return}
   if((st.mode==='rapid'||st.mode==='surv')&&st.run&&st.run.mix)st.unit=mixUnit();
+  if(st.mode===null&&st.topic&&st.topic!=='mix')st.unit=unitOfTopic(st.topic).n;   // a mixed-in review problem may have moved it
   const u=uOf(st.unit),game=st.mode==='rapid'||st.mode==='surv';
   const id=st.mode==='placement'?S.placing.queue[S.placing.i]:st.mode==='test'?S.testing.queue[S.testing.i]:(game||st.topic==='mix')?pick(u.topics)[0]:st.topic;
   st.p=focusMaybe()||(st.mode===null?genStart(id):gen(id));st.t0=Date.now();st.fast=false;st.tries=0;st.done=false;st.hintLevel=0;if(!game)st.autoSpeak=true;game?arena():practice();

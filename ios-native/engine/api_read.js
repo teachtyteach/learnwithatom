@@ -45,11 +45,11 @@ globalThis.NATR = (function () {
   function tidy(m) { return String(m).replace(/ to unlock this\b.*$/, "").replace(/\. Keep reading!$/, "").replace(/ rank$/, ""); }
 
   /* ---- books ---- */
-  function info(m) { var p = bookPct(m); return { id: m.id, title: m.title, author: m.author || "", pct: m.done && !p.left ? 100 : p.pct, pos: p.pos, total: p.total, mins: Math.max(p.left ? 1 : 0, Math.round(p.left / wpm)), state: shelfState(m), color: m.k == null ? parseInt(hash(m.title), 36) % 6 : m.k % 6, cover: !!m.hascover, goal: m.goal || "" }; }
+  function info(m) { var p = bookPct(m); return { id: m.id, title: m.title, author: m.author || "", pct: m.done && !p.left ? 100 : p.pct, pos: p.pos, total: p.total, mins: Math.max(p.left ? 1 : 0, Math.round(p.left / wpm * PACE)), state: shelfState(m), color: m.k == null ? parseInt(hash(m.title), 36) % 6 : m.k % 6, cover: !!m.hascover, goal: m.goal || "" }; }
   function cur1() { return libSorted()[0]; }
   function readerState() {
     var k = chapterIndexAt(cur), ce = chapters.length ? (chapters[k + 1] ? chapters[k + 1].start : tokens.length) : tokens.length;
-    return { pos: cur, words: sessionWords, day: dayW(todayKey()), goal: goalTarget(), chapter: chapters.length > 1 ? k : -1, minsLeft: Math.round((tokens.length - cur) / wpm), chapterLeft: Math.round((ce - cur) / wpm), wpm: wpm, cap: speedCap() };
+    return { pos: cur, words: sessionWords, day: dayW(todayKey()), goal: goalTarget(), chapter: chapters.length > 1 ? k : -1, minsLeft: Math.round((tokens.length - cur) / wpm * PACE), chapterLeft: Math.round((ce - cur) / wpm * PACE), wpm: wpm, cap: speedCap() };
   }
   function days(n) { var o = [], now = new Date(); for (var i = n - 1; i >= 0; i--) { var d = new Date(now); d.setDate(d.getDate() - i); o.push(d); } return o; }
 
@@ -112,14 +112,14 @@ globalThis.NATR = (function () {
     books: function () { return JSON.stringify(libSorted().map(info)); },
     /* title, author, cover number, [{title,text}] -> tokens; the app keeps the text in its own file */
     add: function (title, author, k, json, hasCover, libId) {
-      var chs = JSON.parse(json), o = [], c = []; chs.forEach(function (x) { var s = o.length; addText(x.text, o); if (o.length > s && x.title) c.push({ title: String(x.title), start: s, depth: 0 }); });
-      if (!o.length) return "{}"; if (o.length) o[o.length - 1].end = true; if (c.length === 1) c = []; if (c.length && c[0].start > 0) c.unshift({ title: "Beginning", start: 0, depth: 0 });
+      var chs = JSON.parse(json), bk = chs.length === 1 && !chs[0].title ? bookFromText(String(chs[0].text || "")) : bookFromSegs(chs.map(function (x) { return { title: x.title || "", text: x.text || "", loose: !!x.loose }; })), o = bk.tokens, c = bk.chapters;
+      if (!o.length) return "{}"; o[o.length - 1].end = true;
       title = String(title || "My text").trim().slice(0, 120) || "My text";
       var id = hash(title + "|" + o.length + "|" + o.slice(0, 60).map(function (t) { return t.w; }).join(" ")), m = lib.find(function (x) { return x.id === id; });
       if (!m) { m = { id: id, title: title, added: Date.now(), opened: 0 }; lib.push(m); }
-      m.title = title; m.total = o.length; m.nch = c.length; if (author) m.author = author; if (k >= 0) m.k = k; if (hasCover) m.hascover = 1; saveLib();
+      m.title = title; m.total = o.length; m.nch = c.length; if (bk.start) m.start = bk.start; else delete m.start; if (author) m.author = author; if (k >= 0) m.k = k; if (hasCover) m.hascover = 1; saveLib();
       if (libId) { var g = store.get("pace:cl", {}); g[libId] = id; store.set("pace:cl", g); }
-      return JSON.stringify({ id: id, title: title, text: o.map(function (t) { return t.w + (t.end ? "\n" : " "); }).join(""), chapters: c, total: o.length });
+      return JSON.stringify({ id: id, title: title, text: tokText(o), chapters: c, total: o.length });
     },
     have: function () { return JSON.stringify(store.get("pace:cl", {})); },
     remove: function (id) { lib = lib.filter(function (x) { return x.id !== id; }); saveLib(); ["pos", "bm", "rd", "jr"].forEach(function (k) { store.del("pace:" + k + ":" + id); }); delete stats.books[id]; store.set("pace:stats", stats); return "ok"; },
@@ -128,10 +128,10 @@ globalThis.NATR = (function () {
       var m = lib.find(function (x) { return x.id === id; }); if (!m) return "{}";
       if (!m.opened && !store.get("pace:pos:" + id, 0)) questBump("newb");
       tokens = tokensFromText(text); chapters = JSON.parse(chs || "[]"); bookId = id; docKey = "pace:pos:" + id;
-      cur = Math.max(0, Math.min(store.get(docKey, 0), tokens.length - 1)); bms = store.get("pace:bm:" + id, []);
-      readRanges = store.get("pace:rd:" + id, null); if (!Array.isArray(readRanges)) readRanges = cur > 0 ? [[0, cur - 1]] : [];
+      cur = Math.max(0, Math.min(store.get(docKey, m.start || 0), tokens.length - 1)); bms = store.get("pace:bm:" + id, []);
+      readRanges = store.get("pace:rd:" + id, null); if (!Array.isArray(readRanges)) readRanges = cur > (m.start || 0) ? [[m.start || 0, cur - 1]] : [];
       shownWords = sessionWords = playedMs = wordsSince = sessBacks = coachMark = 0; m.opened = Date.now(); saveLib();
-      return pack(Object.assign(readerState(), { id: id, title: m.title, total: tokens.length, marks: bms.map(function (b) { return b.i; }), chapters: chapters.map(function (c, i) { return { i: i, title: c.title, start: c.start, mins: Math.round(((chapters[i + 1] ? chapters[i + 1].start : tokens.length) - c.start) / wpm) }; }) }));
+      return pack(Object.assign(readerState(), { id: id, title: m.title, total: tokens.length, start: m.start || 0, marks: bms.map(function (b) { return b.i; }), chapters: chapters.map(function (c, i) { return { i: i, title: c.title, start: c.start, mins: Math.round(((chapters[i + 1] ? chapters[i + 1].start : tokens.length) - c.start) / wpm * PACE) }; }) }));
     },
     /* words a...b were just shown, over ms of reading; run = ms since play was tapped */
     read: function (a, b, ms, run) {
@@ -139,8 +139,8 @@ globalThis.NATR = (function () {
       var nw = newWordsIn(a, b), k0 = chapterIndexAt(a), v = { recap: null, finished: null }; markRead(a, b); shownWords += b - a + 1; sessionWords += nw; playedMs += ms; playing = false;
       cur = Math.min(tokens.length - 1, b + 1); questMax("run", run || 0); commitStats(Math.min(ms, 600000), nw); save();
       var end = b >= tokens.length - 1, k1 = chapterIndexAt(cur), ask = null;
-      if (chapters.length > 1 && (k1 > k0 || end)) { questBump("chap"); var cs = chapters[k0].start, ce = chapters[k0 + 1] ? chapters[k0 + 1].start : tokens.length; if (ce - cs >= 200 && readFrac(cs, ce) >= .6) ask = chapters[k0].title; }
-      if (end) { questBump("chap"); var was = (curMeta() || {}).done; finishBook(); var m = curMeta(); if (m && m.done && !was) { var bk = stats.books[m.id] || {}, ks = Object.keys(bk).sort(); v.finished = { title: m.title, words: ks.reduce(function (s, k) { return s + bk[k]; }, 0), days: ks.length ? Math.max(1, Math.round((keyToDate(todayKey()) - keyToDate(ks[0])) / 864e5) + 1) : 1, books: stats.finished || 1, wpm: playedMs > 10000 ? Math.round(shownWords / (playedMs / 60000)) : 0 }; if (ask === null) ask = ""; } else v.ended = true; }
+      if (chapters.length > 1 && (k1 > k0 || end)) { questBump("chap"); var cs = chapters[k0].start, ce = chapters[k0 + 1] ? chapters[k0 + 1].start : tokens.length; if (ce - cs >= 200 && readFrac(cs, ce) >= .6 && !BK_INTRO.test(chapters[k0].title)) ask = chapters[k0].title; }
+      if (end) { questBump("chap"); var was = (curMeta() || {}).done; finishBook(); var m = curMeta(); if (m && m.done && !was) { var bk = stats.books[m.id] || {}, ks = Object.keys(bk).sort(); v.finished = { title: m.title, words: ks.reduce(function (s, k) { return s + bk[k]; }, 0), days: ks.length ? Math.max(1, Math.round((keyToDate(todayKey()) - keyToDate(ks[0])) / 864e5) + 1) : 1, books: stats.finished || 1, wpm: playedMs > 10000 ? Math.round(shownWords / (playedMs / 60000)) : 0 }; ask = m.title; } else v.ended = true; }
       if (ask !== null && recapOn()) v.recap = { chapter: ask, ask: RECAP_P[(journal(bookId).length + (parseInt(hash(bookId), 36) || 0)) % RECAP_P.length] };
       return pack(Object.assign(readerState(), v));
     },

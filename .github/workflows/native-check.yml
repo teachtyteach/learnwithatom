@@ -15,7 +15,7 @@ jobs:
         timeout-minutes: 19
         continue-on-error: true
         run: |
-          mkdir -p out; cd ios-native
+          mkdir -p out /tmp/ui; cp made.epub /tmp/made.epub; cd ios-native
           : > ../out/log.txt; X=$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version >> ../out/log.txt
           xcrun simctl list devices available | grep -iE "iphone|ipad" | sed 's/ (.*//' | sort -u | tr '\n' ',' >> ../out/log.txt; echo " $(date +%T)" >> ../out/log.txt
           set -o pipefail
@@ -49,8 +49,9 @@ jobs:
         run: |
           set +e; mkdir -p /tmp/ui; cd ios-native; D="iPhone 17 Pro"; [ "${{ matrix.os }}" = macos-15 ] && D="iPhone SE (3rd generation)"
           U=$(xcrun simctl list devices available | grep -F "$D (" | tail -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1); xcrun simctl boot $U; xcrun simctl bootstatus $U -b >/dev/null
-          perl -e 'alarm 660; exec @ARGV' xcodebuild test -project Atom.xcodeproj -scheme TapTests -only-testing:TapTests/TapTests/testAll -destination "id=$U" CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/ui-build > /tmp/ui.txt 2>&1; echo "TAPS exit $?" >> ../out/log.txt; grep -E "error:|failed|Failure|Crash" /tmp/ui.txt | sort -u | head -20 | cut -c1-300 >> ../out/log.txt; cat /tmp/ui/log.txt >> ../out/log.txt
+          perl -e 'alarm 660; exec @ARGV' xcodebuild test -project Atom.xcodeproj -scheme TapTests -only-testing:TapTests/TapTests/testReader -destination "id=$U" CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/ui-build > /tmp/ui.txt 2>&1; echo "TAPS exit $?" >> ../out/log.txt; grep -E "error:|failed|Failure|Crash" /tmp/ui.txt | sort -u | head -20 | cut -c1-300 >> ../out/log.txt; cat /tmp/ui/log.txt >> ../out/log.txt
           tail -5 /tmp/ui.txt | cut -c1-300 >> ../out/log.txt
+          cp /tmp/ui/epub.txt ../out/ 2>/dev/null
           for f in /tmp/ui/*.png; do sips -s format jpeg -Z 1400 "$f" --out ../out/ui-$(basename "$f" .png).jpg >/dev/null; done
       - name: Save results
         if: always()

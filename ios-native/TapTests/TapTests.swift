@@ -54,6 +54,17 @@ final class TapTests: XCTestCase {
         for k in 0..<6 { if app.buttons["Delete"].exists { break }; let m = app.buttons.matching(NSPredicate(format: "label MATCHES '^[−+×÷].*'")); if m.count <= k { log("picks \(m.count)"); break }; let b = m.element(boundBy: k); if b.isEnabled, b.isHittable { b.tap(); sleep(1); shot("line-pick\(k)") } }
         if app.buttons["Delete"].exists { tap("9"); tap("9"); shot("line-typed"); tap("Check"); sleep(1); shot("line-miss") } else { log("no line keypad") }
     }
+    func testReader() {
+        continueAfterFailure = true
+        app.launchArguments = ["-shot", "r-epub"]; app.launch(); sleep(8); shot("open")
+        tap("Read"); sleep(1); shot("card"); sleep(6); shot("playing"); if app.buttons["Pause"].exists { app.buttons["Pause"].tap() } else { log("no pause") }; sleep(1); shot("paused")
+        tap("Skip"); tap("Skip"); sleep(1); shot("skipped"); tap("Back"); sleep(1); tap("See the page"); sleep(1); shot("page"); tap("Done"); sleep(1)
+        let l = app.links.element(boundBy: 6); if l.waitForExistence(timeout: 3), l.isHittable { l.tap(); sleep(1); shot("tapped") } else { log("no word link \(app.links.count)") }
+        tap("The Last Light"); sleep(1); shot("contents"); app.buttons.matching(NSPredicate(format: "label CONTAINS 'Chapter Two'")).firstMatch.tap(); sleep(1); shot("two")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'words a minute'")).firstMatch.tap(); sleep(1); shot("look"); tap("Done"); sleep(1); tap("Bookmark"); sleep(1); shot("marked")
+        let w = app.windows.firstMatch, a = w.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3)), b = w.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.3)); a.press(forDuration: 0.05, thenDragTo: b); sleep(1); shot("swiped"); w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap(); sleep(3); shot("tapplay"); w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap(); sleep(1)
+        tap("Close"); sleep(1); shot("home"); tap("Continue reading"); sleep(2); shot("again"); log("done")
+    }
     func testAll() {
         continueAfterFailure = true
         app.launch(); shot("start"); sleep(2); shot("welcome")

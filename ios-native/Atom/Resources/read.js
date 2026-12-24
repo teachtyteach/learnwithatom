@@ -755,31 +755,146 @@ const ICON_TRASH = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 
 /* ---------- text processing ---------- */
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 
+/*BOOK*/
+/* ---------- turning a book into words (Dec 24 2026). The website and the iPhone app both use this ----------
+   In the text: a paragraph that starts with \u0002 is a heading. A paragraph that is only \u0003 is a scene break. */
+const BK_ONLY = /^[\s*\u2022\u00b7\u2219\u25cf\u25cb\u25e6\u25a0\u25a1\u25c6\u25c7\u2666\u2756\u2726\u2727\u2605\u2606\u2042\u203b~=_#\u2013\u2014\u2015\u0003-]+$/;
+const BK_SITE = /^(?:(?:visit|from|more at|downloaded (?:from|at)|brought to you by)\s+)?(?:https?:\/\/)?(?:www\.)?[\w-]+\.(?:com|net|org|io|info|me|cc|xyz|club|site|online)(?:\/\S*)?$/i;
 function splitLong(w) {
-  if (w.length <= 14) return [w];
-  const out = []; let rest = w;
-  while (rest.length > 14) { out.push(rest.slice(0, 10) + "-"); rest = rest.slice(10); }
-  out.push(rest);
-  return out;
+  if (w.length <= 16) return [w];
+  const bits = /[\p{L}\p{N}][-\/][\p{L}\p{N}]/u.test(w) && !/^\W*(?:https?:|www\.)/i.test(w) ? w.match(/[^-\/]+[-\/]*|[-\/]+/g) : null;
+  if (bits && bits.length > 1) { const out = []; bits.forEach(b => { if (out.length && (out[out.length - 1] + b).length <= 14) out[out.length - 1] += b; else out.push(b); }); return out; }
+  if (w.length <= 24) return [w];   // one long word is just drawn smaller
+  const out = []; let rest = w; while (rest.length > 16) { out.push(rest.slice(0, 12) + "-"); rest = rest.slice(12); } out.push(rest); return out;
 }
-
+function paraWords(t) {
+  t = t.replace(/\s*\.(?:\s\.){2,}/g, "…").replace(/([^\s—\-“‘"'(\[])(?:—|--+)(?=[^\s—”’"')\].,!?;:-])/g, "$1— ").replace(/(\p{L}{2})–(?=\p{L}{2})/gu, "$1– ").replace(/(\p{L}(?:…|\.{3,}))(?=\p{L})/gu, "$1 ");
+  const out = []; let open = "";
+  for (const w of t.split(/\s+/)) {
+    if (!w) continue;
+    if (/^[“‘"'(\[{«¿¡]+$/.test(w)) open += w;                                                    // a lone opening mark goes with the next word
+    else if (out.length && /^[^\p{L}\p{N}&+=%$#@€£<>×÷−√π°*\/]+$/u.test(w)) out[out.length - 1] += w;     // any other lone mark goes with the word before
+    else { out.push(open + w); open = ""; }
+  }
+  if (open && out.length) out[out.length - 1] += open; return out;
+}
 function addText(text, out) {
-  text = text.replace(/\r/g, "").replace(/ /g, " ");
-  const paras = /\n\s*\n/.test(text) ? text.split(/\n\s*\n/) : text.split(/\n/);
-  for (const p of paras) {
-    const ws = p.trim().split(/\s+/).filter(Boolean);
-    ws.forEach((w, i) => {
-      const pieces = splitLong(w);
-      pieces.forEach((pc, j) => out.push({ w: pc, end: i === ws.length - 1 && j === pieces.length - 1 }));
-    });
+  text = text.replace(/\r/g, "").replace(/[\u00ad\u200b-\u200d\u2060\ufeff\u0002]/g, "").replace(/[\u00a0\u2000-\u200a\u202f\u205f\u3000]/g, " ");
+  for (const p of /\n\s*\n/.test(text) ? text.split(/\n\s*\n/) : text.split(/\n/)) {
+    const t = p.trim(); if (!t) continue; const last = out[out.length - 1];
+    if (BK_ONLY.test(t)) { if (last) { last.end = true; last.brk = true; } continue; }
+    const ws = paraWords(t.replace(/\u0003/g, " "));
+    ws.forEach((w, i) => { const pieces = splitLong(w); pieces.forEach((pc, j) => out.push({ w: pc, end: i === ws.length - 1 && j === pieces.length - 1 })); });
   }
 }
-
+const tokText = L => L.map(t => t.w + (t.brk ? "\n\n" : t.end ? "\n" : " ")).join("");
 function tokensFromText(text) {
-  const out = [], re = /(\S+)([ \n])/g; let m;
-  while ((m = re.exec(text))) out.push({ w: m[1], end: m[2] === "\n" });
+  const out = [], re = /(\S+)([ \n])(\n?)/g; let m;
+  while ((m = re.exec(text))) { const t = { w: m[1], end: m[2] === "\n" }; if (m[3]) t.brk = true; out.push(t); }
   return out;
 }
+
+/* what is not the story: the cover, the copyright page, the book's own list of chapters, ads, and stamps left by websites */
+const BK_SKIP = /^(?:(?:front |back )?cover|(?:half )?title ?(?:page)?$|copyright|contents|table of contents|toc$|also (?:by|available|from)|other (?:titles|books|works)|(?:more )?(?:books|titles|novels) by|by the same author|praise|acclaim|advance praise|newsletter|sign up|landmarks|list of (?:illustrations|figures|maps|tables)|index$|permissions|(?:photo |photography |illustration |image |text )?credits|about the (?:publisher|type|imprint)|a note (?:on|about) the type|imprint|colophon|next reads|what['’]?s next|advert|excerpt from|read on for|discover more|begin reading|ebook|e-book|project gutenberg|the full project)/i;
+const BK_INTRO = /^(?:dedication|epigraph|author['’]?s? note|foreword|preface|introduction|a note|note to|acknowledg|map|cast of|translator|editor|publisher|about the author|biograph)/i;
+const BK_MAIN = /^(?:chapter|prologue|part|book|act|scene|canto|letter|volume|stave|one|\d+|[ivxlc]+)\b/i;
+const bkNorm = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const BK_NUM = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ");
+function bkNumber(s) {   // "Chapter One", "ONE", "1", "I" -> 1
+  const m = bkNorm(s).match(/^(?:(?:chapter|part|book|stave|act|letter) )?(\d+|[ivxlc]+|[a-z]+(?: [a-z]+)?)$/); if (!m) return 0; const v = m[1];
+  if (/^\d+$/.test(v)) return +v; const k = BK_NUM.indexOf(v); if (k >= 0) return k + 1;
+  const t = v.split(" "), T = "twenty thirty forty fifty sixty seventy eighty ninety".split(" "), a = T.indexOf(t[0]); if (a >= 0) return (a + 2) * 10 + (t[1] ? BK_NUM.indexOf(t[1]) + 1 : 0);
+  if (/^[ivxlc]+$/.test(v)) { const R = { i: 1, v: 5, x: 10, l: 50, c: 100 }; let n = 0; for (let i = 0; i < v.length; i++) n += R[v[i]] < (R[v[i + 1]] || 0) ? -R[v[i]] : R[v[i]]; return n; } return 0;
+}
+const bkTitle = s => { s = s.replace(/[\u0002\u0003]/g, "").replace(/\s+/g, " ").trim(); if (s.length > 2 && s === s.toUpperCase() && /\p{L}{2}/u.test(s) && !/^[IVXLC]+\.?$/.test(s)) s = s.toLowerCase().replace(/(^|[\s(“"‘-])(\p{L})/gu, (a, b, c) => b + c.toUpperCase()).replace(/([^:.] )(A|An|And|The|Of|In|On|To|For|At|By|Or)(?= )/g, (a, b, c) => b + c.toLowerCase()).replace(/\b(?=[ivxlc]{2,}\b)(?:x{0,3})(?:ix|iv|v?i{0,3})\b/gi, x => x.toUpperCase()); return s.slice(0, 90); };
+function bkWords(s) { const m = s.match(/\S+/g); return m ? m.length : 0; }
+/* segs: [{title, text, depth, loose}] in reading order. loose = no name in the table of contents. Gives back {segs, start} */
+function cleanBook(list) {
+  const segs = list.map(s => ({ title: String(s.title || "").trim(), depth: s.depth || 0, loose: !!s.loose, ps: String(s.text || "").replace(/\r/g, "").replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, "").replace(/[\u00a0\u2000-\u200a\u202f\u205f\u3000]/g, " ").split(/\n\s*\n/).map(p => p.replace(/[ \t\n]+/g, " ").trim()).filter(Boolean) }));
+  if (segs.length === 1 && segs[0].ps.length < 2) segs[0].ps = String(list[0].text || "").split(/\n/).map(p => p.trim()).filter(Boolean);   // plain text with one line per paragraph
+  const seen = new Map(), bare = p => p.replace(/^\u0002/, "");
+  segs.forEach(s => new Set(s.ps.slice(0, 2).concat(s.ps.slice(-2)).map(bare)).forEach(p => { if (p.length <= 70 && !BK_ONLY.test(p)) seen.set(p, (seen.get(p) || 0) + 1); }));
+  const stamp = p => { p = bare(p); const n = seen.get(p) || 0; return BK_SITE.test(p) || (n >= 4 && n >= segs.length * .4); };
+  segs.forEach(s => {
+    s.ps = s.ps.filter(p => !stamp(p)); let guard = 0;
+    while (s.ps.length && guard++ < 4) {   // the chapter's own name is shown by the reader, so it is not read out as words
+      const p = s.ps[0], h = p[0] === "\u0002", t = bare(p), n = bkNorm(t), tn = bkNorm(s.title); if (BK_ONLY.test(t)) { s.ps.shift(); continue; }
+      const same = n && tn && (n === tn || (h && tn.includes(n)) || (tn.endsWith(" " + n) && bkWords(t) < 15) || (bkNumber(t) > 0 && bkNumber(t) === bkNumber(s.title.split(/[:.–—-]/)[0])));
+      if (same) { s.ps.shift(); continue; }
+      if (!h || bkWords(t) > 14) break;
+      if (!s.title) s.title = bkTitle(t); else if (bkNumber(s.title) > 0) s.title += ": " + bkTitle(t); else break;
+      s.ps.shift();
+    }
+    s.title = bkTitle(s.title); s.n = s.ps.reduce((a, p) => a + bkWords(p), 0);
+  });
+  const law = s => { const t = s.ps.slice(0, 40).join(" "); return s.n < 1500 && (/all rights reserved/i.test(t) ? 1 : 0) + (/\bISBN\b|library of congress|cataloging/i.test(t) ? 1 : 0) + (/copyright\s*(?:©|\(c\)|\d{4})|©\s*(?:\d{4}|by)/i.test(t) ? 1 : 0) >= 2; };
+  const toc = s => s.ps.length >= 8 && s.n / s.ps.length < 4.5 && s.ps.filter(p => bkNumber(bare(p)) > 0 || /^\u0002?(?:chapter|part)\b/i.test(p)).length >= 5;
+  let keep = segs.filter(s => s.n > 0 && !(BK_SKIP.test(s.title) && s.n < 4000) && !law(s) && !toc(s)); if (!keep.length) keep = segs.filter(s => s.n > 0);
+  { let k = keep.findIndex(s => s.title); if (k > 0) keep = keep.filter((s, i) => i >= k || s.n >= 15); }   // a bare title page
+  /* a chapter cut into several files is one chapter */
+  const out = []; keep.forEach(s => { const l = out[out.length - 1]; if (s.loose && l && !BK_MAIN.test(s.title)) { l.ps = l.ps.concat(s.title ? ["\u0002" + s.title] : [], s.ps); l.n += s.n; } else out.push(s); });
+  let at = out.findIndex(s => BK_MAIN.test(s.title) && s.n > 30); if (at < 0) at = out.findIndex(s => !BK_INTRO.test(s.title) && s.n >= 250);
+  return { segs: out, start: Math.max(0, at) };
+}
+function bookFromSegs(list) {
+  const c = cleanBook(list), tokens = [], chapters = []; let start = 0;
+  c.segs.forEach((s, i) => { const a = tokens.length; addText(s.ps.join("\n\n"), tokens); if (tokens.length === a) return; tokens[tokens.length - 1].end = true; if (i === c.start) start = a; chapters.push({ title: s.title || (i ? "Section " + (i + 1) : "Beginning"), start: a, depth: s.depth }); });
+  return { tokens, chapters: chapters.length > 1 ? chapters : [], start };
+}
+
+/* how long a word stays up */
+const softStop = w => /^["“‘'(\[]*(?:mr|mrs|ms|dr|st|vs|etc|prof|sr|jr|no|inc|lt|col|gen|sgt|capt|rev|hon|mt|ave|blvd|dept|e\.g|i\.e)\.$/i.test(w) || /^["“‘'(\[]*(?:\p{L}\.)+$/u.test(w);
+function delayOf(t, nx) {
+  const w = t.w; let m = 1;
+  if (/[.!?…]["'”’)\]]*$/.test(w) && !softStop(w)) m = nx && /^\p{Ll}/u.test(nx.w) ? 1.5 : 2.1;   // “What?” she said: no full stop there
+  else if (/[,;:—–]["'”’)\]]*$/.test(w)) m = 1.45;
+  if (t.end) m = Math.max(m * 1.35, 1.9);
+  if (/^["“‘'(]/.test(w)) m *= 1.1;
+  const L = w.replace(/[^\p{L}\p{N}]/gu, "").length; if (L > 7) m *= Math.min(1.7, 1 + (L - 7) * .07);
+  if (/\d|-\p{L}/u.test(w)) m *= 1.2;
+  return Math.min(m, 3.4) + (t.brk ? 2.2 : 0);
+}
+function delayFor(t, nx) { return 60000 / wpm * delayOf(t, nx); }
+const PACE = 1.15;   // pauses make a page take about this much longer than words / speed
+
+/* a web page inside a book, as plain paragraphs with headings and breaks marked */
+const bkFix = h => h.replace(/<(title|script|style|iframe|textarea|a|span|div|p|i|b|em|strong|h[1-6])(\s[^<>]*?)?\/>/gi, "<$1$2></$1>");   // book pages may close a tag inside itself
+function htmlToText(doc, marks) {
+  const b = doc.body; if (!b) return "";
+  b.querySelectorAll('script,style,nav,svg,aside[epub\\:type~="footnote"],a[epub\\:type~="noteref"],[role="doc-noteref"],[role="doc-pagebreak"]').forEach(e => e.remove());
+  b.querySelectorAll('sup a[href*="#"],a[href*="#"] sup').forEach(e => { const x = e.closest("sup") || e; if (x.textContent.trim().length < 5) x.remove(); });
+  b.querySelectorAll('[class*="dropcap" i],[class*="drop-cap" i],[class*="drop_cap" i]').forEach(e => { const s = e.nextSibling; if (e.textContent.trim().length <= 3 && s && s.nodeType === 3 && /^\s+\S/.test(s.data) && /^\s+\p{Ll}/u.test(s.data) && !/^[AI]$/.test(e.textContent.trim())) s.data = s.data.replace(/^\s+/, ""); });
+  b.querySelectorAll("br").forEach(e => e.replaceWith("\n")); b.querySelectorAll("hr").forEach(e => e.replaceWith("\n\n\u0003\n\n"));
+  const P = [...b.querySelectorAll("p,div")].filter(e => !e.children.length || e.tagName === "P"), gaps = P.filter(e => !e.textContent.trim() && /\u00a0/.test(e.textContent) && !e.querySelector("img"));
+  if (gaps.length && gaps.length < P.length * .2) gaps.forEach(e => e.textContent = "\n\n\u0003\n\n");
+  b.querySelectorAll("h1,h2,h3,h4").forEach(e => { if (e.textContent.trim()) { const t = e.textContent.replace(/\s+/g, " ").trim(); [...e.childNodes].forEach(n => { if (!(n.nodeType === 1 && (n.id || n.querySelector("[id]")))) n.remove(); else n.textContent = ""; }); e.append("\n\n\u0002" + t); } });
+  b.querySelectorAll("p,div,h1,h2,h3,h4,h5,h6,li,blockquote,section,article,tr,pre,dt,dd,figcaption").forEach(e => { e.prepend("\n\n"); e.append("\n\n"); });
+  if (marks) for (const m of marks) {
+    const el2 = doc.getElementById(m.frag) || doc.getElementsByName(m.frag)[0];
+    if (el2 && el2 !== b && b.contains(el2)) el2.before(`\n\n\u0001${m.id}\u0001\n\n`);
+  }
+  return b.textContent;
+}
+function bookFromEpub(book) {
+  const byPath = {}, used = new Set(), segs = []; book.toc.forEach((t, i) => { (byPath[t.path] = byPath[t.path] || []).push(i); }); const any = book.toc.length > 0;
+  for (const s of book.sections) {
+    const mine = byPath[s.path] || [], top = mine.filter(i => !book.toc[i].frag)[0]; let title = top !== undefined ? top : -1;
+    const parts = s.text.split(/\u0001(\d+)\u0001/), missing = mine.filter(i => book.toc[i].frag && !s.text.includes("\u0001" + i + "\u0001"));
+    if (title < 0 && missing.length) title = missing[0];
+    for (let k = 0; k < parts.length; k += 2) {
+      const id = k ? +parts[k - 1] : title, t = id >= 0 && !used.has(id) ? book.toc[id] : null; if (t) used.add(id);
+      if (!parts[k].trim() && !t) continue; segs.push(t ? { title: t.title, depth: t.depth, text: parts[k] } : { title: any ? "" : s.title, text: parts[k], loose: any });
+    }
+  }
+  return bookFromSegs(segs);
+}
+function bookFromText(text) {   // plain text: a line that says "Chapter 3" starts a chapter
+  const T = text.replace(/\r/g, ""), re = /(?:^|\n)[ \t]*((?:chapter|prologue|epilogue|part)\b[^\n]{0,60})(?=\n)/gi, cuts = []; let m; while ((m = re.exec(T))) if (!/[,;]$|[a-z]{3,}.*[.!?]$/.test(m[1].trim())) cuts.push([m.index, m[1].trim()]);
+  if (cuts.length < 2 || cuts.length > 400) { const out = []; addText(T, out); return { tokens: out, chapters: [] }; }
+  const segs = []; if (cuts[0][0] > 0) segs.push({ title: "", text: T.slice(0, cuts[0][0]) }); cuts.forEach((c, i) => { const body = T.slice(c[0], i + 1 < cuts.length ? cuts[i + 1][0] : T.length).replace(/^\s*[^\n]*\n/, ""); segs.push({ title: c[1], text: /\n\s*\n/.test(body) ? body : body.replace(/\n/g, "\n\n") }); });
+  return bookFromSegs(segs);
+}
+/*END-BOOK*/
 
 function pivotOf(w) {
   const lead = w.match(/^[^\p{L}\p{N}]*/u)[0].length;
@@ -787,32 +902,6 @@ function pivotOf(w) {
   const core = Math.max(1, w.length - lead - trail);
   const o = Math.floor(core / 2);
   return Math.max(0, Math.min(w.length - 1, lead + o));
-}
-
-function delayFor(t) {
-  let d = 60000 / wpm;
-  const w = t.w;
-  if (/[.!?…]["'”’)\]]*$/.test(w)) d *= 2.2;
-  else if (/[,;:—–]["'”’)\]]*$/.test(w)) d *= 1.5;
-  if (t.end) d *= 1.9;
-  if (/^["“‘'(]/.test(w)) d *= 1.15;
-  if (/[.!?,…]["”’']$/.test(w)) d *= 1.2;
-  const L = w.replace(/[^\p{L}\p{N}]/gu, "").length;
-  if (L > 7) d *= Math.min(1.7, 1 + (L - 7) * 0.07);
-  if (/\d|-\p{L}/u.test(w)) d *= 1.2;
-  return d;
-}
-
-function htmlToText(doc, marks) {
-  const b = doc.body; if (!b) return "";
-  b.querySelectorAll("script,style,nav").forEach(e => e.remove());
-  b.querySelectorAll("br").forEach(e => e.replaceWith("\n"));
-  b.querySelectorAll("p,div,h1,h2,h3,h4,h5,h6,li,blockquote,section,tr,pre,dt,dd,figcaption").forEach(e => e.append("\n\n"));
-  if (marks) for (const m of marks) {
-    const el2 = doc.getElementById(m.frag) || doc.getElementsByName(m.frag)[0];
-    if (el2 && el2 !== b && b.contains(el2)) el2.before(`\n\u0001${m.id}\u0001\n`);
-  }
-  return b.textContent;
 }
 
 /* ---------- minimal zip + epub reader (no libraries) ---------- */
@@ -951,7 +1040,7 @@ async function parseEpub(buf) {
     const it = items[ref.getAttribute("idref")]; if (!it || !it.href) continue;
     const path = resolvePath(dir, it.href);
     const html = await z.text(path); if (!html) continue;
-    const doc = dp.parseFromString(html, "text/html");
+    const doc = dp.parseFromString(bkFix(html), "text/html");
     const h = doc.querySelector("h1,h2,h3");
     const heading = h ? cleanTitle(h.textContent) : "";
     const marks = [];
@@ -969,36 +1058,15 @@ async function parseEpub(buf) {
   return { title: titleEl ? titleEl.textContent.trim() : "", author: auEl ? auEl.textContent.trim().slice(0, 80) : "", sections, toc, cover, coverBig };
 }
 
-function bookFromEpub(book) {
-  const out = [], tocStart = {}, byPath = {}, fallback = [];
-  book.toc.forEach((t, i) => { (byPath[t.path] = byPath[t.path] || []).push(i); });
-  for (const s of book.sections) {
-    const start = out.length, mine = byPath[s.path] || [];
-    mine.forEach(i => { if (!book.toc[i].frag) tocStart[i] = start; });
-    s.text.split(/\u0001(\d+)\u0001/).forEach((part, k) => { if (k % 2 === 0) addText(part, out); else tocStart[+part] = out.length; });
-    mine.forEach(i => { if (tocStart[i] === undefined) tocStart[i] = start; });
-    if (out.length > start) fallback.push({ title: s.title, start, depth: 0 });
-  }
-  let list = [];
-  book.toc.forEach((t, i) => {
-    if (t.title && tocStart[i] !== undefined && tocStart[i] < out.length) list.push({ title: t.title, start: tocStart[i], depth: t.depth });
-  });
-  list.sort((a, b) => a.start - b.start);
-  list = list.filter((c, i) => !(i && c.start === list[i - 1].start && c.title === list[i - 1].title));
-  if (list.length && list[0].start > 0) list.unshift({ title: "Beginning", start: 0, depth: 0 });
-  return { tokens: out, chapters: list.length ? list : fallback };
-}
-function bookFromText(text) { const out = []; addText(text, out); return { tokens: out, chapters: [] }; }
-
 async function saveBook(title, b) {
   if (b.tokens.length) b.tokens[b.tokens.length - 1].end = true;
   const id = hash(title + "|" + b.tokens.length + "|" + b.tokens.slice(0, 60).map(t => t.w).join(" "));
-  const rec = { id, title, text: b.tokens.map(t => t.w + (t.end ? "\n" : " ")).join(""), chapters: b.chapters, total: b.tokens.length };
+  const rec = { id, title, text: tokText(b.tokens), chapters: b.chapters, total: b.tokens.length };
   if (typeof pendDel !== "undefined" && pendDel && pendDel.m.id === id) { clearTimeout(pendDel.t); pendDel = null; $("#undoBar").hidden = true; }
   const ok = await dbPut(rec);
   let m = lib.find(x => x.id === id);
   if (!m) { m = { id, title, added: Date.now(), opened: 0 }; lib.push(m); }
-  m.title = title; m.total = rec.total; m.nch = b.chapters.length;
+  m.title = title; m.total = rec.total; m.nch = b.chapters.length; if (b.start) m.start = b.start;
   if (b.cover) m.cover = b.cover;
   if (b.author && !m.author) m.author = b.author;
   if (b.coverBig) { try { await saveBigCover(m, b.coverBig); } catch (e) {} }
@@ -1018,7 +1086,7 @@ function updateStats() {
   const pct = n > 1 ? Math.floor(c / (n - 1) * 100) : 100;
   const left = Math.max(0, n - c - 1);
   $("#pos").textContent = `${(c + 1).toLocaleString()} / ${n.toLocaleString()} · ${pct}%`;
-  $("#left").textContent = left ? `~${fmtMin(Math.max(1, Math.round(left / wpm)))} left` : "End";
+  $("#left").textContent = left ? `${chapters.length > 1 ? "Chapter: " : ""}${fmtMin(Math.max(1, Math.round(left * PACE / wpm)))} left` : chapters.length > 1 ? "End of chapter" : "The end"; rdSync();
   const ms = playedMs + (playing ? performance.now() - playStart : 0);
   const base = sessionWords && ms > 5000 ? `${sessionWords.toLocaleString()} new words this session · ${Math.round(shownWords / (ms / 60000))} wpm actual` : "";
   const tm = timerOn && timerLeft > 0 ? `Timer: ${Math.ceil(timerLeft / 60000)} min left` : "";
@@ -1056,14 +1124,16 @@ function paintPart(node, text, from, to, mask) {
   while (i < to) { const b = mask[i]; let j = i; while (j < to && mask[j] === b) j++; const seg = text.slice(i, j); if (b) frag.append(el("b", "", seg)); else frag.append(seg); i = j; }
   node.replaceChildren(frag);
 }
+const fsNow = () => Math.round(fs * (innerWidth >= 700 && innerHeight >= 500 ? 1.4 : 1));   // bigger screens get bigger words
+addEventListener("resize", () => document.documentElement.style.setProperty("--fs", fsNow() + "px"));
 function fitWord(text, p, mask) {
-  const box = $("#wordbox"), avail = box.clientWidth - 8;
-  if (avail <= 0 || text.length * fs * (0.62 + settings.ls / 100 + settings.ws / 50) < avail) { box.style.fontSize = ""; return; }
-  measure.font = `${mask ? 700 : 500} ${fs}px ${getComputedStyle(box).fontFamily}`;
+  const box = $("#wordbox"), avail = box.clientWidth - 8, F = fsNow();
+  if (avail <= 0 || text.length * F * (0.62 + settings.ls / 100 + settings.ws / 50) < avail) { box.style.fontSize = ""; return; }
+  measure.font = `${mask ? 700 : 500} ${F}px ${getComputedStyle(box).fontFamily}`;
   const ls = settings.ls / 100, ws = settings.ws / 50;
-  const wd = s => measure.measureText(s).width + s.length * ls * fs + (s.split(" ").length - 1) * ws * fs;
+  const wd = s => measure.measureText(s).width + s.length * ls * F + (s.split(" ").length - 1) * ws * F;
   const need = 2 * Math.max(wd(text.slice(0, p)), wd(text.slice(p + 1))) + wd(text.charAt(p));
-  box.style.fontSize = need > avail ? Math.max(14, Math.floor(fs * avail / need)) + "px" : "";
+  box.style.fontSize = need > avail ? Math.max(14, Math.floor(F * avail / need)) + "px" : "";
 }
 function chunkLast(i) {
   const n = settings.chunk || 1; let j = i;
@@ -1093,20 +1163,6 @@ function render() {
   { const [a, b] = chBounds(); prog.min = a; prog.max = Math.max(a, b - 1); }
   prog.value = cur; fillR(prog);
   updateStats(); syncChapter(); updateBmIcon();
-}
-
-function showContext() {
-  if (playing || !tokens.length) return;
-  const a = Math.max(0, cur - 24), b = Math.min(tokens.length, cur + 28);
-  const frag = document.createDocumentFragment();
-  for (let i = a; i < b; i++) {
-    const s = document.createElement("span");
-    s.textContent = tokens[i].w; s.dataset.i = i;
-    if (i === cur) s.className = "now";
-    frag.append(s);
-    frag.append(tokens[i].end && i < b - 1 ? document.createElement("br") : " ");
-  }
-  ctxEl.replaceChildren(frag);
 }
 
 /* goals, streaks, badges */
@@ -1200,10 +1256,10 @@ function toastLater(m) {
   if (bm) { badgeBatch.push(bm[1]); clearTimeout(badgeT); badgeT = setTimeout(() => { const a = badgeBatch.splice(0); toastQ(a.length === 1 ? "Badge earned: " + a[0] : `Badge earned: ${a.length} new badges (${a.slice(0, 3).join(", ")}${a.length > 3 ? "…" : ""})`); }, 500); return; }
   toastQ(m);
 }
-function toastQ(m) { if (/^(Badge earned|Rank up|Secret found|Event badge|Flame upgrade)/.test(m)) { buzz(); chime(); } if (/^(Badge earned|Daily goal|Weekly challenge|Speed unlocked|Rank up|Event badge)/.test(m)) confetti(); tq.push(m); if (tqBusy) return; clearTimeout(tqFlushT); tqFlushT = setTimeout(tqFlush, 700); }
+function toastQ(m) { if (/^(Badge earned|Rank up|Secret found|Event badge|Flame upgrade)/.test(m)) { buzz(); chime(); } if (/^(Badge earned|Daily goal|Weekly challenge|Speed unlocked|Rank up|Event badge)/.test(m) && document.body.dataset.screen !== "reader") confetti(); tq.push(m); if (tqBusy) return; clearTimeout(tqFlushT); tqFlushT = setTimeout(tqFlush, 700); }
 var tqFlushT = 0;
 function tqFlush(tries) {
-  tries = tries || 0; if (tqBusy) return;
+  tries = tries || 0; if (tqBusy) return; if (playing) { clearTimeout(tqFlushT); tqFlushT = setTimeout(() => tqFlush(tries), 1500); return; }
   if (tq.length >= 3 && !playing && !isAdult()) {
     if (document.querySelector("dialog[open]") && tries < 20) { tqFlushT = setTimeout(() => tqFlush(tries + 1), 1000); return; }
     const items = tq.splice(0), ul = $("#sumList"); ul.replaceChildren(...items.map(t => el("li", "", t)));
@@ -3496,16 +3552,17 @@ function flush() {
   commitStats(ms, w);
 }
 function curMeta() { return lib.find(x => x.id === bookId); }
+var cardAt = -1;   // the last spot that showed a chapter name
 function finishBook() {
   const m = curMeta();
-  if (m && !m.done && tokens.length >= 50 && readFrac(0, tokens.length) >= 0.75) { m.done = Date.now(); saveLib(); stats.finished = (stats.finished || 0) + 1; store.set("pace:stats", stats); checkBadges(); checkWeekly(); confetti(); }
+  if (m && !m.done && tokens.length >= 50 && readFrac(m.start || 0, tokens.length) >= 0.75) { m.done = Date.now(); saveLib(); stats.finished = (stats.finished || 0) + 1; store.set("pace:stats", stats); checkBadges(); checkWeekly(); confetti(); }
 }
 
 function step() {
-  if (!playing) return;
-  render();
+  if (!playing) return; $("#stage").classList.remove("card-on");
+  render(); if (cardAt !== cur && chapters.length > 1) { cardAt = cur; if (chapterCard(step)) return; }
   const last = chunkLast(cur), n = last - cur + 1;
-  let d = 0; for (let i = cur; i <= last; i++) d += delayFor(tokens[i]);
+  let d = 0; for (let i = cur; i <= last; i++) d += delayFor(tokens[i], tokens[i + 1]);
   const k = stepIdx++;
   const easing = settings.ramp && !settings.hold;
   d /= easing ? Math.max(0.55 + 0.45 * Math.min(1, k / RAMP), Math.min(1, 120 / wpm)) : 1;
@@ -3516,14 +3573,14 @@ function step() {
     const nw = newWordsIn(cur, last); markRead(cur, last);
     shownWords += n; sessionWords += nw; wordsSince += nw;
     if (last < tokens.length - 1) {
-      { const pc = chapters.length > 1 ? chapterIndexAt(cur) : -1; cur = last + 1; if (pc >= 0 && chapterIndexAt(cur) > pc) { questBump("chap"); const ce = chapters[pc + 1] ? chapters[pc + 1].start : tokens.length; if (recapOn() && ce - chapters[pc].start >= 200 && readFrac(chapters[pc].start, ce) >= 0.6) { pause(); recapAsk(chapters[pc].title); return; } } }
+      { const pc = chapters.length > 1 ? chapterIndexAt(cur) : -1; cur = last + 1; if (pc >= 0 && chapterIndexAt(cur) > pc) { questBump("chap"); const ce = chapters[pc + 1] ? chapters[pc + 1].start : tokens.length; if (recapOn() && !/^(about|acknowledg|author|also by|note|preface|foreword|introduction|dedication)/i.test(chapters[pc].title) && ce - chapters[pc].start >= 200 && readFrac(chapters[pc].start, ce) >= 0.6) { pause(); recapAsk(chapters[pc].title); return; } } }
       if (wordsSince >= 40) { flush(); save(); questMax("run", performance.now() - playStart); }
       eyeLast = performance.now();
       if (stillCheck()) return;
       if (eyeLimit() > 0 && eyeMs >= eyeLimit()) { eyeMs = 0; pause(); showEyeBreak(); return; }
       if (timerOn && timerLeft <= 0) { timerOn = false; $("#timerSel").value = "0"; pause(); toast(`Time's up. ${fmt(sessionWords)} words this session.`); return; }
       step();
-    } else { questBump("chap"); finishBook(); pause(); ctxEl.innerHTML = (curMeta() || {}).done ? '<p class="done">Finished. Nice work.</p>' : '<p class="done">End of the book.</p>'; setTimeout(() => { if (recapOn() && (curMeta() || {}).done) { recapAfter = showFinished; recapAsk(chapters.length > 1 ? chapterTitleAt(cur) : ""); } else showFinished(); }, 450); }
+    } else { questBump("chap"); finishBook(); pause(); ctxEl.innerHTML = (curMeta() || {}).done ? '<p class="done">Finished. Nice work.</p>' : '<p class="done">End of the book.</p>'; setTimeout(() => { if (recapOn() && (curMeta() || {}).done) { recapAfter = showFinished; recapAsk((curMeta() || {}).title || ""); } else showFinished(); }, 450); }
   }, d);
 }
 
@@ -3531,8 +3588,8 @@ async function play() {
   if (!tokens.length || playing) return;
   bedtimeNudge();
   { const n = store.get("pace:hintN", 0) + 1; if (n <= 3) store.set("pace:hintN", n); if (n >= 3) $("#hintRow").hidden = true; }
-  if (cur >= tokens.length - 1) { cur = 0; noRewind = true; }
-  if (!noRewind && !settings.hold && settings.rewind > 0 && hasPaused && cur > 0) { const k = Math.min(settings.rewind, cur); cur -= k; skipCount = k; }
+  if (cur >= tokens.length - 1) { cur = (curMeta() || {}).start || 0; noRewind = true; }
+  if (!noRewind && !settings.hold && settings.rewind > 0 && hasPaused && cur > 0) { const k = Math.min(settings.rewind, cur - chBounds()[0]); cur -= k; skipCount = k; }
   else skipCount = 0;
   noRewind = false;
   if (eyeLast && performance.now() - eyeLast > 300000) eyeMs = 0;
@@ -3553,7 +3610,7 @@ function pause() {
   document.body.classList.remove("playing"); if (window.__xr) ambStop();
   playBtn.innerHTML = ICON_PLAY; playBtn.setAttribute("aria-label", "Play");
   try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null;
-  hasPaused = true; noRewind = false;
+  hasPaused = true; noRewind = false; $("#stage").classList.remove("card-on");
   save(); render(); showContext();
   coachCheck();
 }
@@ -3613,7 +3670,7 @@ function setWpm(v) {
 }
 
 function setFs(v) {
-  fs = v; document.documentElement.style.setProperty("--fs", fs + "px");
+  fs = v; document.documentElement.style.setProperty("--fs", fsNow() + "px");
   $("#fs").value = fs; fillR($("#fs")); $("#fsVal").textContent = `${fs}px`;
   store.set("pace:fs", fs);
 }
@@ -3629,10 +3686,10 @@ async function openBook(id) {
   if (!rec) { toast("That book's saved text is missing. Remove it and add it again."); return; }
   tokens = tokensFromText(rec.text); chapters = rec.chapters || [];
   bookId = id; docKey = "pace:pos:" + id;
-  cur = Math.max(0, Math.min(store.get(docKey, 0), tokens.length - 1));
+  { const m1 = lib.find(x => x.id === id), p0 = store.get(docKey, null); cur = Math.max(0, Math.min(p0 === null ? (m1 && m1.start) || 0 : p0, tokens.length - 1)); }   // a new book opens on chapter one
   bms = store.get("pace:bm:" + id, []);
   readRanges = store.get("pace:rd:" + id, null);
-  if (!Array.isArray(readRanges)) readRanges = cur > 0 ? [[0, cur - 1]] : [];
+  if (!Array.isArray(readRanges)) readRanges = cur > 0 && store.get(docKey, null) !== null ? [[0, cur - 1]] : [];
   shownWords = 0;
   sessionWords = 0; playedMs = 0; skipCount = 0; noRewind = false; hasPaused = cur > 0; wordsSince = 0;
   sessBacks = 0; coachMark = 0; $("#coach").hidden = true;
@@ -3641,13 +3698,12 @@ async function openBook(id) {
   $("#title").textContent = rec.title;
   document.title = rec.title + " · Atom";
   chapSel.replaceChildren(...chapters.map((c, i) => {
-    const end = i + 1 < chapters.length ? chapters[i + 1].start : tokens.length, mins = Math.round((end - c.start) / wpm);
-    return new Option("  ".repeat(c.depth || 0) + c.title + (mins >= 1 ? " · " + fmtMin(mins) : ""), i);
+    return new Option(c.title, i);
   }));
-  $("#chBtn").hidden = chapters.length < 2; $(".chbar").hidden = chapters.length < 2; chLabelSync();
+  $("#chBtn").classList.toggle("plain", chapters.length < 2); chLabelSync();
   const m = curMeta(); if (m) { m.opened = Date.now(); saveLib(); }
   ctxEl.textContent = "";
-  show("reader"); render(); showContext();
+  cardAt = -1; show("reader"); render(); showContext();
   setFocus(!!settings.focusStart, true);
 }
 
@@ -3701,7 +3757,7 @@ function renderGoal() {
   $("#goalDate").min = todayKey();
   $("#goalDate").value = (m && m.goal) || "";
   const g = goalInfo(m, cur);
-  $("#goalInfo").textContent = g ? g.long : "Pick a finish date and Atom works out how much to read each day.";
+  $("#goalInfo").textContent = g ? g.long : ""; $("#goalInfo").hidden = !g;
 }
 function openMenu() { pause(); renderBookmarks(); renderGoal(); $("#menuDlg").showModal(); }
 
@@ -3869,6 +3925,7 @@ function drawPiece(c, q, st) {
   else c.fillRect(-q.w / 2, -q.h / 2, q.w, q.h);
 }
 function confetti() {
+  if (document.body.dataset.screen === "reader" && !document.querySelector("dialog[open]")) return;   // never over the words
   if (settings.motion || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
   let cv = $("#confetti");
   if (!cv) { cv = document.createElement("canvas"); cv.id = "confetti"; cv.setAttribute("aria-hidden", "true"); document.body.append(cv); }
@@ -4794,19 +4851,166 @@ async function grabArticle(input) {
   if (text.split(/\s+/).length < 50) throw new Error("Couldn't find an article on that page.");
   return { title: title || u.hostname.replace(/^www\./, ""), text };
 }
-$("#webBtn").onclick = () => { $("#webMsg").textContent = ""; $("#webDlg").showModal(); $("#webUrl").focus(); };
-$("#webPaste").onclick = () => { $("#webDlg").close(); $("#pasteDlg").showModal(); $("#paste").focus(); };
-$("#webGo").onclick = async () => {
-  const url = $("#webUrl").value.trim(); if (!url) { $("#webMsg").textContent = "Paste a web address first."; return; }
-  const go = $("#webGo"); go.disabled = true; $("#webMsg").textContent = "Getting the article…";
-  try {
-    const a = await grabArticle(url), r = await saveBook(a.title, bookFromText(a.text));
-    $("#webDlg").close(); $("#webUrl").value = ""; renderLibrary(); openBook(r.id);
-    if (!r.ok) toast("Couldn't save for later. This article will vanish when you close the app.");
-  } catch (e) { $("#webMsg").textContent = e.name === "AbortError" ? "That took too long. Try again or use Paste text." : e.message; }
-  go.disabled = false;
+/*ARTICLE*/
+/* Finds the article on a web page and gives back clean paragraphs. No page is ever shown, and nothing on it can run.
+   readArticle(html, address) -> {"title","by","site","words","chapters":[{"title","text"}]} */
+globalThis.readArticle = function (html, url) {
+  var VOID = {}, RAW = {}, BLOCK = {}, SHUTP = {};
+  'area base br col embed hr img input link meta param source track wbr'.split(' ').forEach(function (t) { VOID[t] = 1; });
+  'script style title noscript textarea svg math template iframe object video audio select button canvas map dialog'.split(' ').forEach(function (t) { RAW[t] = 1; });
+  'p div h1 h2 h3 h4 h5 h6 li ul ol dl dt dd blockquote section article main table thead tbody tr td th pre hr figure figcaption header footer aside nav form fieldset address center details summary body'.split(' ').forEach(function (t) { BLOCK[t] = 1; });
+  var NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ensp: ' ', emsp: ' ', thinsp: ' ', shy: '', zwnj: '', zwj: '', mdash: '—', ndash: '–', lsquo: '‘', rsquo: '’', sbquo: '‚', ldquo: '“', rdquo: '”', bdquo: '„', hellip: '…', bull: '•', middot: '·', deg: '°', copy: '©', reg: '®', trade: '™', times: '×', divide: '÷', minus: '−', plusmn: '±', frac12: '½', frac14: '¼', frac34: '¾', cent: '¢', pound: '£', euro: '€', yen: '¥', sect: '§', para: '¶', laquo: '«', raquo: '»', iexcl: '¡', iquest: '¿',
+    agrave: 'à', aacute: 'á', acirc: 'â', atilde: 'ã', auml: 'ä', aring: 'å', aelig: 'æ', ccedil: 'ç', egrave: 'è', eacute: 'é', ecirc: 'ê', euml: 'ë', igrave: 'ì', iacute: 'í', icirc: 'î', iuml: 'ï', ntilde: 'ñ', ograve: 'ò', oacute: 'ó', ocirc: 'ô', otilde: 'õ', ouml: 'ö', oslash: 'ø', ugrave: 'ù', uacute: 'ú', ucirc: 'û', uuml: 'ü', yacute: 'ý', szlig: 'ß', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', Ntilde: 'Ñ', Ouml: 'Ö', Uuml: 'Ü', Auml: 'Ä', alpha: 'α', beta: 'β', pi: 'π' };
+  function words(t) { var m = t.match(/\S+/g); return m ? m.length : 0; }
+  function dec(t) { return t.indexOf('&') < 0 ? t : t.replace(/&(#x?[0-9a-f]+|[a-z][a-z0-9]*);?/gi, function (a, k) { if (k[0] === '#') { var n = /^#x/i.test(k) ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10); try { return n > 0 ? String.fromCodePoint(n) : ''; } catch (e) { return ''; } } return Object.prototype.hasOwnProperty.call(NAMED, k) ? NAMED[k] : a; }); }
+  function att(tag, name) { var m = new RegExp('(?:^|\\s)' + name + '\\s*=\\s*("([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i').exec(tag); return m ? dec(m[2] !== undefined ? m[2] : m[3] !== undefined ? m[3] : m[4]) : ''; }
+  html = String(html).slice(0, 4000000);
+
+  /* 1. the page as a tree */
+  var root = { t: '#', c: '', k: [], p: null }, cur = root, i = 0, n = html.length, meta = {}, title = '', ld = [];
+  function text(s) { if (s) cur.k.push(s); }
+  function open(t, tag) { var e = { t: t, c: '', k: [], p: cur }; if (tag) { e.c = (att(tag, 'class') + ' ' + att(tag, 'id') + ' ' + att(tag, 'role')).trim(); e.off = /(?:^|\s)hidden(?:\s|=|$)/i.test(tag.replace(/"[^"]*"|'[^']*'/g, '""')) || /display\s*:\s*none/i.test(att(tag, 'style')) || (t !== 'a' && att(tag, 'aria-hidden') === 'true'); } cur.k.push(e); return e; }
+  function shut(set, stop) { for (var e = cur; e && e.p; e = e.p) { if (set[e.t]) { cur = e.p; return; } if (stop[e.t]) return; } }
+  while (i < n) {
+    var a = html.indexOf('<', i); if (a < 0) { text(html.slice(i)); break; }
+    if (a > i) text(html.slice(i, a));
+    if (html.substr(a, 4) === '<!--') { var z = html.indexOf('-->', a + 4); i = z < 0 ? n : z + 3; continue; }
+    if (!/[a-z\/!?]/i.test(html[a + 1] || '')) { text('<'); i = a + 1; continue; }
+    var j = a + 1, q = ''; while (j < n) { var ch = html[j]; if (q) { if (ch === q) q = ''; } else if ((ch === '"' || ch === "'") && html[j - 1] === '=') q = ch; else if (ch === '>') break; j++; if (j - a > 60000) { j = html.indexOf('>', a); if (j < 0) j = n; break; } }
+    var tag = html.slice(a + 1, j), end = tag[0] === '/', name = (/^\/?([a-z][a-z0-9:-]*)/i.exec(tag) || ['', ''])[1].toLowerCase(); i = j + 1; if (!name) continue;
+    if (end) { if (VOID[name]) continue; for (var e = cur; e.p && e.t !== name; e = e.p) if ((e.t === 'td' || e.t === 'article' || e.t === 'main' || e.t === 'body') && !{ table: 1, tr: 1, tbody: 1, body: 1, html: 1, main: 1, article: 1 }[name]) { e = root; break; } if (e.p) cur = e.p; continue; }
+    if (name === 'meta') { var key = (att(tag, 'property') || att(tag, 'name')).toLowerCase(); if (key && !meta[key]) meta[key] = att(tag, 'content'); continue; }
+    if (name === 'br') { cur.k.push({ t: 'br', c: '', k: [], p: cur }); continue; }
+    if (VOID[name]) continue;
+    if (RAW[name]) {
+      if (/\/$/.test(tag)) continue; var re = new RegExp('</' + name + '\\s*>', 'ig'); re.lastIndex = i; var m = re.exec(html), body = html.slice(i, m ? m.index : name === 'title' ? i : n);
+      if (name === 'title' && !title) title = dec(body); if (name === 'script' && /ld\+json/i.test(tag)) ld.push(body);
+      if (!m && name !== 'script' && name !== 'style') continue; i = m ? m.index + m[0].length : n; text(' '); continue;
+    }
+    if (BLOCK[name]) { if (name === 'li') shut({ li: 1 }, { ul: 1, ol: 1 }); else if (name === 'tr') shut({ tr: 1 }, { table: 1 }); else if (name === 'td' || name === 'th') shut({ td: 1, th: 1 }, { tr: 1, table: 1 }); else if (name === 'dt' || name === 'dd') shut({ dt: 1, dd: 1 }, { dl: 1 }); else if (/^h[1-6]$/.test(name)) { shut({ h1: 1, h2: 1, h3: 1, h4: 1, h5: 1, h6: 1 }, { div: 1, section: 1, article: 1, td: 1, li: 1 }); } if (!{ td: 1, th: 1, tr: 1, tbody: 1, thead: 1 }[name]) shut({ p: 1 }, { table: 1, div: 1, section: 1, article: 1, td: 1, li: 1, blockquote: 1, button: 1 }); }
+    var el = open(name, tag); if (!/\/$/.test(tag) || BLOCK[name]) cur = el;
+  }
+
+  /* 2. take out what is not the article */
+  var BAD = /(?:^| )(?:ad|ads|advert\w*|sponsor\w*|promo\w*|newsletter\w*|subscri\w+|signup|sign up|social\w*|share\w*|sharing|related\w*|recirc\w*|recommend\w*|trending|popular|most read|comments?|comment\w*|disqus\w*|sidebar\w*|breadcrumbs?|cookies?|consent|menu\w*|nav|navs|navbar|navigation|footer|masthead|toolbar|pagination|pager|caption\w*|credits?|byline\w*|tags|tag list|taglist|modal|popup|overlay|skip \w+|sr only|screen reader\w*|visually hidden|visuallyhidden|toc|infobox\w*|navbox\w*|reflist|references?|hatnote|metadata|editsection|ambox|sistersitebox|noprint|ipa|rss|more stories|read more|readmore|read next|outbrain|taboola|widget\w*|donat\w*|paywall|shortdescription|mbox\w*|gallery|thumb\w*|timestamp|dateline|contentinfo|complementary|banner|search|dialog)(?= |$)/;
+  function cls(c) { return c ? ' ' + c.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[^A-Za-z0-9]+/g, ' ').toLowerCase() + ' ' : ''; }
+  function len(e) { if (typeof e === 'string') return e.length > 1 ? e.replace(/\s+/g, ' ').length : 0; if (e.n === undefined) { var s = 0; for (var x = 0; x < e.k.length; x++) s += len(e.k[x]); e.n = s; } return e.n; }
+  var all = Math.max(1, len(root)), DROP = { nav: 1, footer: 1, aside: 1, figcaption: 1, dialog: 1, address: 1, sup: 0 };
+  (function prune(e) {
+    e.k = e.k.filter(function (k) {
+      if (typeof k === 'string') return true; var small = len(k) < all * .4, c = cls(k.c);
+      if (small && (k.off || DROP[k.t] || (c && BAD.test(c) && !/^(?:html|body|article|main)$/.test(k.t)))) return false;
+      if (k.t === 'sup' && /^\s*\[?\s*(?:\d+|[a-z]|note \d+|citation needed)\s*\]?\s*$/i.test(flat(k))) return !(/\[/.test(flat(k)) || /ref|cite|note/.test(c));
+      if (k.t === 'header' && small && len(k) < 600 && k.p && k.p.t !== 'article') return false;
+      prune(k); return true;
+    });
+  })(root);
+  function flat(e) { return typeof e === 'string' ? e : e.k.map(flat).join(''); }
+  function links(e) { if (typeof e === 'string') return 0; if (e.t === 'a') return flat(e).trim().length; var s = 0; for (var x = 0; x < e.k.length; x++) s += links(e.k[x]); return s; }
+  function hasBlock(e) { return e.k.some(function (k) { return typeof k !== 'string' && k.t !== 'br' && (BLOCK[k.t] || hasBlock(k)); }); }
+  function clean(t) { return dec(t).replace(/[\u200b\u200c\u200d\ufeff\u00ad]/g, '').replace(/\[(?:\d+|[a-z]|note \d+|citation needed|edit)\]/gi, '').replace(/\([;,:\s]*\)/g, '').replace(/\(\s*[;,]\s*/g, '(').replace(/\s+/g, ' ').replace(/\s+([,.;:!?)])/g, '$1').trim(); }
+
+  /* 3. good paragraphs, then the smallest part of the page that holds most of them */
+  function good(e) { if (e.g !== undefined) return e.g; var g = 0;
+    if (/^(?:p|blockquote|pre|dd)$/.test(e.t) || (/^(?:div|td|section|article|li|center|main|body)$/.test(e.t) && !hasBlock(e))) { var t = clean(flat(e)), l = t.length; if (l >= (e.t === 'li' ? 120 : 60) && links(e) < l * .4 && /[.!?:;"”’)…]/.test(t)) g = l; }
+    if (!g || hasBlock(e)) { var s = 0; e.k.forEach(function (k) { if (typeof k !== 'string') s += good(k); }); /* old pages: bare text with <br><br> in a div */ var bare = 0; if (!/^(?:p|blockquote|pre|dd)$/.test(e.t)) { var own = e.k.map(function (k) { return typeof k === 'string' ? k : k.t === 'br' || BLOCK[k.t] ? '\n' : flat(k); }).join(''); own.split(/\n+/).forEach(function (x) { x = clean(x); if (x.length > 100) bare += x.length; }); } g = Math.max(g, s + (hasBlock(e) ? bare : 0)); }
+    return e.g = g; }
+  var total = good(root), at = root;
+  for (;;) { var next = null; at.k.forEach(function (k) { if (typeof k !== 'string' && good(k) >= good(at) * .72 && (!next || good(k) > good(next))) next = k; }); if (!next || /^(?:p|blockquote|li|pre|dd|tr|td|ul|ol)$/.test(next.t) && good(next) > 0 && !hasBlock(next)) break; at = next; }
+
+  /* 4. read it out in order */
+  var out = [], line = '';
+  function push(kind) { var t = clean(line); line = ''; if (t) out.push([kind, t]); }
+  (function walk(e, kind) {
+    e.k.forEach(function (k, x) {
+      if (typeof k === 'string') { line += k; return; }
+      if (k.t === 'br') { var nx = e.k[x + 1]; if (nx && typeof nx === 'string' && !nx.trim()) nx = e.k[x + 2]; if (nx && nx.t === 'br') push(kind); else line += ' '; return; }
+      if (k.t === 'hr') { push(kind); return; }
+      if (k.t === 'table' && good(k) < 200) { push(kind); return; }
+      if ((k.t === 'ul' || k.t === 'ol') && len(k) > 0 && links(k) > len(k) * .6) { push(kind); return; }
+      if (BLOCK[k.t]) { push(kind); var kd = /^h[1-6]$/.test(k.t) ? k.t : k.t === 'li' ? 'li' : /^(?:p|blockquote|pre|dd)$/.test(k.t) ? 'p' : 'div'; walk(k, kd); push(kd); return; }
+      walk(k, kind);
+    });
+  })(at, 'div'); push('div');
+  var END = /^(?:references?|see also|external links?|other websites|notes?|footnotes?|further reading|more reading|sources?|bibliography|citations?|works cited|related (?:pages|articles|stories|content|links|topics|posts|reading)|more (?:from|on|in|stories|like this)\b.*|read (?:more|next)\b.*|recommended\b.*|you (?:may|might) (?:also )?(?:like|enjoy)\b.*|most (?:read|popular)|comments?|leave a (?:reply|comment)|share this\b.*|about the authors?|topics|tags|explore more|up next)\s*:?$/i;
+  var JUNK = /^(?:advertisement|advert|ad|sponsored|skip to|click here|tap here|read more|read next|see also|related:|more:|watch:|listen:|follow us|follow |share |sign up|signup|subscribe|log ?in|join our|get our|download our|photo(?:graph)?s? (?:by|:|courtesy)|image (?:by|:|credit|courtesy|source)|credit:|getty|copyright|©|all rights reserved|this article (?:was originally|originally)|continue reading|loading|print$|email$|share$|tweet$|save$|listen$|by [A-Z][\w.'’-]+ [A-Z][\w.'’-]+$|(?:published|updated|posted|last (?:updated|modified|edited))\b)/i;
+  var ttl = clean(meta['og:title'] || meta['twitter:title'] || ''); var h1 = (function f(e) { if (typeof e === 'string') return ''; if (e.t === 'h1') return clean(flat(e)); for (var x = 0; x < e.k.length; x++) { var r = f(e.k[x]); if (r) return r; } return ''; })(root), site = clean(meta['og:site_name'] || meta['application-name'] || '');
+  if (!ttl) ttl = h1 || clean(title); if (h1 && h1.length > 5 && ttl.indexOf(h1) === 0) ttl = h1;
+  var host = String(url || '').replace(/^https?:\/\//i, '').split(/[\/?#]/)[0].replace(/^(?:www|m|amp)\./, '');
+  ttl = ttl.replace(/\s+[|–—·»-]\s+[^|–—·»]{2,40}$/, function (x) { var tail = x.replace(/^\s+[|–—·»-]\s+/, '').toLowerCase(), b = host.split('.')[0]; return (site && tail === site.toLowerCase()) || tail.replace(/[^a-z0-9]/g, '').indexOf(b.replace(/-/g, '')) >= 0 || /\|/.test(x) || /^(?:wikipedia|britannica|cnn|npr|bbc|history|nasa)\b/.test(tail) ? '' : x; }).trim();
+  function many(k) { return out.filter(function (o) { return o[0] === k && !END.test(o[1]); }).length; }
+  var top = many('h2') < 3 && many('h3') >= 3 ? 3 : 2;
+  var parts = [{ title: '', text: [] }], skip = 0, seen = {};
+  out.forEach(function (o) {
+    var k = o[0], t = o[1], lv = /^h/.test(k) ? +k[1] : 0;
+    if (lv) { if (skip && lv > skip) return; skip = 0; if (END.test(t)) { skip = lv; return; } if (lv === 1 || t === ttl) { if (t === ttl || t === h1) return; } if (t.length > 160) { parts[parts.length - 1].text.push(t); return; } if (lv <= top) parts.push({ title: t.replace(/[.:]$/, ''), text: [] }); else parts[parts.length - 1].text.push(/[.!?:]$/.test(t) ? t : t + '.'); return; }
+    if (skip) return; if (t.length < 200 && JUNK.test(t)) return; if (seen[t] && t.length > 30) return; seen[t] = 1;
+    var w = words(t); if (k === 'div' && w < 6) return; if (w < 3 && !/[.!?”"]$/.test(t)) return; if (!/[A-Za-z0-9\u00c0-\uffff]/.test(t)) return;
+    parts[parts.length - 1].text.push(t);
+  });
+  parts = parts.filter(function (p) { return p.text.length && p.text.some(function (t) { return !(/^.{1,120}\.$/.test(t) && words(t) < 6) || p.text.length > 1; }); });
+  var count = parts.reduce(function (s, p) { return s + words(p.text.join(' ')); }, 0);
+
+  /* 5. some news sites also keep the whole story in a data note */
+  if (count < 150) ld.forEach(function (t) { try { (function f(o) { if (!o || typeof o !== 'object') return; if (typeof o.articleBody === 'string') { var b = o.articleBody.split(/\n+/).map(clean).filter(Boolean), w = words(b.join(' ')); if (w > count + 50) { parts = [{ title: '', text: b }]; count = w; if (o.headline) ttl = clean(String(o.headline)); } } Object.keys(o).forEach(function (k) { f(o[k]); }); })(JSON.parse(t)); } catch (e) {} });
+
+  if (total < 250 && !(count >= 150 && ld.length)) count = 0;   // a front page or an empty app page, not an article
+
+  /* long pieces with sections become chapters. short ones read straight through */
+  if (parts.length > 2 && count > 700) { if (!parts[0].title) parts[0].title = 'Start'; }
+  else parts = [{ title: '', text: [].concat.apply([], parts.map(function (p, x) { return (p.title && x ? [/[.!?:]$/.test(p.title) ? p.title : p.title + '.'] : []).concat(p.text); })) }];
+  var by = clean(meta.author || meta['parsely-author'] || meta['article:author'] || meta['dc.creator'] || ''); if (/https?:|@|\//.test(by) || by.length > 80) by = '';
+  return JSON.stringify({ title: (ttl || host).slice(0, 120), by: by || site || host, site: site || host, words: count, chapters: parts.map(function (p) { return { title: p.title.slice(0, 90), text: p.text.join('\n\n') }; }) });
 };
-$("#webUrl").addEventListener("keydown", e => { if (e.key === "Enter") $("#webGo").click(); });
+/*END-ARTICLE*/
+/*TOPICS*/
+/* ---------- topics and articles: type a topic for Wikipedia, or paste a link (same as the iPhone app) ---------- */
+const WEBSKIP = /disambiguation|topics referred to|list of|porn|\bsex|erotic|nude|rape|suicid|genital|penis|vagina|incest/i;
+function webLink(t) {
+  t = t.trim(); let m = t.match(/https?:\/\/\S+/i), f = m ? m[0] : /^[\w-]+(\.[\w-]+)+([\/?]\S*)?$/.test(t) && /[a-z]/i.test(t) ? "https://" + t : ""; if (!f) return "";
+  try { const u = new URL(f.replace(/^http:/i, "https:")); return u.hostname.includes(".") ? u.href : ""; } catch (e) { return ""; }
+}
+async function webTopics(q, easy) {
+  const r = await fetchT(`https://${easy ? "simple" : "en"}.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=20&prop=description&format=json&formatversion=2&origin=*&gsrsearch=${encodeURIComponent(q)}`);
+  if (!r.ok) throw new Error("Wikipedia isn't answering. Try again in a minute."); const j = await r.json();
+  return ((j.query && j.query.pages) || []).sort((a, b) => a.index - b.index).filter(p => !WEBSKIP.test(p.title + " " + (p.description || ""))).slice(0, 10);
+}
+/* a Wikipedia page, with its sections as chapters */
+async function webWiki(host, name) {
+  host = host.replace(".m.wikipedia", ".wikipedia"); const r = await fetchT(`https://${host}/api/rest_v1/page/html/${encodeURIComponent(name.replace(/ /g, "_"))}`); if (!r.ok) throw new Error("Wikipedia didn't have that page.");
+  const a = JSON.parse(readArticle(await r.text(), `https://${host}/wiki/${name}`)); if (a.words < 40) throw new Error("There's no article on that page.");
+  const tokens = [], chapters = []; a.chapters.forEach(c => { const s = tokens.length; addText(c.text, tokens); if (tokens.length > s && c.title) chapters.push({ title: c.title, start: s, depth: 0 }); });
+  return { title: a.title.replace(/_/g, " ").replace(/ - .*Wikipedia.*$/, ""), book: { tokens, chapters: chapters.length > 1 ? chapters : [] } };
+}
+async function webGet(link) {
+  const u = new URL(link); if (/\.wikipedia\.org$/.test(u.hostname) && u.pathname.startsWith("/wiki/")) return webWiki(u.hostname, decodeURIComponent(u.pathname.slice(6)));
+  const a = await grabArticle(link); return { title: a.title, book: bookFromText(a.text) };
+}
+const webSay = t => { $("#webMsg").textContent = t; };
+async function webOpen(job, btn) {
+  if (btn) btn.textContent = "…"; webSay("Getting the article…");
+  try { const a = await job(), r = await saveBook(a.title, a.book); $("#webDlg").close(); $("#webUrl").value = ""; webReset(); renderLibrary(); openBook(r.id); if (!r.ok) toast("Couldn't save for later. This article will vanish when you close the app."); }
+  catch (e) { webSay(e.name === "AbortError" ? "That took too long. Try again or use Paste text." : /fetch|network/i.test(e.message) ? "Couldn't reach that page. School Wi-Fi may block it. Try at home, or use Paste text." : e.message); if (btn) btn.textContent = "Read"; }
+}
+function webReset() { $("#webList").replaceChildren(); webSay(""); $("#webTry").hidden = false; }
+async function webFind() {
+  const q = $("#webUrl").value.trim(), go = $("#webGo"); if (!q) { webSay("Type a topic or paste a link first."); return; }
+  const link = webLink(q); $("#webTry").hidden = true; $("#webList").replaceChildren(); go.disabled = true;
+  if (link) await webOpen(() => webGet(link)); else {
+    webSay("Looking…"); const easy = store.get("pace:easy", true);
+    try {
+      const L = await webTopics(q, easy); webSay(L.length ? "" : easy ? "Nothing with easier words. Try Regular, or another word." : "Nothing found. Try another word.");
+      $("#webList").replaceChildren(...L.map(p => { const b = el("button"), s = el("span"), m = el("em", "", "Read"); b.type = "button"; s.append(el("b", "", p.title)); if (p.description) s.append(el("small", "", p.description)); b.append(s, m); b.onclick = () => webOpen(() => webWiki((easy ? "simple" : "en") + ".wikipedia.org", p.title), m); return b; }));
+    } catch (e) { webSay(e.name === "AbortError" || /fetch|network/i.test(e.message) ? "Couldn't reach Wikipedia. School Wi-Fi may block it. Try at home." : e.message); }
+  }
+  go.disabled = false;
+}
+function webEasy(v) { store.set("pace:easy", v); $$("#webEasy button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.e === "1") === v))); if ($("#webList").children.length) webFind(); }
+$("#webBtn").onclick = () => { webReset(); webEasy(store.get("pace:easy", true)); $("#webDlg").showModal(); if (matchMedia("(pointer:fine)").matches) $("#webUrl").focus(); };
+$("#webPaste").onclick = () => { $("#webDlg").close(); $("#pasteDlg").showModal(); $("#paste").focus(); };
+$("#webGo").onclick = webFind; $$("#webEasy button").forEach(b => b.onclick = () => webEasy(b.dataset.e === "1")); $$("#webTry button").forEach(b => b.onclick = () => { $("#webUrl").value = b.textContent; webFind(); });
+$("#webUrl").addEventListener("keydown", e => { if (e.key === "Enter") webFind(); }); $("#webUrl").addEventListener("input", () => { if (!$("#webUrl").value) webReset(); });
+/*END-TOPICS*/
 
 /* ---------- dictionary ---------- */
 let DICT = null, dictLoading = null;
@@ -4881,7 +5085,6 @@ $("#recapSkip").onclick = () => $("#recapDlg").close();
 $("#recapDlg").addEventListener("close", () => { const f = recapAfter; recapAfter = null; if (f) setTimeout(f, 200); });
 $("#jrPrint").onclick = printJournal;
 $("#openJournal").onclick = () => { $("#menuDlg").close(); openJournal(); };
-$("#nightBtn").onclick = toggleNight;
 $("#boxTile").onclick = () => { const b = boxState(); if (b.n > 0) boxOpen(); else toast("Finish all 3 daily missions on 5 school days in a row to earn a mystery box."); };
 $("#boxGo").onclick = () => { if (boxState().n > 0) boxOpen(); else $("#boxDlg").close(); };
 $("#sfxChk").onchange = e => { settings.sfx = e.target.checked; saveSettings(); if (e.target.checked) sfx("quest"); };
@@ -5328,14 +5531,14 @@ function readFrac(a, b) {
   return b > a ? n / (b - a) : 0;
 }
 function openToc() {
-  if (chapters.length < 2) { toast("This book has no chapters."); return; }
+  if (chapters.length < 2) { openText(); return; }
   pause();
   const ul = $("#tocList"); ul.replaceChildren();
   const now = chapterIndexAt(cur);
   chapters.forEach((c, i) => {
-    const end = i + 1 < chapters.length ? chapters[i + 1].start : tokens.length, mins = Math.max(1, Math.round((end - c.start) / Math.max(1, wpm))), fr = readFrac(c.start, end);
-    const li = el("li", "toc"), b = el("button", "toc-go" + (i === now ? " now" : "")); b.type = "button";
-    b.append(el("b", "", c.title || "Section " + (i + 1)), el("span", "", mins + " min" + (fr >= .98 ? " · read" : fr >= .01 ? " · " + Math.round(fr * 100) + "% read" : "")));
+    const end = i + 1 < chapters.length ? chapters[i + 1].start : tokens.length, mins = Math.max(1, Math.round((end - c.start) * PACE / Math.max(1, wpm))), fr = readFrac(c.start, end);
+    const li = el("li", "toc" + (c.depth ? " sub" : "")), b = el("button", "toc-go" + (i === now ? " now" : "")); b.type = "button";
+    b.append(el("b", "", c.title || "Section " + (i + 1)), el("span", "", fr >= .9 ? "✓ Read" : fr >= .01 ? Math.round(fr * 100) + "% · " + mins + " min" : mins + " min"));
     const bar = el("span", "bar"), fill = el("i"); fill.style.width = Math.round(fr * 100) + "%"; bar.append(fill); b.append(bar);
     b.onclick = () => { $("#tocDlg").close(); seek(c.start); };
     li.append(b); ul.append(li);
@@ -5343,36 +5546,60 @@ function openToc() {
   $("#tocDlg").showModal();
   const n = ul.querySelector(".now"); if (n) n.scrollIntoView({ block: "center" });
 }
-let tvA = 0, tvB = 0;
-function paintText(keep) {
-  const body = $("#tvBody"), before = body.scrollHeight - body.scrollTop;
-  body.replaceChildren();
-  let p = el("p");
-  for (let i = tvA; i < tvB; i++) {
-    const s = el("span", i === cur ? "now" : "", tokens[i].w); s.dataset.i = i; p.append(s, " ");
-    if (tokens[i].end) { body.append(p); p = el("p"); }
-  }
-  if (p.childNodes.length) body.append(p);
-  $("#tvUp").hidden = tvA <= 0; $("#tvDown").hidden = tvB >= tokens.length;
-  if (keep === "up") body.scrollTop = body.scrollHeight - before;
-  else if (keep === "down") body.scrollTop = Math.max(0, body.scrollHeight - before);
-  else { const n = body.querySelector(".now"); if (n) n.scrollIntoView({ block: "center" }); }
+let tvK = -1;
+function paintText(k) {   // one chapter at a time, or the 6,000 words around the spot
+  const body = $("#tvBody"); body.replaceChildren(); tvK = k; const has = chapters.length > 1, a = has ? chapters[k].start : Math.max(0, cur - 3000), b = has ? (chapters[k + 1] ? chapters[k + 1].start : tokens.length) : Math.min(tokens.length, cur + 3000);
+  $("#tvTitle").textContent = has ? chapters[k].title : (curMeta() || {}).title || "Page"; const frag = document.createDocumentFragment(), turn = (n, label) => { const x = el("button", "tvn", label); x.type = "button"; x.onclick = () => { paintText(n); body.scrollTop = 0; }; return x; };
+  let p = el("p"); for (let i = a; i < b; i++) { const s = el("span", i === cur ? "now" : "", tokens[i].w); s.dataset.i = i; p.append(s, " "); if (tokens[i].end || i === b - 1) { frag.append(p); if (tokens[i].brk && i < b - 1) frag.append(el("p", "ctxb", "• • •")); p = el("p"); } }
+  if (has && chapters[k + 1]) frag.append(turn(k + 1, "Next: " + chapters[k + 1].title)); body.append(frag);
 }
 function openText() {
-  if (!tokens.length) return;
-  pause(); tvA = Math.max(0, cur - 250); tvB = Math.min(tokens.length, cur + 350);
-  if ($("#menuDlg").open) $("#menuDlg").close();
-  $("#textDlg").showModal(); paintText();
+  if (!tokens.length) return; pause(); if ($("#menuDlg").open) $("#menuDlg").close(); $("#textDlg").showModal(); paintText(Math.max(0, chapterIndexAt(cur)));
+  const n = $("#tvBody .now"); if (n) n.scrollIntoView({ block: "center" });
 }
-$("#tvUp").onclick = () => { tvA = Math.max(0, tvA - 400); paintText("up"); };
-$("#tvDown").onclick = () => { const b = $("#tvBody"), top = b.scrollTop; tvB = Math.min(tokens.length, tvB + 400); paintText("down"); b.scrollTop = top; };
 $("#tvBody").onclick = e => { const i = e.target.dataset && e.target.dataset.i; if (i !== undefined) { if (+i < cur) sessBacks++; $("#textDlg").close(); seek(+i); } };
 $("#textBtn").onclick = openText;
 $("#openText").onclick = openText;
 $("#tocBtn").onclick = $("#chBtn").onclick = openToc;
-$("#sizeBtn").onclick = () => { const r = $("#sizeRow"), open = r.hidden; r.hidden = !open; $("#sizeBtn").setAttribute("aria-expanded", String(open)); if (open && $("#controls").hidden) $("#pToggle").click(); };
 /* the "tap to play" tip shows for the first few reads only */
 { const n = store.get("pace:hintN", 0); if (n >= 3) $("#hintRow").hidden = true; }
+/*READER-UI*/
+/* the reader's page: whole paragraphs around the word. Tap any word to go there */
+function sentRange(i) {
+  let a = i, b = i; const lo = Math.max(0, i - 120), hi = Math.min(tokens.length - 1, i + 120); while (a > lo && !sentEnd(tokens[a - 1])) a--; while (b < hi && !sentEnd(tokens[b])) b++; return [a, b];
+}
+function showContext() {
+  if (playing || !tokens.length) return;
+  const [ca, cb] = chBounds(); let a = cur, b = cur, n = 0;
+  while (a > ca && n < 90 || (a > ca && !tokens[a - 1].end && n < 260)) { a--; n++; } n = 0; while (b < cb - 1 && (n < 150 || (!tokens[b].end && n < 320))) { b++; n++; }
+  const [sa, sb] = sentRange(cur), last = chunkLast(cur), frag = document.createDocumentFragment(); let p = el("p"); if (a === ca && chapters.length > 1) frag.append(el("p", "ctxh", chapterTitleAt(cur)));
+  for (let i = a; i <= b; i++) {
+    const s = document.createElement("span"); s.textContent = tokens[i].w; s.dataset.i = i; const now = i >= cur && i <= last; if (now) s.className = "now"; else if (i >= sa && i <= sb) s.className = "sent"; p.append(s, " ");
+    if (tokens[i].end || i === b) { frag.append(p); if (tokens[i].brk && i < b) frag.append(el("p", "ctxb", "• • •")); p = el("p"); }
+  }
+  ctxEl.replaceChildren(frag); const m = ctxEl.querySelector(".now"); if (m) ctxEl.scrollTop = Math.max(0, m.offsetTop - ctxEl.offsetTop - Math.max(26, ctxEl.clientHeight * .28));
+  ctxEl.classList.toggle("top", ctxEl.scrollTop < 4);
+}
+/* the name of a new chapter, before its first word */
+function chapterCard(then) {
+  const k = chapterIndexAt(cur), c = chapters[k], box = $("#chCard"); if (!c || chapters.length < 2 || c.start !== cur || isPlain()) return false;
+  const m = c.title.match(/^((?:chapter|part|book|act|stave)?\s*[\w-]+(?:[ -]\w+)?)\s*[:.–—]\s+(.+)$/i); box.children[0].textContent = m ? m[1] : ""; box.children[1].textContent = m ? m[2] : c.title;
+  $("#stage").classList.add("card-on"); timer = setTimeout(() => { $("#stage").classList.remove("card-on"); if (playing) { playStart += 1500; then(); } }, 1500); return true;
+}
+function rdSync() {
+  const n = dayW(todayKey()) + (playing ? wordsSince : 0), g = goalTarget(), ok = n >= g, e = $("#rdGoal"); e.textContent = ok ? "✓ Goal reached" : `${fmt(n)} of ${fmt(g)} words today`; e.classList.toggle("ok", ok);
+  $("#spNow b").textContent = wpm; $("#spDown").disabled = wpm <= 50; $("#spUp").classList.toggle("max", wpm >= speedCap());
+}
+function rdLook() { pause(); $("#lkNight").checked = document.body.classList.contains("night"); $$("#lkFont button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === settings.font))); $$("#lkChunk button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.c === (settings.chunk || 1)))); $("#lookDlg").showModal(); fillAll(); }
+$("#spDown").onclick = () => setWpm(wpm - 25);
+$("#spUp").onclick = () => { if (wpm < speedCap()) setWpm(wpm + 25); else { const nx = SPEED_TIERS.find(t => t[1] > speedCap()); toast(nx ? `Read ${fmt(nx[0])} words to unlock ${nx[1]} words a minute.` : "That is the top speed."); } };
+$("#spNow").onclick = $("#sizeBtn").onclick = rdLook;
+$("#lkNight").onchange = () => toggleNight();
+$("#lkMore").onclick = () => { $("#lookDlg").close(); $("#settingsBtn").click(); };
+$$("#lkFont button").forEach(b => b.onclick = () => { const s = $(`#fontSeg [data-font="${b.dataset.f}"]`); if (s) s.click(); if (settings.font !== b.dataset.f) return; $$("#lkFont button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); render(); });
+$$("#lkChunk button").forEach(b => b.onclick = () => { settings.chunk = +b.dataset.c; saveSettings(); $$("#lkChunk button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); render(); showContext(); });
+window.addEventListener("resize", () => { if (document.body.dataset.screen === "reader" && !playing && tokens.length) { render(); showContext(); } });
+/*END-READER-UI*/
 $("#openToc").onclick = () => { $("#menuDlg").close(); openToc(); };
 $("#openSearch").onclick = () => { $("#menuDlg").close(); $("#srInput").value = ""; $("#srList").replaceChildren(); $("#srInfo").textContent = ""; $("#searchDlg").showModal(); $("#srInput").focus(); };
 $("#srInput").oninput = () => { clearTimeout(srT); srT = setTimeout(runSearch, 200); };
@@ -5658,16 +5885,17 @@ function funOpen(k) { return isAdult() || lvlNow() >= FUN_LVL[k]; }
 var funStop = null;
 function funEnd() { if (funStop) { try { funStop(); } catch (e) {} funStop = null; } }
 function funShow(title, calm) {
-  funEnd(); const d = $("#funDlg"); d.classList.toggle("calm", !!calm); $("#funTitle").textContent = title;
-  const b = $("#funBody"); b.replaceChildren(); if (!d.open) d.showModal(); return b;
+  funEnd(); const d = $("#funDlg"); d.classList.toggle("calm", calm === true); d.classList.toggle("story", calm === "story"); $("#funTitle").textContent = title;
+  const b = $("#funBody"); b.replaceChildren(); b.className = ""; b.removeAttribute("data-k"); if (!d.open) d.showModal(); return b;
 }
 $("#funDlg").addEventListener("close", funEnd);
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (b && b.id === "breakBtn") openBreak(); });
 function renderFunTiles() {
   const box = $("#funTiles"); if (!box || !FUN_LVL) return; box.replaceChildren();
   const FI = { wrapped: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="12" width="32" height="28" rx="5" fill="#e2557a"/><rect x="8" y="12" width="32" height="9" rx="4" fill="#ff7a9a"/><path d="M24 12v28" stroke="#ffd36b" stroke-width="4"/><path d="M24 12c-4-8-12-6-10-1 1 3 6 2 10 1zm0 0c4-8 12-6 10-1-1 3-6 2-10 1z" fill="#ffd36b"/></svg>',
     arcade: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="15" width="38" height="22" rx="11" fill="#7a5cf0"/><path d="M15 21v10M10 26h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="23.5" r="2.6" fill="#5fe0b0"/><circle cx="36" cy="28.5" r="2.6" fill="#ffd36b"/></svg>',
     calm: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="#2e6b8a"/><path d="M30 13a11 11 0 1 0 6 18 13 13 0 0 1-6-18z" fill="#ffe7a8"/><circle cx="15" cy="16" r="1.3" fill="#fff"/><circle cx="19" cy="31" r="1" fill="#fff"/></svg>' };
-  [["wrapped", "Wrapped", "Your reading story", openWrapped], ["arcade", "Arcade", "Word games", openArcade], ["calm", "Calm corner", "Quiet scenes", openCalm]].forEach(([k, n, sub, fn]) => {
+  [["wrapped", "Wrapped", "Your reading story", () => openWrapped()], ["arcade", "Arcade", "Word games", () => openBreak()], ["calm", "Calm corner", "Quiet scenes", () => openCalm()]].forEach(([k, n, sub, fn]) => {
     const b = el("button", "xtile ftile"); b.type = "button"; const ok = k === "calm" || funOpen(k); const art = el("span", "xart"); art.innerHTML = FI[k];
     b.append(art, el("b", "", n), el("span", "fine", sub), el("span", "xcount" + (ok ? "" : " lockd"), ok ? "Open" : "🔒 " + LEVELS[FUN_LVL[k]][1]));
     b.onclick = () => { if (ok) fn(); else toast(`${n} unlocks at ${LEVELS[FUN_LVL[k]][1]}.`); }; box.append(b);
@@ -5696,35 +5924,6 @@ function wrapSlides(d) {
   s.push(["You love", DAYN[fav], d.wpm ? `Your average speed: ${d.wpm} words per minute.` : "for reading."]);
   return s;
 }
-function wrapCard(d) {
-  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const g = c.getContext("2d"), col = SEASON_COL[d.se.idx];
-  const gr = g.createLinearGradient(0, 0, 1080, 1350); gr.addColorStop(0, col); gr.addColorStop(1, "#0d0d12"); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1350);
-  g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "700 64px Georgia,serif"; g.fillText(settings.name ? settings.name + "'s reading" : "My reading", 540, 190);
-  g.font = "400 38px sans-serif"; g.globalAlpha = .8; g.fillText(d.per === "all" ? "All time" : `Season ${d.se.n}: ${d.se.name}`, 540, 250); g.globalAlpha = 1;
-  const rows = [[fmt(d.w), "words"], [hm(d.ms), "reading"], [String(d.days), "days read"], [String(d.longest), "day streak"]];
-  rows.forEach(([v, l], i) => { const x = i % 2 ? 790 : 290, y = 520 + Math.floor(i / 2) * 330; g.font = "700 96px Georgia,serif"; g.fillText(v, x, y); g.font = "400 40px sans-serif"; g.globalAlpha = .8; g.fillText(l, x, y + 62); g.globalAlpha = 1; });
-  if (d.top) { g.font = "400 40px sans-serif"; g.globalAlpha = .8; g.fillText("Top book", 540, 1120); g.globalAlpha = 1; g.font = "700 52px Georgia,serif"; g.fillText(d.top.t.length > 28 ? d.top.t.slice(0, 27) + "…" : d.top.t, 540, 1185); }
-  g.font = "400 34px sans-serif"; g.globalAlpha = .7; g.fillText("Atom · Made FOR STEM Launch", 540, 1290); return c;
-}
-function openWrapped() {
-  const b = funShow("Wrapped"); let per = "season", i = 0, d, sl;
-  const chips = el("div", "fchips"), stage = el("div", "wpstage"), nav = el("div", "wpnav");
-  const draw = () => {
-    d = wrapData(per); sl = wrapSlides(d); i = Math.min(i, sl.length); stage.replaceChildren(); stage.style.setProperty("--wc", SEASON_COL[d.se.idx]);
-    const last = i === sl.length && d.w > 0;
-    if (!last) { const [a, big, c] = sl[i]; const card = el("div", "wpslide"); card.append(el("span", "wpa", a), el("b", "wpbig" + (big.length > 9 ? " sm" : ""), big), el("span", "wpc", c)); stage.append(card); }
-    else { const card = el("div", "wpslide"); const cv = wrapCard(d); cv.style.cssText = "width:100%;border-radius:14px"; const sv = el("button", "primary", "Save as image"); sv.type = "button";
-      sv.onclick = () => cv.toBlob(async bl => { const f = new File([bl], "my-reading.png", { type: "image/png" }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { return; } const u = URL.createObjectURL(bl), a = el("a"); a.href = u; a.download = "my-reading.png"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); });
-      card.append(cv, sv); stage.append(card); }
-    nav.replaceChildren(); const total = d.w > 0 ? sl.length + 1 : 1;
-    const bk = el("button", "", "Back"), nx = el("button", "primary", i >= total - 1 ? "Start over" : "Next"); bk.type = nx.type = "button"; bk.disabled = i === 0;
-    bk.onclick = () => { i = Math.max(0, i - 1); draw(); }; nx.onclick = () => { i = i >= total - 1 ? 0 : i + 1; draw(); };
-    const dots = el("span", "wpdots"); for (let k = 0; k < total; k++) dots.append(el("i", k === i ? "on" : "")); nav.append(bk, dots, nx);
-    if (!last) { const bg = stage.querySelector(".wpbig"); if (bg && /^[\d,]+$/.test(bg.textContent)) animNum(bg, parseInt(bg.textContent.replace(/,/g, ""), 10), fmt); }
-  };
-  [["season", "This season"], ["all", "All time"]].forEach(([k, n]) => { const c = el("button", "fchip" + (k === per ? " on" : ""), n); c.type = "button"; c.onclick = () => { per = k; i = 0; chips.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === c)); draw(); }; chips.append(c); });
-  b.append(chips, stage, nav); draw();
-}
 /* Arcade */
 const BADW = /(sex|porn|nude|naked|fuck|shit|damn|hell|bitch|ass|cock|dick|penis|vagin|rape|drug|kill|murder|suicid|gun|weapon|beer|wine|drunk|alcohol|nazi|slave|casino|gambl|adult|escort|erotic|breast|boob|blood|death|dead|devil|whisky|cigar|smok)/i;
 async function wordPool() {
@@ -5733,94 +5932,161 @@ async function wordPool() {
   try {
     let bid = null, bk = ""; Object.keys(stats.books).forEach(id => { const ks = Object.keys(stats.books[id]).sort(), l = ks[ks.length - 1] || ""; if (l >= bk) { bk = l; bid = id; } });
     if (!bid && lib[0]) bid = lib[0].id; const rec = bid && await dbGet(bid);
-    if (rec) { const cnt = {}; tokensFromText(rec.text).slice(0, 80000).forEach(t => { const w = String(t.w).toLowerCase().replace(/[^\p{L}]/gu, ""); if (ok(w)) cnt[w] = (cnt[w] || 0) + 1; }); Object.keys(cnt).forEach(w => out.set(w, DICT.d[w][0][1])); }
+    if (rec) { const cnt = {}; tokensFromText(rec.text).slice(0, 80000).forEach(t => { const w = String(t.w).replace(/[^\p{L}]/gu, ""); if (w !== w.toLowerCase()) return; if (ok(w)) cnt[w] = (cnt[w] || 0) + 1; }); Object.keys(cnt).forEach(w => out.set(w, DICT.d[w][0][1])); }
   } catch (e) {}
   if (out.size < 30) { let n = 0; for (const w in DICT.d) { if (ok(w) && !out.has(w)) { out.set(w, DICT.d[w][0][1]); if (++n > 800) break; } } }
   return [...out.entries()];
 }
 const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const ARC_GAMES = [["scramble", "Word Scramble", "Put the letters in order.", 0], ["missing", "Missing Letter", "Find the missing letter.", 6], ["match", "Word Match", "Match the meaning.", 10]];
-async function openArcade() {
-  const b = funShow("Arcade"), w = dayW(todayKey()), goal = settings.goal || 1000;
-  if (!isAdult() && w < goal) {
-    b.append(el("p", "", `The arcade opens when you reach today's goal.`), el("p", "fine", `${fmt(goal - w)} more words to go.`));
-    const bar = el("span", "bar"), f = el("i"); f.style.width = Math.min(100, w / goal * 100) + "%"; bar.append(f); b.append(bar); return;
-  }
-  b.append(el("p", "fine", "Words come from the book you are reading."));
-  const best = store.get("pace:arc", {});
-  ARC_GAMES.forEach(([k, n, sub, lv]) => {
-    const open = isAdult() || lvlNow() >= lv, c = el("button", "card arcg"); c.type = "button";
-    c.append(el("b", "", n), el("span", "fine", open ? sub : "Unlocks at " + LEVELS[lv][1]), el("span", "xcount", best[k] ? "Best: " + best[k] : ""));
-    c.disabled = !open; c.onclick = () => playArcade(k, n); b.append(c);
+/*BREAK*/
+/* ---------- the Break room: word games, quiet scenes, Wrapped. Same as the iPhone app (Dec 24 2026) ---------- */
+const BKI = {
+  scramble: ['#7a5cf0', '<path d="M4 7h3.500l9 10H20M4 17h3.500l3-3.300M13.500 10.300 16.500 7H20M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/>'],
+  missing: ['#0f9aa8', '<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5M8 13l2.500-6 2.500 6M8.900 11h3.200"/>'],
+  match: ['#e8670f', '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'],
+  play: ['', '<path d="M8.500 6.500v11l9-5.500z" fill="currentColor"/>'], lock: ['', '<rect x="6" y="11" width="12" height="9" rx="2.500" fill="currentColor"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>'], gift: ['', '<path d="M4 9h16v4H4zM5.500 13h13v7h-13zM12 9v11M12 9C8 9 7.500 4.500 10 4.500S12 9 12 9s-.5-4.500 2-4.500S16 9 12 9"/>']
+};
+const bki = (k, s) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BKI[k][1]}</svg>`;
+function openBreak() {
+  const b = funShow("Break room"), day = dayW(todayKey()), goal = goalTarget(), lv = isAdult() ? 99 : lvlNow(), best = store.get("pace:arc", {}) || {};
+  const need = lv >= FUN_LVL.arcade ? "" : LEVELS[FUN_LVL.arcade][1], ready = isAdult() || (!need && day >= goal); b.classList.add("bk");
+  const A = el("div", "bkcol"), B = el("div", "bkcol"), arc = el("div", "card bkcard"), calm = el("div", "card bkcard");
+  const head = (t, s, good) => { const h = el("div", "bkhead"); h.append(el("b", "", t), el("span", good ? "good" : "", s)); return h; };
+  arc.append(head("Arcade", need ? "Opens at " + need : ready ? "Open" : `Read ${fmt(goal - day)} more words today`, ready));
+  if (!need && !ready) { const bar = el("span", "bar"), f = el("i"); f.style.width = Math.min(100, day / Math.max(1, goal) * 100) + "%"; bar.append(f); arc.append(bar); }
+  ARC_GAMES.forEach(([k, n, sub, l]) => {
+    const at = lv >= l ? "" : LEVELS[l][1], on = ready && !at, r = el("button", "bkrow" + (on ? "" : " off")); r.type = "button";
+    r.innerHTML = `<span class="bkic" style="background:${BKI[k][0]}">${bki(k, 20)}</span><span class="bkt"><b>${n}</b><small>${at ? "Opens at " + at : sub}</small></span><span class="bkbest">${best[k] ? `Best ${best[k]}/${k === "scramble" ? 5 : 8}` : ""}</span><span class="bkgo">${bki(on ? "play" : "lock", on ? 26 : 18)}</span>`;
+    r.onclick = () => on ? playArcade(k, n) : toast(at ? `${n} opens at ${at}.` : need ? `The arcade opens at ${need}.` : "Reach today's goal to play."); arc.append(r);
   });
+  calm.append(head("Calm corner", "Always open")); const grid = el("div", "bkgrid"); calm.append(grid);
+  CALM.forEach(([k, n, l]) => {
+    const ok = lv >= l, t = el("button", "bkthumb" + (ok ? "" : " off")), cv = el("canvas"); t.type = "button"; t.append(cv, el("span", "", ok ? n : LEVELS[l][1])); if (!ok) { const x = el("i"); x.innerHTML = bki("lock", 18); t.append(x); }
+    t.setAttribute("aria-label", ok ? n : `${n}. Opens at ${LEVELS[l][1]}`); t.onclick = () => ok ? openCalm(k) : toast(`${n} opens at ${LEVELS[l][1]}.`); grid.append(t);
+    requestAnimationFrame(() => { const d = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W) return; cv.width = W * d; cv.height = H * d; const g = cv.getContext("2d"); g.scale(d, d); calmDraw(g, W, H, 5.2, k, [], true); });
+  });
+  const wn = isAdult() || lv >= FUN_LVL.wrapped ? "" : LEVELS[FUN_LVL.wrapped][1], w = el("button", "bkwrap"); w.type = "button"; w.style.setProperty("--wc", SEASON_COL[seasonNow().idx]);
+  w.innerHTML = `${bki("gift", 28)}<span class="bkt"><b>Atom Wrapped</b><small>${wn ? "Opens at " + wn : "Your reading story so far"}</small></span>${bki(wn ? "lock" : "play", 20)}`; w.onclick = () => wn ? toast(`Wrapped opens at ${wn}.`) : openWrapped();
+  A.append(arc, w); B.append(calm); b.append(A, B);
 }
+function openArcade() { openBreak(); }
+
+/* ---- the three word games ---- */
 async function playArcade(kind, name) {
-  const b = funShow(name); b.append(el("p", "fine", "Loading words…"));
-  let pool; try { pool = await wordPool(); } catch (e) { b.replaceChildren(el("p", "", "The dictionary file isn't here yet. Upload dictionary.json to the site.")); return; }
-  const rounds = kind === "scramble" ? 5 : 8, words = shuf(pool).slice(0, rounds); let r = 0, score = 0;
+  const b = funShow(name); b.classList.add("ag"); b.append(el("p", "fine agwait", "Picking words…"));
+  let pool; try { pool = (await wordPool()).filter(([w, d]) => d.length < 120 && !BADW.test(d) && !d.toLowerCase().includes(w.slice(0, 5))); } catch (e) { b.replaceChildren(el("p", "", "The words didn't load. Check your internet and try again.")); return; }
+  if (!b.isConnected || !b.classList.contains("ag")) return;
+  const rounds = kind === "scramble" ? 5 : 8, words = shuf(pool).slice(0, rounds), marks = []; let key = null;
+  const onKey = e => { if (key && !e.metaKey && !e.ctrlKey && !e.altKey && $("#funDlg").open) key(e); }; document.addEventListener("keydown", onKey); funStop = () => document.removeEventListener("keydown", onKey);
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1), snd = ok => { try { audioInit(); if (settings.sound === false) return; const t = actx.currentTime + .02; if (ok) { tone(660, t, .09, "triangle", .12); tone(880, t + .08, .16, "triangle", .12); } else tone(196, t, .2, "triangle", .12); } catch (e) {} };
   const end = () => {
-    b.replaceChildren(); const best = store.get("pace:arc", {}); if (score > (best[kind] || 0)) { best[kind] = score; store.set("pace:arc", best); } questBump("arc");
-    b.append(el("h3", "", `You got ${score} of ${rounds}`), el("p", "fine", score === rounds ? "Perfect! Atom is impressed." : "Nice work. Try again?"));
-    const again = el("button", "primary", "Play again"), back = el("button", "", "All games"); again.type = back.type = "button"; again.onclick = () => playArcade(kind, name); back.onclick = openArcade; b.append(again, back);
-    if (score === rounds) confetti();
+    key = e => { if (e.key === "Enter") { e.preventDefault(); playArcade(kind, name); } };
+    const score = marks.filter(Boolean).length, best = store.get("pace:arc", {}) || {}, was = best[kind] || 0, top = score === rounds; if (score > was) { best[kind] = score; store.set("pace:arc", best); } questBump("arc");
+    const box = el("div", "agend"), art = el("div", "agart"); b.replaceChildren(box); box.append(art);
+    if (window.AtomWow && !isPlain()) AtomWow.small(art, 220);
+    box.append(el("h3", "", top ? "Perfect!" : `You got ${score} of ${rounds}`), el("p", "fine", top ? "Every word right. Atom is impressed." : was > score ? `Your best is ${was}. Go again?` : score ? "That's your best so far." : "Try another round?"));
+    const again = el("button", "primary", "Play again"), back = el("button", "", "Done"); again.type = back.type = "button"; again.onclick = () => playArcade(kind, name); back.onclick = openBreak; box.append(again, back); if (top) { confetti(); chime(); }
   };
   const next = () => {
-    if (r >= rounds) return end(); const [word, def] = words[r]; b.replaceChildren(); b.append(el("p", "fine", `Round ${r + 1} of ${rounds}`));
-    const msg = el("p", "arcmsg", ""); let done = false;
-    const fin = ok => { if (done) return; done = true; if (ok) score++; msg.textContent = ok ? "Yes!" : `It was “${word}”.`; msg.className = "arcmsg " + (ok ? "good" : "bad"); setTimeout(() => { r++; next(); }, ok ? 650 : 1400); };
+    if (marks.length >= rounds) return end();
+    const [word, def] = words[marks.length], L = word.split(""); let res = null, got = [];
+    const top = el("div", "agtop"), mid = el("div", "agmid"), foot = el("div", "agfoot"), say = el("p", "arcmsg", ""), btn = el("button", "", "Skip"); btn.type = "button";
+    const segs = words.map((_, i) => { const s = el("i", i < marks.length ? (marks[i] ? "ok" : "no") : i === marks.length ? "now" : ""); top.append(s); return s; }); top.append(el("b", "", String(marks.filter(Boolean).length)));
+    mid.append(el("span", "agname", name), el("p", "agclue", cap(def))); foot.append(say, btn); b.replaceChildren(top, mid, foot); mid.classList.add("agin");
+    const go = ok => { if (res === null) return; marks.push(ok); next(); };
+    const fin = ok => { if (res !== null) return; res = ok; snd(ok); buzz(); segs[marks.length].className = ok ? "ok" : "no"; say.textContent = ok ? "Yes!" : `The word is “${word}”.`; say.className = "arcmsg " + (ok ? "good" : "bad"); if (ok) { btn.style.visibility = "hidden"; const n = marks.length; setTimeout(() => { if (marks.length === n && btn.isConnected) go(true); }, 750); } else { btn.textContent = "Next"; btn.className = "primary"; btn.onclick = () => go(false); btn.focus({ preventScroll: true }); } };
+    btn.onclick = () => fin(false);
     if (kind === "scramble") {
-      let s; do { s = shuf(word.split("")); } while (s.join("") === word);
-      const hint = el("p", "", def), slots = el("div", "arcrow"), tiles = el("div", "arcrow"), got = []; b.append(hint, slots, tiles, msg);
-      const paint = () => { slots.replaceChildren(); for (let i = 0; i < word.length; i++) { const x = el("button", "arct" + (got[i] ? "" : " empty"), got[i] ? got[i][1] : ""); x.type = "button"; x.onclick = () => { if (done || !got[i]) return; got.splice(i, 1); paint(); }; slots.append(x); }
-        tiles.replaceChildren(); s.forEach((ch, idx) => { const used = got.some(g => g[0] === idx), x = el("button", "arct" + (used ? " used" : ""), ch); x.type = "button"; x.disabled = used; x.onclick = () => { if (done) return; got.push([idx, ch]); paint(); if (got.length === word.length) { const ans = got.map(g => g[1]).join(""); if (ans === word) fin(true); else { msg.textContent = "Not quite."; msg.className = "arcmsg bad"; setTimeout(() => { if (!done) { got.length = 0; msg.textContent = ""; paint(); } }, 700); } } }; tiles.append(x); }); };
-      paint(); const sk = el("button", "", "Skip"); sk.type = "button"; sk.onclick = () => fin(false); b.append(sk);
-    } else if (kind === "missing") {
-      const k = 1 + Math.floor(Math.random() * (word.length - 2)), ch = word[k], opts = shuf([ch, ...shuf("abcdefghijklmnopqrstuvwxyz".split("").filter(x => x !== ch && !word.includes(x))).slice(0, 3)]);
-      b.append(el("p", "", def), el("p", "arcword", word.slice(0, k) + "_" + word.slice(k + 1)), msg); const row = el("div", "arcrow");
-      opts.forEach(o => { const x = el("button", "arct", o); x.type = "button"; x.onclick = () => { if (!done) { x.classList.add(o === ch ? "right" : "wrong"); if (o === ch) $("#funBody .arcword").textContent = word; fin(o === ch); } }; row.append(x); }); b.append(row);
+      let s; do { s = shuf(L); } while (s.join("") === word); const slots = el("div", "agrow"), tiles = el("div", "agrow"); mid.append(slots, tiles);
+      const S = L.map((_, i) => { const x = el("button", "agt slot"); x.type = "button"; x.onclick = () => { if (res === null && got.length > i) { got.splice(i, 1); paint(); } }; slots.append(x); return x; });
+      const T = s.map((ch, i) => { const x = el("button", "agt", ch); x.type = "button"; x.onclick = () => put(i); tiles.append(x); return x; });
+      const paint = () => { S.forEach((x, i) => { const on = i < got.length; x.textContent = on ? s[got[i]] : ""; x.classList.toggle("full", on); x.setAttribute("aria-label", on ? s[got[i]] + ", take back" : "empty"); }); T.forEach((x, i) => { x.classList.toggle("gone", got.includes(i)); x.disabled = got.includes(i); }); };
+      const put = i => {
+        if (res !== null || got.includes(i) || got.length >= L.length) return; const from = T[i].getBoundingClientRect(); got.push(i); paint(); buzz(); const to = S[got.length - 1], r = to.getBoundingClientRect(); if (to.animate && !settings.motion) to.animate([{ transform: `translate(${from.left - r.left}px,${from.top - r.top}px)` }, { transform: "none" }], { duration: 190, easing: "cubic-bezier(.2,.9,.2,1)" });
+        if (got.length < L.length) return; if (got.map(k => s[k]).join("") === word) { S.forEach(x => x.classList.add("right")); return fin(true); }
+        snd(false); slots.classList.remove("shake"); void slots.offsetWidth; slots.classList.add("shake"); setTimeout(() => { if (res === null) { got = []; paint(); } }, 600);
+      };
+      paint(); key = e => { if (e.key === "Enter" && res === false) { e.preventDefault(); go(false); } else if (e.key === "Backspace") { e.preventDefault(); if (res === null && got.length) { got.pop(); paint(); } } else if (/^[a-z]$/i.test(e.key)) { const i = s.findIndex((c, k) => c === e.key.toLowerCase() && !got.includes(k)); if (i >= 0) { e.preventDefault(); put(i); } } };
     } else {
-      const others = shuf(pool.filter(p => p[0] !== word)).slice(0, 3).map(p => p[0]), opts = shuf([word, ...others]);
-      b.append(el("p", "", def), msg); opts.forEach(o => { const x = el("button", "arcopt", o); x.type = "button"; x.onclick = () => { if (!done) { x.classList.add(o === word ? "right" : "wrong"); fin(o === word); } }; b.append(x); });
+      const miss = kind === "missing"; let opts, right;
+      if (miss) { const g = 1 + Math.floor(Math.random() * (L.length - 2)), fits = c => !!DICT.d[word.slice(0, g) + c + word.slice(g + 1)]; right = L[g]; opts = shuf([right, ...shuf("abcdefghijklmnopqrstuvwxyz".split("").filter(c => c !== right && !word.includes(c) && !fits(c))).slice(0, 3)]); const w = el("div", "agword"); L.forEach((c, i) => w.append(el("span", i === g ? "hole" : "", i === g ? "" : c))); mid.append(w); }
+      else { right = word; opts = shuf([word, ...shuf(pool.filter(p => p[0] !== word)).slice(0, 3).map(p => p[0])]); }
+      const row = el("div", miss ? "agrow four" : "aglist"); mid.append(row);
+      const B = opts.map(o => { const x = el("button", miss ? "agt" : "agopt", o); x.type = "button"; x.onclick = () => { if (res !== null) return; B.forEach((y, i) => { if (opts[i] === right) y.classList.add("right"); else if (y === x) y.classList.add("wrong"); }); const h = $("#funBody .hole"); if (h) { h.textContent = right; h.classList.add(o === right ? "ok" : "no"); } fin(o === right); }; row.append(x); return x; });
+      key = e => { if (e.key === "Enter" && res === false) { e.preventDefault(); go(false); } else if (miss) { const i = opts.indexOf(e.key.toLowerCase()); if (i >= 0) B[i].click(); } else if (/^[1-4]$/.test(e.key)) B[+e.key - 1].click(); };
     }
   };
   next();
 }
-/* Calm corner */
+
+/* ---- quiet scenes. Everything is worked out from the clock, so nothing drifts or stutters ---- */
 const CALM = [["breathe", "Breathe", 0], ["snow", "Snow", 5], ["ripples", "Ripples", 10], ["lava", "Lava lamp", 15], ["stars", "Stars", 20], ["rain", "Rain", 25]];
-function calmScene(cv, kind, hint) {
-  const dpr = Math.min(2, devicePixelRatio || 1), W = cv.width = cv.clientWidth * dpr, H = cv.height = cv.clientHeight * dpr, g = cv.getContext("2d"); let raf = 0, alive = true; const R = Math.random;
-  const rings = [], add = (x, y) => rings.push({ x, y, t: 0 }); cv.onpointerdown = e => { const r = cv.getBoundingClientRect(); add((e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr); };
-  const fl = Array.from({ length: 110 }, () => ({ x: R() * W, y: R() * H, r: (1 + R() * 3) * dpr, v: (.4 + R() * 1) * dpr, p: R() * 6 }));
-  const st = Array.from({ length: 220 }, () => ({ x: (R() - .5) * W, y: (R() - .5) * H, z: R() * W, s: R() }));
-  const bl = Array.from({ length: 6 }, (_, i) => ({ x: R(), y: R(), r: .16 + R() * .12, p: R() * 6, h: [330, 20, 280, 10, 300, 40][i] }));
-  const dr = Array.from({ length: 90 }, () => ({ x: R() * W, y: R() * H, v: (9 + R() * 10) * dpr, l: (12 + R() * 18) * dpr }));
-  let last = 0; const t0 = performance.now();
-  (function tick(t) {
-    if (!alive) return; const e = (t - t0) / 1000;
-    if (kind === "snow") { g.fillStyle = "#0e1a30"; g.fillRect(0, 0, W, H); g.fillStyle = "#fff"; fl.forEach(f => { f.y += f.v; f.x += Math.sin(e + f.p) * .6 * dpr; if (f.y > H) { f.y = -5; f.x = R() * W; } g.globalAlpha = .5 + .5 * Math.min(1, f.r / (3 * dpr)); g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill(); }); g.globalAlpha = 1; }
-    else if (kind === "stars") { g.fillStyle = "#050814"; g.fillRect(0, 0, W, H); st.forEach(s => { s.z -= .8 * dpr; if (s.z <= 1) { s.z = W; s.x = (R() - .5) * W; s.y = (R() - .5) * H; } const k = W / s.z, x = W / 2 + s.x * k * .5, y = H / 2 + s.y * k * .5; g.globalAlpha = Math.min(1, k * .6) * (.6 + .4 * Math.sin(e * 2 + s.s * 9)); g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y, Math.max(.4, k * dpr * .9), 0, 7); g.fill(); }); g.globalAlpha = 1; }
-    else if (kind === "lava") { g.fillStyle = "#1a0a2a"; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "lighter"; bl.forEach(b => { const x = (.5 + .38 * Math.sin(e * .25 + b.p)) * W, y = (.5 + .42 * Math.sin(e * .19 + b.p * 2)) * H, rr = b.r * Math.max(W, H), gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, `hsla(${b.h},90%,60%,.75)`); gr.addColorStop(1, `hsla(${b.h},90%,50%,0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); }); g.globalCompositeOperation = "source-over"; }
-    else if (kind === "ripples" || kind === "rain") {
-      g.fillStyle = kind === "rain" ? "#0b1220" : "#0a2a3a"; g.fillRect(0, 0, W, H);
-      if (kind === "ripples" && t - last > 1300) { last = t; add(R() * W, R() * H); }
-      if (kind === "rain") { g.strokeStyle = "rgba(170,200,255,.6)"; g.lineWidth = dpr; dr.forEach(d => { d.y += d.v; if (d.y > H) { if (R() < .35) add(d.x, H * (.8 + R() * .2)); d.y = -d.l; d.x = R() * W; } g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(d.x - 2 * dpr, d.y + d.l); g.stroke(); }); }
-      g.lineWidth = 2 * dpr; for (let i = rings.length - 1; i >= 0; i--) { const q = rings[i]; q.t += kind === "rain" ? .03 : .012; if (q.t > 1) { rings.splice(i, 1); continue; } g.strokeStyle = `rgba(190,230,255,${1 - q.t})`; g.beginPath(); g.ellipse(q.x, q.y, q.t * 150 * dpr, q.t * (kind === "rain" ? 40 : 150) * dpr, 0, 0, 7); g.stroke(); }
+const calmR = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+function calmBreath(e) { const p = e % 14, ease = x => .5 - .5 * Math.cos(x * Math.PI); return p < 4 ? [ease(p / 4), "Breathe in"] : p < 8 ? [1, "Hold"] : [1 - ease((p - 8) / 6), "Breathe out"]; }
+function calmDraw(g, w, h, e, kind, taps, small) {
+  const z = small ? .4 : 1, sky = (a, b) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(0, 0, w, h); }, dot = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  const ring = (x, y, p, rx, ry) => { if (p <= 0 || p >= 1) return; const k = 1 - (1 - p) * (1 - p); g.strokeStyle = `rgba(191,230,255,${(1 - p) * .9})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, rx * k, ry * k, 0, 0, 7); g.stroke(); };
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+  if (kind === "snow") {
+    sky("#0b1630", "#2c4270"); ["#48618f", "#7c93bd", "#c3d2ea"].forEach((c, k) => { const y = h * (.8 + k * .06), up = h * (.07 - k * .015); g.fillStyle = c; g.beginPath(); g.moveTo(0, h); for (let n = 0; n <= 20; n++) g.lineTo(n / 20 * w, y - up * Math.sin(n / 20 * 4.2 + k * 2.1)); g.lineTo(w, h); g.fill(); });
+    for (let i = 0; i < (small ? 34 : 130); i++) { const y = (calmR(i, 1) + e * (.035 + calmR(i, 3) * .05)) % 1.06 - .03, x = calmR(i, 0) + Math.sin(e * .7 + calmR(i, 4) * 6) * .02, b = calmR(i, 2); g.fillStyle = `rgba(255,255,255,${.45 + b * .5})`; dot(x * w, y * h, (1.2 + b * 3) * (small ? .6 : 1)); }
+  } else if (kind === "stars") {
+    sky("#03060f", "#0c1230"); for (let i = 0; i < (small ? 70 : 240); i++) { const s = 1 - (calmR(i, 2) + e * .035) % 1, k = .5 / Math.max(.02, s), x = w / 2 + (calmR(i, 0) - .5) * w * k * 1.2, y = h / 2 + (calmR(i, 1) - .5) * h * k * 1.2; if (x < -4 || x > w + 4 || y < -4 || y > h + 4) continue; g.fillStyle = `rgba(255,255,255,${Math.min(1, (1 - s) * 2.4) * (.65 + .35 * Math.sin(e * 2 + i))})`; dot(x, y, Math.min(3.6, .5 + k * .5) * (small ? .7 : 1)); }
+  } else if (kind === "lava") {
+    sky("#1a0a2a", "#2b0c3c"); g.globalCompositeOperation = "lighter"; [331, 18, 281, 11, 299, 36].forEach((hue, i) => { const p = calmR(i, 5) * 6, x = (.5 + .38 * Math.sin(e * .25 + p)) * w, y = (.5 + .42 * Math.sin(e * .19 + p * 2)) * h, r = (.2 + calmR(i, 6) * .13) * Math.max(w, h), q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `hsla(${hue},90%,58%,.8)`); q.addColorStop(1, `hsla(${hue},90%,50%,0)`); g.fillStyle = q; dot(x, y, r); }); g.globalCompositeOperation = "source-over";
+  } else if (kind === "ripples") {
+    sky("#0a2a3a", "#0d4457"); const now = Math.floor(e / 1.5); for (let n = 0; n < 4; n++) { const i = now - n; if (i < 0) continue; const p = (e - i * 1.5) / 4.5, x = calmR(i, 7) * w, y = calmR(i, 8) * h; ring(x, y, p, 210 * z, 210 * z); ring(x, y, p - .12, 210 * z, 210 * z); }
+    taps.forEach(t => { for (let n = 0; n < 3; n++) ring(t.x, t.y, (e - t.t) / 3.4 - n * .12, 250, 250); });
+  } else if (kind === "rain") {
+    sky("#0b1220", "#1c2a44"); g.strokeStyle = "rgba(170,200,255,.5)"; g.lineWidth = small ? .8 : 1.3; g.beginPath(); for (let i = 0; i < (small ? 26 : 110); i++) { const y = ((calmR(i, 2) + e * (.75 + calmR(i, 1) * .6)) % 1.15 - .08) * h, x = calmR(i, 0) * w; g.moveTo(x, y); g.lineTo(x - 2.5 * z, y + (14 + calmR(i, 3) * 20) * z); } g.stroke();
+    for (let i = 0; i < (small ? 5 : 16); i++) { const q = e / 1.1 + calmR(i, 4), n = Math.floor(q); ring(calmR(i + n * 31, 5) * w, h * (.8 + calmR(i + n * 17, 6) * .18), q - n, 34 * z, 9 * z); } taps.forEach(t => ring(t.x, t.y, (e - t.t) / 1.4, 90, 26));
+  } else {
+    sky("#0b1020", "#1a2350"); const b = calmBreath(small ? 3.2 : e)[0], r = Math.min(w, h) * (.15 + .2 * b); for (let k = 3; k >= 0; k--) { const s = r * (1 + k * .28 * (.4 + .6 * b)), q = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, s); q.addColorStop(0, `rgba(140,200,255,${k ? .1 : .95})`); q.addColorStop(1, `rgba(80,120,255,${k ? .08 : .55})`); g.fillStyle = q; dot(w / 2, h / 2, s); }
+  }
+}
+function openCalm(first) {
+  const b = funShow("Calm corner", true), cv = el("canvas", "calmcv"), hint = el("p", "calmhint"), row = el("div", "fchips calmrow"), g = cv.getContext("2d"), lv = isAdult() ? 99 : lvlNow(); let cur = first || "breathe", taps = [], t0 = performance.now(), raf = 0, alive = true, W = 0, H = 0, said = "";
+  b.append(cv, hint, row); const e = () => (performance.now() - t0) / 1000;
+  const pick = k => { cur = k; taps = []; t0 = performance.now(); said = ""; hint.textContent = k === "ripples" || k === "rain" ? "Touch the water" : ""; hint.classList.toggle("low", true); row.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.k === k)); };
+  CALM.forEach(([k, n, l]) => { const ok = lv >= l, c = el("button", "fchip" + (ok ? "" : " off"), n); c.type = "button"; c.dataset.k = k; c.onclick = () => ok ? pick(k) : toast(`${n} opens at ${LEVELS[l][1]}.`); row.append(c); });
+  cv.onpointerdown = q => { const r = cv.getBoundingClientRect(), k = W / Math.max(1, r.width); taps = taps.filter(t => e() - t.t < 4).concat({ x: (q.clientX - r.left) * k, y: (q.clientY - r.top) * k, t: e() }); if (cur !== "breathe") hint.textContent = ""; };
+  (function tick() {
+    if (!alive) return; const d = Math.min(2, devicePixelRatio || 1); if (cv.clientWidth !== W || cv.clientHeight !== H) { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; } g.setTransform(d, 0, 0, d, 0, 0); if (W) calmDraw(g, W, H, e(), cur, taps, false);
+    if (cur === "breathe") { const s = calmBreath(e())[1]; if (s !== said) { said = s; hint.textContent = s; if (hint.animate) hint.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500 }); } } raf = requestAnimationFrame(tick);
+  })();
+  pick(cur); funStop = () => { alive = false; cancelAnimationFrame(raf); };
+}
+
+/* ---- Wrapped: tap to go on, tap the left side to go back ---- */
+function wrapCard(d) {
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const g = c.getContext("2d"), F = '"New York",ui-serif,Georgia,serif', S = "system-ui,sans-serif", gr = g.createLinearGradient(0, 0, 1080, 1350);
+  gr.addColorStop(0, SEASON_COL[d.se.idx]); gr.addColorStop(.55, "#3a1d5c"); gr.addColorStop(1, "#14101f"); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1350); g.fillStyle = "#fff"; g.textAlign = "center";
+  const T = (t, x, y, font, a, max) => { g.font = font; g.globalAlpha = a || 1; g.fillText(t, x, y, max || 960); g.globalAlpha = 1; };
+  T(settings.name ? settings.name + "’s reading" : "My reading", 540, 170, "700 82px " + F); T(d.per === "all" ? "All time" : `Season ${d.se.n}: ${d.se.name}`, 540, 235, "500 42px " + S, .8);
+  [[fmt(d.w), "words"], [hm(d.ms), "reading"], [String(d.days), "days read"], [String(d.longest), "day streak"]].forEach(([v, l], i) => { const x = i % 2 ? 790 : 290, y = 520 + Math.floor(i / 2) * 250; T(v, x, y, "700 112px " + F, 1, 440); T(l, x, y + 62, "500 42px " + S, .8); });
+  if (d.top) { T("Top book", 540, 1010, "500 40px " + S, .8); T(d.top.t.length > 30 ? d.top.t.slice(0, 29) + "…" : d.top.t, 540, 1075, "700 58px " + F); }
+  T("Atom · Made FOR STEM Launch", 540, 1285, "500 36px " + S, .75); return c;
+}
+function openWrapped() {
+  const b = funShow("", "story"); let per = "season", i = 0, d, sl, total = 1, card = null; const segs = el("div", "wxsegs"), pick = el("button", "wxpick"), stage = el("div", "wxstage"); pick.type = "button"; b.append(segs, pick, stage);
+  const load = () => { d = wrapData(per); sl = wrapSlides(d); total = d.w > 0 ? sl.length + 1 : 1; i = 0; card = null; b.style.setProperty("--wc", SEASON_COL[d.se.idx]); pick.textContent = per === "all" ? "All time" : "This season"; pick.setAttribute("aria-label", "Showing " + pick.textContent + ". Tap to switch"); draw(); };
+  const draw = () => {
+    segs.replaceChildren(...Array.from({ length: total }, (_, k) => el("i", k <= i ? "on" : ""))); stage.replaceChildren(); const box = el("div", "wxslide"); stage.append(box); b.dataset.k = i % 3;
+    if (i < sl.length) {
+      const [a, big, c] = sl[i], n = el("b", "wxbig" + (big.length > 9 ? " sm" : ""), big); box.append(el("span", "wxa", a)); if (big) box.append(n); box.append(el("span", "wxc", c)); const at = el("div", "wxatom"); box.append(at); try { at.append($("#rwPv .pvimg") ? $("#rwPv .pvimg").cloneNode() : Object.assign(new Image(), { src: "atom-rocket.png", alt: "" })); } catch (e) {}
+      if (i === 0 && total > 1) box.append(el("small", "", matchMedia("(pointer:fine)").matches ? "Click to keep going" : "Tap to keep going")); if (/^[\d,]+$/.test(big)) animNum(n, parseInt(big.replace(/,/g, ""), 10), fmt);
     } else {
-      g.fillStyle = "#0b1020"; g.fillRect(0, 0, W, H); const ph = e % 14, rr = Math.min(W, H) * (ph < 4 ? .12 + .2 * (ph / 4) : ph < 8 ? .32 : .32 - .2 * ((ph - 8) / 6)), gr = g.createRadialGradient(W / 2, H / 2, rr * .2, W / 2, H / 2, rr);
-      gr.addColorStop(0, "rgba(140,200,255,.9)"); gr.addColorStop(1, "rgba(80,120,255,.15)"); g.fillStyle = gr; g.beginPath(); g.arc(W / 2, H / 2, rr, 0, 7); g.fill();
-      hint.textContent = ph < 4 ? "Breathe in" : ph < 8 ? "Hold" : "Breathe out";
+      card = card || wrapCard(d); card.className = "wxcard"; const sv = el("button", "wxsave", "Save or send"); sv.type = "button"; box.append(card, sv);
+      sv.onclick = e => { e.stopPropagation(); card.toBlob(async bl => { const f = new File([bl], "my-reading.png", { type: "image/png" }); try { if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia("(pointer:coarse)").matches) { await navigator.share({ files: [f] }); return; } } catch (x) { return; } const u = URL.createObjectURL(bl), a = el("a"); a.href = u; a.download = "my-reading.png"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }); };
     }
-    raf = requestAnimationFrame(tick);
-  })(t0);
-  return () => { alive = false; cancelAnimationFrame(raf); };
+  };
+  const move = k => { const n = i + k; if (n < 0 || n >= total) return; i = n; buzz(); draw(); };
+  stage.onclick = e => { const r = stage.getBoundingClientRect(); move((e.clientX - r.left) < r.width * .3 ? -1 : 1); }; pick.onclick = () => { per = per === "all" ? "season" : "all"; load(); };
+  const onKey = e => { if (e.key === "ArrowRight" || e.key === " ") { if (e.target.tagName === "BUTTON" && e.key === " ") return; e.preventDefault(); move(1); } else if (e.key === "ArrowLeft") move(-1); }; document.addEventListener("keydown", onKey); funStop = () => document.removeEventListener("keydown", onKey);
+  load();
 }
-function openCalm() {
-  const b = funShow("Calm corner", true), cv = el("canvas", "calmcv"), hint = el("p", "calmhint"), row = el("div", "fchips calmrow");
-  let cur = "breathe", stop = null; b.append(cv, hint, row);
-  const go = k => { if (stop) stop(); cur = k; hint.textContent = k === "breathe" ? "" : "Tap the screen."; if (k === "stars" || k === "lava" || k === "snow") hint.textContent = ""; stop = calmScene(cv, k, hint); funStop = stop; row.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.k === k)); };
-  CALM.forEach(([k, n, lv]) => { const ok = isAdult() || lvlNow() >= lv, c = el("button", "fchip", ok ? n : "🔒 " + n); c.type = "button"; c.dataset.k = k; c.onclick = () => ok ? go(k) : toast(`${n} unlocks at ${LEVELS[lv][1]}.`); row.append(c); });
-  requestAnimationFrame(() => go("breathe"));
-}
+/*END-BREAK*/
 /* updates: compare this page's build with the newest one online */
 const BUILD = (document.querySelector('meta[name="atom-build"]') || {}).content || "";
 function swSettle(r, ms) { // wait for a new worker to finish installing
@@ -7692,11 +7958,11 @@ globalThis.NATR = (function () {
   function tidy(m) { return String(m).replace(/ to unlock this\b.*$/, "").replace(/\. Keep reading!$/, "").replace(/ rank$/, ""); }
 
   /* ---- books ---- */
-  function info(m) { var p = bookPct(m); return { id: m.id, title: m.title, author: m.author || "", pct: m.done && !p.left ? 100 : p.pct, pos: p.pos, total: p.total, mins: Math.max(p.left ? 1 : 0, Math.round(p.left / wpm)), state: shelfState(m), color: m.k == null ? parseInt(hash(m.title), 36) % 6 : m.k % 6, cover: !!m.hascover, goal: m.goal || "" }; }
+  function info(m) { var p = bookPct(m); return { id: m.id, title: m.title, author: m.author || "", pct: m.done && !p.left ? 100 : p.pct, pos: p.pos, total: p.total, mins: Math.max(p.left ? 1 : 0, Math.round(p.left / wpm * PACE)), state: shelfState(m), color: m.k == null ? parseInt(hash(m.title), 36) % 6 : m.k % 6, cover: !!m.hascover, goal: m.goal || "" }; }
   function cur1() { return libSorted()[0]; }
   function readerState() {
     var k = chapterIndexAt(cur), ce = chapters.length ? (chapters[k + 1] ? chapters[k + 1].start : tokens.length) : tokens.length;
-    return { pos: cur, words: sessionWords, day: dayW(todayKey()), goal: goalTarget(), chapter: chapters.length > 1 ? k : -1, minsLeft: Math.round((tokens.length - cur) / wpm), chapterLeft: Math.round((ce - cur) / wpm), wpm: wpm, cap: speedCap() };
+    return { pos: cur, words: sessionWords, day: dayW(todayKey()), goal: goalTarget(), chapter: chapters.length > 1 ? k : -1, minsLeft: Math.round((tokens.length - cur) / wpm * PACE), chapterLeft: Math.round((ce - cur) / wpm * PACE), wpm: wpm, cap: speedCap() };
   }
   function days(n) { var o = [], now = new Date(); for (var i = n - 1; i >= 0; i--) { var d = new Date(now); d.setDate(d.getDate() - i); o.push(d); } return o; }
 
@@ -7759,14 +8025,14 @@ globalThis.NATR = (function () {
     books: function () { return JSON.stringify(libSorted().map(info)); },
     /* title, author, cover number, [{title,text}] -> tokens; the app keeps the text in its own file */
     add: function (title, author, k, json, hasCover, libId) {
-      var chs = JSON.parse(json), o = [], c = []; chs.forEach(function (x) { var s = o.length; addText(x.text, o); if (o.length > s && x.title) c.push({ title: String(x.title), start: s, depth: 0 }); });
-      if (!o.length) return "{}"; if (o.length) o[o.length - 1].end = true; if (c.length === 1) c = []; if (c.length && c[0].start > 0) c.unshift({ title: "Beginning", start: 0, depth: 0 });
+      var chs = JSON.parse(json), bk = chs.length === 1 && !chs[0].title ? bookFromText(String(chs[0].text || "")) : bookFromSegs(chs.map(function (x) { return { title: x.title || "", text: x.text || "", loose: !!x.loose }; })), o = bk.tokens, c = bk.chapters;
+      if (!o.length) return "{}"; o[o.length - 1].end = true;
       title = String(title || "My text").trim().slice(0, 120) || "My text";
       var id = hash(title + "|" + o.length + "|" + o.slice(0, 60).map(function (t) { return t.w; }).join(" ")), m = lib.find(function (x) { return x.id === id; });
       if (!m) { m = { id: id, title: title, added: Date.now(), opened: 0 }; lib.push(m); }
-      m.title = title; m.total = o.length; m.nch = c.length; if (author) m.author = author; if (k >= 0) m.k = k; if (hasCover) m.hascover = 1; saveLib();
+      m.title = title; m.total = o.length; m.nch = c.length; if (bk.start) m.start = bk.start; else delete m.start; if (author) m.author = author; if (k >= 0) m.k = k; if (hasCover) m.hascover = 1; saveLib();
       if (libId) { var g = store.get("pace:cl", {}); g[libId] = id; store.set("pace:cl", g); }
-      return JSON.stringify({ id: id, title: title, text: o.map(function (t) { return t.w + (t.end ? "\n" : " "); }).join(""), chapters: c, total: o.length });
+      return JSON.stringify({ id: id, title: title, text: tokText(o), chapters: c, total: o.length });
     },
     have: function () { return JSON.stringify(store.get("pace:cl", {})); },
     remove: function (id) { lib = lib.filter(function (x) { return x.id !== id; }); saveLib(); ["pos", "bm", "rd", "jr"].forEach(function (k) { store.del("pace:" + k + ":" + id); }); delete stats.books[id]; store.set("pace:stats", stats); return "ok"; },
@@ -7775,10 +8041,10 @@ globalThis.NATR = (function () {
       var m = lib.find(function (x) { return x.id === id; }); if (!m) return "{}";
       if (!m.opened && !store.get("pace:pos:" + id, 0)) questBump("newb");
       tokens = tokensFromText(text); chapters = JSON.parse(chs || "[]"); bookId = id; docKey = "pace:pos:" + id;
-      cur = Math.max(0, Math.min(store.get(docKey, 0), tokens.length - 1)); bms = store.get("pace:bm:" + id, []);
-      readRanges = store.get("pace:rd:" + id, null); if (!Array.isArray(readRanges)) readRanges = cur > 0 ? [[0, cur - 1]] : [];
+      cur = Math.max(0, Math.min(store.get(docKey, m.start || 0), tokens.length - 1)); bms = store.get("pace:bm:" + id, []);
+      readRanges = store.get("pace:rd:" + id, null); if (!Array.isArray(readRanges)) readRanges = cur > (m.start || 0) ? [[m.start || 0, cur - 1]] : [];
       shownWords = sessionWords = playedMs = wordsSince = sessBacks = coachMark = 0; m.opened = Date.now(); saveLib();
-      return pack(Object.assign(readerState(), { id: id, title: m.title, total: tokens.length, marks: bms.map(function (b) { return b.i; }), chapters: chapters.map(function (c, i) { return { i: i, title: c.title, start: c.start, mins: Math.round(((chapters[i + 1] ? chapters[i + 1].start : tokens.length) - c.start) / wpm) }; }) }));
+      return pack(Object.assign(readerState(), { id: id, title: m.title, total: tokens.length, start: m.start || 0, marks: bms.map(function (b) { return b.i; }), chapters: chapters.map(function (c, i) { return { i: i, title: c.title, start: c.start, mins: Math.round(((chapters[i + 1] ? chapters[i + 1].start : tokens.length) - c.start) / wpm * PACE) }; }) }));
     },
     /* words a...b were just shown, over ms of reading; run = ms since play was tapped */
     read: function (a, b, ms, run) {
@@ -7786,8 +8052,8 @@ globalThis.NATR = (function () {
       var nw = newWordsIn(a, b), k0 = chapterIndexAt(a), v = { recap: null, finished: null }; markRead(a, b); shownWords += b - a + 1; sessionWords += nw; playedMs += ms; playing = false;
       cur = Math.min(tokens.length - 1, b + 1); questMax("run", run || 0); commitStats(Math.min(ms, 600000), nw); save();
       var end = b >= tokens.length - 1, k1 = chapterIndexAt(cur), ask = null;
-      if (chapters.length > 1 && (k1 > k0 || end)) { questBump("chap"); var cs = chapters[k0].start, ce = chapters[k0 + 1] ? chapters[k0 + 1].start : tokens.length; if (ce - cs >= 200 && readFrac(cs, ce) >= .6) ask = chapters[k0].title; }
-      if (end) { questBump("chap"); var was = (curMeta() || {}).done; finishBook(); var m = curMeta(); if (m && m.done && !was) { var bk = stats.books[m.id] || {}, ks = Object.keys(bk).sort(); v.finished = { title: m.title, words: ks.reduce(function (s, k) { return s + bk[k]; }, 0), days: ks.length ? Math.max(1, Math.round((keyToDate(todayKey()) - keyToDate(ks[0])) / 864e5) + 1) : 1, books: stats.finished || 1, wpm: playedMs > 10000 ? Math.round(shownWords / (playedMs / 60000)) : 0 }; if (ask === null) ask = ""; } else v.ended = true; }
+      if (chapters.length > 1 && (k1 > k0 || end)) { questBump("chap"); var cs = chapters[k0].start, ce = chapters[k0 + 1] ? chapters[k0 + 1].start : tokens.length; if (ce - cs >= 200 && readFrac(cs, ce) >= .6 && !BK_INTRO.test(chapters[k0].title)) ask = chapters[k0].title; }
+      if (end) { questBump("chap"); var was = (curMeta() || {}).done; finishBook(); var m = curMeta(); if (m && m.done && !was) { var bk = stats.books[m.id] || {}, ks = Object.keys(bk).sort(); v.finished = { title: m.title, words: ks.reduce(function (s, k) { return s + bk[k]; }, 0), days: ks.length ? Math.max(1, Math.round((keyToDate(todayKey()) - keyToDate(ks[0])) / 864e5) + 1) : 1, books: stats.finished || 1, wpm: playedMs > 10000 ? Math.round(shownWords / (playedMs / 60000)) : 0 }; ask = m.title; } else v.ended = true; }
       if (ask !== null && recapOn()) v.recap = { chapter: ask, ask: RECAP_P[(journal(bookId).length + (parseInt(hash(bookId), 36) || 0)) % RECAP_P.length] };
       return pack(Object.assign(readerState(), v));
     },
