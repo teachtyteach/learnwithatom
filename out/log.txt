@@ -1,0 +1,42 @@
+Xcode 26.6
+Build version 17F113
+    iPad,    iPad Air 11-inch,    iPad Air 13-inch,    iPad mini,    iPad Pro 11-inch,    iPad Pro 13-inch,    iPhone 16e,    iPhone 17,    iPhone 17 Pro,    iPhone 17 Pro Max,    iPhone 17e,    iPhone Air,SIM OK
+com.teachtyteach.atom: 5777
+com.teachtyteach.atom: 6808
+com.teachtyteach.atom: 7544
+com.teachtyteach.atom: 8037
+com.teachtyteach.atom: 8068
+com.teachtyteach.atom: 8839
+com.teachtyteach.atom: 9093
+com.teachtyteach.atom: 9683
+com.teachtyteach.atom: 9999
+com.teachtyteach.atom: 10301
+com.teachtyteach.atom: 10889
+com.teachtyteach.atom: 11062
+com.teachtyteach.atom: 11683
+com.teachtyteach.atom: 11948
+com.teachtyteach.atom: 12522
+com.teachtyteach.atom: 12572
+com.teachtyteach.atom: 13168
+2026-12-24 12:21:01.467 Df Atom[13168:a7a4] (Foundation) ATOM takeoff showed 55 of 77 pictures
+no iPhone SE (3rd generation)
+com.teachtyteach.atom: 15429
+com.teachtyteach.atom: 15639
+com.teachtyteach.atom: 15675
+com.teachtyteach.atom: 15931
+com.teachtyteach.atom: 16292
+2026-12-24 12:25:11.145 Df Atom[15675:d1a0] (Foundation) ATOM takeoff showed 25 of 77 pictures
+REL OK  27M
+TAPS exit 0
+MISSING 7
+MISSING 7
+MISSING 7
+MISSING Check
+no word link
+MISSING The Open Window
+MISSING Read
+MISSING Pause
+MISSING Define
+MISSING Math
+done
+MISSING Finish your starting
