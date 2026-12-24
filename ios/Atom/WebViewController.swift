@@ -7,7 +7,7 @@ import WebKit
 /// The site saves itself for offline use, so after the first launch the app works without internet.
 final class WebViewController: UIViewController {
     static let home = URL(string: "https://learnwithatom.org")!
-    var startPath = "/math/"
+    var startPath = "/"
 
     private var webView: WKWebView!
     private let cover = CoverView()
@@ -117,6 +117,7 @@ final class WebViewController: UIViewController {
       var at = function (ms, f) { setTimeout(function () { try { f(); } catch (e) {} }, ms); };
       if (location.pathname === '/math/') { at(5000, function () { S.welcomed = true; S.name = 'Maya'; S.whatsVer = WHATS_VER; save(); document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); }); goTab('play'); });
         at(17000, function () { document.querySelector('.urow').click(); }); at(29000, function () { goTab('home'); }); at(41000, function () { location.replace('/read/'); }); }
+      if (location.pathname === '/') { at(3000, function () { var n = document.querySelector('.welcome input, input'); n.value = 'Maya'; n.dispatchEvent(new Event('input', { bubbles: true })); var B = Array.from(document.querySelectorAll('button')); B.find(function (b) { return b.textContent.trim() === 'Adult'; }).click(); at(400, function () { B.find(function (b) { return b.textContent.trim() === "Let's go"; }).click(); }); }); at(6000, function () { document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); }); }); at(24000, function () { location.replace('/math/'); }); }
       if (location.pathname === '/read/') at(4000, function () { document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); }); Array.from(document.querySelectorAll('button')).find(function (b) { return b.offsetParent && b.textContent.trim() === 'Rewards'; }).click(); });
     })();
     """
@@ -130,7 +131,7 @@ final class WebViewController: UIViewController {
 
     /// Home, Reading and Math are separate pages. Hold a picture of the old one until the new one is ready, so there is never a blank flash.
     private func holdPicture() {
-        guard loaded, still == nil, let picture = webView.snapshotView(afterScreenUpdates: false) else { return }
+        guard loaded, cover.isHidden, still == nil, let picture = webView.snapshotView(afterScreenUpdates: false) else { return }
         picture.frame = webView.frame
         picture.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.insertSubview(picture, aboveSubview: webView)
@@ -138,6 +139,14 @@ final class WebViewController: UIViewController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self, weak picture] in
             if let self, let picture, self.still === picture { self.dropPicture() }
         }
+    }
+
+    /// Uncovers the page, unless it is already on its way to another one.
+    private func showPage() {
+        guard !webView.isLoading || webView.estimatedProgress > 0.8, !cover.isShowingProblem else { return }
+        loaded = true
+        cover.hide()
+        dropPicture()
     }
 
     private func dropPicture() {
@@ -198,7 +207,7 @@ extension WebViewController: WKScriptMessageHandler {
         switch action {
         case "buzz": haptics.play(ms: (body["ms"] as? NSNumber)?.intValue ?? 0, count: (body["n"] as? NSNumber)?.intValue ?? 1)
         case "print": printPage()
-        case "ready": dropPicture()
+        case "ready": DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in self?.showPage() }
         default: break
         }
     }
@@ -234,8 +243,8 @@ extension WebViewController: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         loaded = true
-        cover.hide()
-        dropPicture()
+        // the page says "ready" once it is drawn; this is only for when it doesn't
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.showPage() }
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { failed(error) }

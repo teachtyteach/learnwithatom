@@ -281,7 +281,7 @@
 .sheet .xcard .xrar[data-r=uncommon]{color:#46d17f}.sheet .xcard .xrar[data-r=rare]{color:#4aa3ff}.sheet .xcard .xrar[data-r=epic]{color:#b86bff}.sheet .xcard .xrar[data-r=legendary]{color:#ffbf45}.sheet .xcard .xrar[data-r=limited]{color:#ff5fa8}
 </style>
 <style id="lookCss"></style>
-<meta name="atom-build" content="fb5c15096d"><!--ATOM-GEAR--><script>/* Season pass gear, second take (Dec 2026). Drawn on Atom's head itself: 0,0 is the middle of his face, his head runs -37 to 37.
+<meta name="atom-build" content="26e65feec6"><!--ATOM-GEAR--><script>/* Season pass gear, second take (Dec 2026). Drawn on Atom's head itself: 0,0 is the middle of his face, his head runs -37 to 37.
    Eyes sit near (-16,0) and (16,0). Anything with opacity under .45 is a glow and gets no outline. */
 var NEWG = (function () {
   var lg = function (id, a, st) { return '<linearGradient id="' + id + '" ' + (a || 'x1="0" y1="0" x2="0" y2="1"') + '>' + st.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"' + (s[2] != null ? ' stop-opacity="' + s[2] + '"' : '') + '/>'; }).join('') + '</linearGradient>'; };
@@ -1945,6 +1945,7 @@ html.as .as-off:not(#as0):not(#as1),html.as .as-gone:not(#as0):not(#as1){display
 @media(max-height:900px){html.as-tight.as-home .missions{padding-top:10px;padding-bottom:10px}}
 @media(min-width:900px) and (max-height:900px){html.as-home .wrap{max-width:1040px;display:grid;grid-template-columns:1fr 1fr;align-content:center;column-gap:22px;row-gap:16px}html.as-home header{grid-column:1/-1}html.as-home .hero{grid-row:2/4}}
 html.as-home .as-sheet #bdgBtn{margin:0 0 14px!important}
+html.as-min .facts{display:none}html.as-tight.as-home .hero{margin:0}
 </style><script>/* App layout (Dec 2026). Runs only inside the iPhone/iPad app (window.ATOM_APP). The website is not changed.
    Rules: nothing moves sideways. A screen fits on one page. If it can't, it is split into tabs. Only then may it scroll. */
 (function () {
@@ -2021,7 +2022,7 @@ html.as-home .as-sheet #bdgBtn{margin:0 0 14px!important}
   /* ---- home: backups move out of the page and into a small sheet ---- */
   function homeMenu(b) {
     var f = $('footer', b), hd = $('header', b); if (!f || !hd) return;
-    var d = document.createElement('dialog'); d.className = 'as-sheet'; d.innerHTML = '<div class="as-grab"></div><h2>' + (window.innerHeight < 870 ? 'More' : 'Backup') + '</h2>'; if (window.innerHeight < 870) { var bg = $('#bdgBtn'); if (bg) { d.appendChild(bg); bg.addEventListener('click', function () { d.close(); }, true); } } d.appendChild(f); document.body.appendChild(d);
+    var d = document.createElement('dialog'); d.className = 'as-sheet'; d.innerHTML = '<div class="as-grab"></div><h2>' + (window.innerHeight < 960 ? 'More' : 'Backup') + '</h2>'; if (window.innerHeight < 960) { var bg = $('#bdgBtn'); if (bg) { d.appendChild(bg); bg.addEventListener('click', function () { d.close(); }, true); } } d.appendChild(f); document.body.appendChild(d);
     var m = document.createElement('button'); m.type = 'button'; m.className = 'as-more'; m.setAttribute('aria-label', 'More and backup');
     m.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.500 8.500 12 4l4.500 4.500M4 14v5a1.500 1.500 0 0 0 1.500 1.500h13A1.500 1.500 0 0 0 20 19v-5"/></svg>';
     m.addEventListener('click', function () { buzz(); d.showModal(); }); d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
@@ -2034,9 +2035,10 @@ html.as-home .as-sheet #bdgBtn{margin:0 0 14px!important}
     var b = box(); if (!b) return;
     if (page === 'read' && document.body.dataset.screen === 'reader') { R.classList.remove('as-lock', 'as-tight'); return; }
     var H = window.innerHeight, y = window.scrollY, over = function () { return document.scrollingElement.scrollHeight > H + 1; };
-    R.classList.remove('as-lock', 'as-tight', 'as-long'); b.style.zoom = '';
+    R.classList.remove('as-lock', 'as-tight', 'as-long', 'as-min'); b.style.zoom = '';
     if (over()) { R.classList.add('as-tight');
       for (var i = 0, z = H < 700 ? [.94, .88, .82] : [.94, .88]; i < z.length && over(); i++) b.style.zoom = z[i];
+      if (over() && page === 'home') { R.classList.add('as-min'); b.style.zoom = ''; for (i = 0; i < z.length && over(); i++) b.style.zoom = z[i]; }   // drop the three small facts first
       if (over()) { b.style.zoom = ''; R.classList.add('as-long'); } }
     else if (window.innerWidth >= 800 && H >= 900 && !typing()) { b.style.zoom = 1.18; if (over() || document.scrollingElement.scrollWidth > window.innerWidth) b.style.zoom = ''; }   // iPad: use the room
     if (!over()) { if (!typing()) { R.classList.add('as-lock'); if (y) window.scrollTo(0, 0); } }
