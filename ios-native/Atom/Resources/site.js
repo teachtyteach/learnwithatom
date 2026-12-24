@@ -3528,7 +3528,7 @@ app.addEventListener('click',e=>{
    last-7-days chart, bedtime nudge, view as student, reading fonts, mystery box, fly-in
    ====================================================================== */
 /* ---- What's New: bump WHATS_VER whenever a big update ships ---- */
-const WHATS_VER='2026-12-23d'/*ATOM-SHARED:V*/+".atom5"/*/ATOM-SHARED:V*/,WHATS=[
+const WHATS_VER='2026-12-24a'/*ATOM-SHARED:V*/+".atom5"/*/ATOM-SHARED:V*/,WHATS=[
   ['Mystery box','Finish all 3 daily missions on 5 school days in a row to earn a mystery box. Some items are super rare.'],
   ['Daily mystery problem','One tricky problem a day. Solve it for bonus RP and detective badges.'],
   ['Weekly challenge','A new challenge every week with its own badge.'],
@@ -4093,7 +4093,7 @@ new MutationObserver(()=>{if(!ov.hidden&&!ov.querySelector('.ovbox'))ov.hidden=t
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden){ov.hidden=true;ov.innerHTML=''}});
 
 /* ---- Updates: version number + "Update ready" bar ---- */
-const APP_VER='2026.12.23-4';
+const APP_VER='2026.12.24-1';
 function showUpdateBar(){
   if(document.getElementById('updbar'))return;
   const d=document.createElement('button');d.id='updbar';d.type='button';d.innerHTML='<b>Update ready</b><span>Tap to refresh</span>';
@@ -5832,7 +5832,9 @@ function aboveKeypad(){const k=document.getElementById('kpad'),a=app.querySelect
 (function(){const i=TOOLS.findIndex(t=>t[0]==='words');TOOLS.splice(i+1,0,['es','Words in Spanish','Tap an underlined word to see it in Spanish too.',true])})();
 
 /* ---------- 6. What's New: only what is new ---------- */
-const NEWS=[['Smart Review','8 questions picked for you. Old topics come back so you never forget them.'],
+const NEWS=[['Solve it line by line','Pick a move, type the next line. Atom checks every line, so you see a slip right where it happens.'],
+  ['Story problem coach','Sort the numbers in the story, build the equation, then solve it.'],
+  ['Smart Review','8 questions picked for you. Old topics come back so you never forget them.'],
   ['See why you missed it','Miss one? Atom tells you what went wrong, not just the answer.'],
   ['Words in Spanish','Tap an underlined word to see it in English and Spanish.'],
   ['Cleaner practice','More room for the problem. Tap the wrong step to find the mistake.']];

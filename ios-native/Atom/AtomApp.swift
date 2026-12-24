@@ -97,7 +97,7 @@ struct WelcomeView: View {
 /// Opens a screen straight from the command line, for taking pictures of the app while building it.
 @MainActor enum Demo {
     static var open = "", keep = false
-    static func run(_ m: AppModel, tab: (String) -> Void, welcomed: () -> Void) {
+    static func run(_ m: AppModel, tab: @escaping (String) -> Void, welcomed: () -> Void) {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "-shot"), i + 1 < a.count else { return }
         let shot = a[i + 1]; if shot == "welcome" { return }; keep = shot == "takeoff"
@@ -138,7 +138,7 @@ struct WelcomeView: View {
     }
 }
 extension Demo {
-    static func reading(_ m: AppModel, _ shot: String, _ dress: Bool, _ tab: (String) -> Void) {
+    static func reading(_ m: AppModel, _ shot: String, _ dress: Bool, _ tab: @escaping (String) -> Void) {
         m.show("read")
         Task {
             if shot != "new" {
