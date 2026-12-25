@@ -638,7 +638,8 @@ struct ResultScreen: View {
         }
         .padding(.horizontal, 20).padding(.bottom, 8).frame(maxWidth: 560)
         .background { if r.good, !model.prefs.simple, r.kind != "test" { ConfettiView(emoji: model.look.celeb).ignoresSafeArea() } }
-        .overlay { if big, r.kind == "test", r.good, !model.prefs.simple { BigWin(kick: r.big == "100%" ? "Perfect score" : "Unit test passed", title: model.unit(r.unit)?.name ?? r.title, sub: "\(r.big) right", list: r.unlocks ?? [], button: "See my results") { big = false }.padding(.horizontal, -20).padding(.bottom, -8).transition(.opacity) } }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay { if big, r.kind == "test", r.good, !model.prefs.simple { BigWin(kick: r.big == "100%" ? "Perfect score" : "Unit test passed", title: model.unit(r.unit)?.name ?? r.title, sub: "\(r.big) right", list: r.unlocks ?? [], button: "See my results") { big = false }.transition(.opacity) } }
         .onAppear { shown = true }
     }
     private func top(_ snug: Bool) -> some View {
