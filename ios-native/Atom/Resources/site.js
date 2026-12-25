@@ -596,6 +596,70 @@ window.AtomGear = (function () {
 })();
 
 ;
+/* One struck medal for every badge in Reading and Math: a metal rim that gets better the harder it was, colored enamel, a picture, and the number it took. */
+window.AtomMedal = (function () {
+  var n = 0, F = 'fill="currentColor"', S = 'fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"';
+  var I = {
+    star: '<path ' + F + ' d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/>',
+    check: '<path ' + S + ' stroke-width="3" d="M4.8 12.8l4.7 4.7L19.4 6.8"/>',
+    flame: '<path ' + F + ' d="M12.4 1.8c.7 3.5 5.9 6.300 5.900 11.800a6.300 6.300 0 0 1-12.600.300c0-2.300 1.100-3.900 2.300-5.200.3 1.500 1 2.300 1.900 2.700-.3-3.900.4-7.100 2.500-9.600z"/>',
+    target: '<circle cx="12" cy="12" r="9" ' + S + '/><circle cx="12" cy="12" r="4.600" ' + S + '/><circle cx="12" cy="12" r="1.300" ' + F + '/>',
+    layers: '<path ' + F + ' d="M12 2.500l9.500 5L12 12.500 2.500 7.500z"/><path ' + S + ' d="M3.500 12.200L12 16.700l8.500-4.500M3.500 16.500L12 21l8.500-4.500"/>',
+    cal: '<path ' + F + ' fill-rule="evenodd" d="M7 2.500a1.200 1.200 0 0 1 1.200 1.200V5h7.600V3.700a1.200 1.200 0 0 1 2.400 0V5H19a2.500 2.500 0 0 1 2.500 2.500V19a2.500 2.500 0 0 1-2.500 2.500H5A2.500 2.500 0 0 1 2.500 19V7.500A2.500 2.500 0 0 1 5 5h.8V3.700A1.200 1.200 0 0 1 7 2.500zM5 10v8.600c0 .3.200.5.5.5h13c.3 0 .5-.2.5-.5V10z"/><path ' + S + ' stroke-width="1.900" d="M8.600 14.500l2.400 2.300 4.400-4.300"/>',
+    bolt: '<path ' + F + ' d="M13.600 1.800L4.300 13.700h6.200l-1.200 8.500 9.400-12.300h-6.300z"/>',
+    map: '<path ' + F + ' d="M12 1.800a7.200 7.200 0 0 1 7.200 7.200c0 5-7.200 13.200-7.200 13.200S4.800 14 4.800 9A7.200 7.200 0 0 1 12 1.800zm0 4.400a2.800 2.800 0 1 0 0 5.600 2.800 2.800 0 0 0 0-5.600z"/>',
+    test: '<path ' + F + ' fill-rule="evenodd" d="M6 2h8.500L20 7.500V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm10.900 9.200l-1.700-1.700-4.400 4.500-2-2-1.700 1.700 3.700 3.700z"/>',
+    book: '<path ' + F + ' d="M11 5.300C9.200 3.900 6.500 3.500 2.500 3.500v15c4 0 6.700.500 8.500 2zM13 5.300c1.800-1.400 4.500-1.800 8.500-1.800v15c-4 0-6.700.500-8.500 2z"/>',
+    cap: '<path ' + F + ' d="M12 3.500L1.500 9 12 14.500 20 10.300V16h1.900V9.300zM5.500 12.800v4c1.500 1.600 3.800 2.500 6.500 2.500s5-.900 6.500-2.500v-4L12 16.200z"/>',
+    glass: '<circle cx="10.200" cy="10.200" r="6.700" ' + S + '/><path ' + S + ' stroke-width="3.200" d="M15.400 15.400l5.400 5.400"/>',
+    shield: '<path ' + F + ' d="M12 1.800l8.500 3v6.500c0 5.200-3.500 9-8.500 10.900-5-1.900-8.500-5.700-8.500-10.900V4.800z"/>',
+    chip: '<path ' + F + ' fill-rule="evenodd" d="M7 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm2 4v6h6V9z"/><path ' + S + ' stroke-width="1.900" d="M9 2.200V5M15 2.200V5M9 19v2.800M15 19v2.800M2.200 9H5M2.200 15H5M19 9h2.800M19 15h2.800"/>',
+    clock: '<circle cx="12" cy="12" r="9" ' + S + '/><path ' + S + ' d="M12 6.800V12l3.700 2.300"/>',
+    books: '<path ' + F + ' d="M3 4h4.500v16.500H3zM9 6.500h4v14H9zM14.300 5.300l3.900-1 4 15.300-3.900 1z"/>',
+    pen: '<path ' + F + ' d="M16.700 2.900l4.400 4.400L8.300 20.100l-5.500 1.100 1.100-5.500z"/>',
+    crown: '<path ' + F + ' d="M2.500 6.500l5 4L12 3.500l4.500 7 5-4-1.800 11H4.300zM4.500 19h15v2h-15z"/>',
+    flag: '<path ' + F + ' d="M4.500 2h2v1.300c4-1.800 7.500 2 13 .2v10c-5.500 1.800-9-2-13-.2V22h-2z"/>',
+    gem: '<path ' + F + ' d="M6.500 3h11L22 9 12 21.500 2 9z"/>',
+    cup: '<path ' + F + ' d="M7 2.500h10v2h3.500c0 4.500-1.500 7-4.300 7.600-.8 1.400-1.900 2.300-3.200 2.600v3.300h3.500v3.500h-9V18H11v-3.300c-1.300-.3-2.400-1.200-3.200-2.600C5 11.500 3.500 9 3.500 4.500H7zm0 4H5.600c.2 1.600.7 2.700 1.500 3.300zm10 0v3.300c.8-.6 1.300-1.700 1.500-3.300z"/>',
+    pages: '<path ' + S + ' stroke-width="2.700" d="M4.500 5.500h15M4.500 10h15M4.500 14.500h15M4.500 19h9"/>',
+    bars: '<path ' + F + ' d="M3.500 12h4v9h-4zM10 7.500h4V21h-4zM16.500 3h4v18h-4z"/>',
+    eye: '<path ' + F + ' fill-rule="evenodd" d="M12 5c5 0 8.700 3.300 10.500 7-1.800 3.700-5.500 7-10.500 7S3.300 15.700 1.500 12C3.300 8.300 7 5 12 5zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>',
+    leaf: '<path ' + F + ' d="M20.500 3c.8 9.500-3 15.500-9.500 15.500-1.500 0-2.800-.4-3.800-1.100L4.600 21 3 19.500l3-3.600C3 8.500 10.500 3.500 20.500 3z"/>',
+    moon: '<path ' + F + ' d="M14.500 2.500a9.700 9.700 0 1 0 7 14.200A8.300 8.300 0 0 1 14.500 2.500z"/>',
+    snow: '<path ' + S + ' d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9.500 3.800L12 6.200l2.500-2.400M9.500 20.200l2.500-2.400 2.500 2.400"/>',
+    heart: '<path ' + F + ' d="M12 21C5.500 16.500 2 13 2 8.700 2 5.600 4.300 3.500 7 3.500c2 0 3.900 1 5 3 1.100-2 3-3 5-3 2.700 0 5 2.100 5 5.200 0 4.300-3.500 7.800-10 12.300z"/>',
+    pi: '<path ' + S + ' stroke-width="2.800" d="M4 7.500C5 6 6 5.500 8 5.500h12M9 5.500c0 6-.7 10-3 13M15.500 5.500v9.500c0 2.500 1.500 3.800 4 2.800"/>',
+    flower: '<g ' + F + '><circle cx="12" cy="6" r="3.800"/><circle cx="17.700" cy="10.200" r="3.800"/><circle cx="15.500" cy="17" r="3.800"/><circle cx="8.500" cy="17" r="3.800"/><circle cx="6.300" cy="10.200" r="3.800"/></g>',
+    globe: '<circle cx="12" cy="12" r="9.300" ' + S + ' stroke-width="2"/><path ' + S + ' stroke-width="2" d="M2.700 12h18.600M12 2.700c5 5.600 5 13 0 18.600M12 2.700c-5 5.600-5 13 0 18.600"/>',
+    sun: '<circle cx="12" cy="12" r="4.700" ' + F + '/><path ' + S + ' d="M12 1.800v2.400M12 19.800v2.400M1.800 12h2.400M19.800 12h2.400M4.800 4.800l1.700 1.700M17.500 17.500l1.700 1.700M4.800 19.200l1.700-1.700M17.500 6.500l1.700-1.700"/>'
+  };
+  var ONE = { first: ['star', 0], c1000: ['check', 2], learnAll: ['cap', 3], perfect: ['star', 2], master: ['crown', 3], mission: ['flag', 1], gold: ['shield', 2], diamond: ['gem', 3], champ: ['cup', 2], w10k: ['pages', 0], w100k: ['pages', 2], w1m: ['pages', 3], steady: ['bars', 1], day5k: ['cup', 2],
+    ev_patch: ['leaf', 1], ev_spooky: ['moon', 1], ev_thanks: ['leaf', 1], ev_snow: ['snow', 1], ev_fresh: ['star', 1], ev_hearts: ['heart', 1], ev_piday: ['pi', 1], ev_bloom: ['flower', 1], ev_earth: ['globe', 1], ev_summer: ['sun', 1] };
+  var MANY = { streak: ['flame', 10, 20, 99], c: ['check', 250, 1000, 2500], days: ['cal', 14, 42, 100], str: ['flame', 14, 42, 100], rapid: ['bolt', 15, 25, 35], surv: ['layers', 10, 25, 99], place: ['map', 5, 10, 99], topic: ['target', 9, 99, 99], unit: ['layers', 1, 10, 99], test: ['test', 1, 5, 10], learn: ['book', 10, 30, 99], myst: ['glass', 5, 15, 30], boss: ['shield', 1, 4, 9], robot: ['chip', 1, 2, 10], hour: ['clock', 10, 50, 99], book: ['books', 5, 25, 50], journal: ['pen', 1, 99, 99] };
+  var METAL = [['#f0b98a', '#b06a34', '#7a431c'], ['#f4f7fb', '#a9b4c4', '#6d7889'], ['#ffe9a3', '#dda520', '#94640a'], ['#cfe8ff', '#5b8fd6', '#2a4d8f']];
+  function kind(id) {
+    if (ONE[id]) return ONE[id]; var m = /^([a-z]+?)(\d+)$/i.exec(id), k = m && MANY[m[1]], v = m ? +m[2] : 0;
+    return k ? [k[0], v >= k[3] ? 3 : v >= k[2] ? 2 : v >= k[1] ? 1 : 0] : /^wk_/.test(id) ? ['cal', 1] : /^s_/.test(id) ? ['eye', 1] : ['star', 1];
+  }
+  var EDGE = (function () { var p = ''; for (var i = 0; i < 144; i++) { var a = i / 144 * 2 * Math.PI, d = 30 * (.965 + .035 * Math.cos(a * 18)); p += (i ? 'L' : 'M') + (32 + d * Math.sin(a)).toFixed(2) + ' ' + (32 - d * Math.cos(a)).toFixed(2); } return p + 'z'; })();
+  /* id, the number for the plate ('' for none), enamel color, earned or not, size in px */
+  function svg(id, mark, color, on, size) {
+    var k = kind(id), m = METAL[k[1]], u = 'amd' + (++n), num = /^ev_|^perfect$/.test(id) ? '' : (String(mark == null ? '' : mark).match(/^\d[\d.]*[kKM]?/) || [''])[0], up = num && num !== '1';
+    var w = 9 + num.length * 5.6, ink = 'var(--muted)', line = 'var(--line)';
+    return '<svg class="amd" viewBox="0 0 64 64" width="' + size + '" height="' + size + '" aria-hidden="true">' +
+      (on ? '<defs><linearGradient id="' + u + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + m[0] + '"/><stop offset=".5" stop-color="' + m[1] + '"/><stop offset="1" stop-color="' + m[2] + '"/></linearGradient><linearGradient id="' + u + 'b" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="' + m[0] + '"/><stop offset=".5" stop-color="' + m[1] + '"/><stop offset="1" stop-color="' + m[2] + '"/></linearGradient><linearGradient id="' + u + 'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>' : '') +
+      '<path d="' + EDGE + '" ' + (on ? 'fill="url(#' + u + ')"' : 'style="fill:' + line + '"') + '/><circle cx="32" cy="32" r="26.500" ' + (on ? 'fill="url(#' + u + 'b)"' : 'style="fill:' + ink + ';opacity:.12"') + '/>' +
+      '<circle cx="32" cy="32" r="24" ' + (on ? 'style="fill:' + color + '"' : 'style="fill:var(--card,var(--surface))"') + '/>' + (on ? '<circle cx="32" cy="32" r="24" fill="url(#' + u + 'c)"/>' : '') +
+      '<g transform="translate(20 ' + (up ? 16.500 : 20) + ')" style="color:' + (on ? '#fff' : ink) + (on ? '' : ';opacity:.45') + '">' + I[k[0]] + '</g>' +
+      (up ? '<rect x="' + (32 - w / 2) + '" y="45.500" width="' + w + '" height="13" rx="6.500" ' + (on ? 'fill="' + m[1] + '" stroke="' + m[2] + '"' : 'style="fill:var(--bg,var(--paper));stroke:' + line + '"') + '/><text x="32" y="55.300" text-anchor="middle" font-family="ui-rounded,system-ui,sans-serif" font-weight="800" font-size="10" style="fill:' + (on ? '#1b1712' : ink) + '">' + num + '</text>' : '') + '</svg>';
+  }
+  return { svg: svg };
+})();
+
+/* work that must be done before the screen is drawn. If something keeps asking, it waits for the next frame, so it can never freeze the page */
+window.atomSoon = function (f) { var S = window.atomSoon; if (!S.n) { S.n = 0; } if (S.n < 12) { S.n++; if (!S.t) { S.t = 1; requestAnimationFrame(function () { S.t = 0; S.n = 0; }); } queueMicrotask(f); } else requestAnimationFrame(f); };
+
+;
 
 /* ======================================================================
    UNITS — edit names/order here. Each topic id matches a generator in G.
@@ -1445,7 +1509,7 @@ const signed=n=>(n>=0?'+':'−')+Math.abs(n);
 function unitWeightLabel(u){return ''} // bonus weighting is hidden from students on purpose
 function masteryChip(id){
   if(topicMastered(id))return `<span class="mchip done">Mastered</span>`;
-  const t=T(id);return `<span class="mchip">${goalRight(id)}/${goalOf(id)[0]} in last ${Math.min(t.recent.length,goalOf(id)[1])||goalOf(id)[1]}</span>`;
+  const t=T(id);return `<span class="mchip">${goalRight(id)} of ${goalOf(id)[0]} right</span>`;
 }
 
 /* ---------- UI ---------- */
@@ -1497,7 +1561,7 @@ function practice(){
   <div class="bar"><div class="t"><div class="eyebrow">${MM?`My Mistakes · ${st.mq.i+1} of ${st.mq.q.length}`:WM?`Daily warm-up · ${u.n?'Unit '+u.n:'Foundations'}`:`Unit ${u.n}`}${WM||MM?'':LS?' · Lesson':TS?' · Unit test':PL?' · Placement':st.topic==='mix'?' · Mix it up':''}</div><div class="tn">${subName}</div></div>
     ${WM?`<div class="stats"><div class="stat hot"><b>${ICON.flame}${st.warm.i+1}/${WARM_N}</b><span>Warm-up</span></div></div>`:LS?`<div class="stats"><div class="stat"><b>${st.lesson.got}/${LESSON_NEED}</b><span>Correct</span></div></div>`:PL?`<div class="stats"><div class="stat"><b>${pl.i+1}/${pl.queue.length}</b><span>${TS?'Question':'Match'}</span></div><div class="stat"><b>${Object.values(pl.res).flat().filter(Boolean).length}</b><span>Correct</span></div>
     <div class="stat"><b class="${pl.rp>0?'up':''}">${signed(pl.rp)}</b><span>RP</span></div></div>`
-    :`<div class="stats"><div class="stat"><b>${st.sess.c}/${st.sess.t}</b><span>Correct</span></div><div class="stat hot${st.sess.streak>=3?' fire':''}"><b>${st.sess.streak>=3?ICON.flame:''}${st.sess.streak}</b><span>Streak</span></div>
+    :`<div class="stats sp${st.sess.t?'':' z0'}"><div class="stat"><b>${st.sess.c}/${st.sess.t}</b><span>Correct</span></div><div class="stat hot${st.sess.streak>=3?' fire':''}"><b>${st.sess.streak>=3?ICON.flame:''}${st.sess.streak}</b><span>Streak</span></div>
     <div class="stat"><b class="${st.sess.rp>0?'up':st.sess.rp<0?'down':''}">${signed(st.sess.rp)}</b><span>RP today</span></div></div>`}</div>
   ${WM?'<p class="ptext">3 quick questions. Get all 3 right to keep your streak. A miss gives you a new one.</p>':LS?'<p class="ptext">Your turn. Get 2 right to finish the lesson. Hints are OK here.</p>':PL?`<div class="progress plbar" aria-hidden="true"><div style="width:${Math.round(100*pl.i/pl.queue.length)}%"></div></div><p class="ptext">${TS?`One try, no hints. Score ${pctStr(TEST_PASS)} to pass.${pl.first?'':' You already passed, so this retake earns no RP.'}`:'One try, no hints. Misses don\'t cost RP during placement.'}</p>`:rankBlock(true)}
   <div class="card">
@@ -1781,6 +1845,7 @@ const BADGES=[ // id, name, how to earn, medal text, color
 ];
 function checkBadges(){for(const b of BADGES){if(S.badges[b[0]]||!b[5]())continue;S.badges[b[0]]=today();toast(`Badge unlocked · ${b[1]}`,'up');sfx('badge')}save()}
 function medal(b,on,size=56){
+  if(window.AtomMedal)return AtomMedal.svg(b[0],b[3],b[4],on,size);
   const c=on?b[4]:'var(--line)',len=b[3].length;
   return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><path d="M22 36l-8 24 10-5 6 8 4-22zM42 36l8 24-10-5-6 8-4-22z" fill="${c}" opacity=".6"/>
   <circle cx="32" cy="26" r="20" fill="${c}"/><circle cx="32" cy="26" r="15" fill="none" stroke="var(--card)" stroke-opacity=".5" stroke-width="2"/>
@@ -3283,12 +3348,12 @@ function calHTML(off){
   for(let n=1;n<=last.getDate();n++){
     const d=new Date(first.getFullYear(),first.getMonth(),n),k=dayKey(d),c=D_[k]||0,fut=d>now;
     let cls='cd',mark='';
-    if(fut)cls+=' fut';else if(c>0){if(c>=avg*1.25){cls+=' hi';mark='▲'}else if(c>=avg*.75){cls+=' mid';mark='●'}else{cls+=' lo';mark='▼'}}else if(offDay(d))cls+=' off';
+    if(fut)cls+=' fut';else if(c>0){if(c>=avg*1.25){cls+=' hi';mark='▲'}else if(c>=avg*.75){cls+=' mid';mark='●'}else{cls+=' lo';mark='▼'}}else if(offDay(d))cls+=' off';if(k===dayKey(now))cls+=' now';
     cells+=`<i class="${cls}" title="${fmtD(d)}: ${c} right"><b>${n}</b><u>${mark}</u></i>`;
   }
   return `<div class="cal"><div class="calhead"><button class="btn ghost small" data-act="calprev" aria-label="Earlier month">‹</button><b>${first.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="btn ghost small" data-act="calnext" aria-label="Later month"${off<=0?' disabled':''}>›</button></div>
   <div class="cgrid">${['M','T','W','T','F','S','S'].map(x=>`<span class="cw">${x}</span>`).join('')}${cells}</div>
-  <div class="clegend"><span><i class="cd hi"><u>▲</u></i>Above your average</span><span><i class="cd mid"><u>●</u></i>About average</span><span><i class="cd lo"><u>▼</u></i>Below</span></div></div>`;
+  <div class="clegend"><span>Less</span><span><i class="cd lo"></i><i class="cd mid"></i><i class="cd hi"></i></span><span>More</span></div></div>`;
 }
 const STATS_EXTRA=()=>{const w=weekNow(),wb=Object.entries(S.wkBadges).sort().reverse();
   return `<h2 class="h2">This week's challenge</h2><div class="wkcard${w.done?' done':''}"><b>${w.c.name}</b><span class="ts">${w.c.txt}</span><span class="mbar"><i style="width:${Math.round(100*w.v/w.c.goal)}%"></i></span><span class="ts">${w.done?'Badge earned for this week.':w.v+' / '+w.c.goal+' · ends Sunday'}</span>
@@ -3881,6 +3946,8 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>app
 
 /* ---- icons ---- */
 const AI={
+  save:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 11l4.5 4.5L16.5 11M5 19.5h14"/></svg>',
+  load:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.500V4.500M7.500 9L12 4.500 16.500 9M5 19.500h14"/></svg>',
   home:'<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',
   play:'<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg>',
   stats:'<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 20V11M12 20V5M18 20v-7"/></svg>',
@@ -4023,7 +4090,7 @@ function rewardsScreen(){
 function rewardsCat(cat){
   st.screen='rewcat';st.rcat=cat;const name=(REW_CATS.find(c=>c[0]===cat)||[])[1];
   if(cat==='badges'){
-    app.innerHTML=`${ahead('Badges','rewards')}<div class="badges">${BADGES.filter(b=>!b[6]||S.badges[b[0]]).map(b=>{const on=!!S.badges[b[0]];return `<div class="badge${on?' earned':''}"><span class="bmed">${medal(b,on,44)}</span><b>${b[1]}</b><span>${b[2]}</span>${on?`<small>Earned ${String(S.badges[b[0]]).replace(/^\d{4}-/,'')}</small>`:''}</div>`}).join('')}</div>`;return}
+    app.innerHTML=`${ahead('Badges','rewards')}<div class="badges">${BADGES.filter(b=>!b[6]||S.badges[b[0]]).map(b=>{const on=!!S.badges[b[0]];return `<div class="badge${on?' earned':''}"><span class="bmed">${medal(b,on,60)}</span><b>${b[1]}</b><span>${b[2]}</span>${on?`<small>${(d=>isNaN(d)?'Earned':d.toLocaleDateString('en-US',{month:'short',day:'numeric'}))(new Date(S.badges[b[0]]+'T12:00'))}</small>`:''}</div>`}).join('')}</div>`;return}
   if(cat==='box'){
     const rk=['legendary','rare','common'];
     app.innerHTML=`${ahead('Mystery box','rewards')}<div class="card"><h2>How to earn one</h2><p class="fine">Finish all 3 daily missions on 5 school days in a row.</p>${pbar(100*(S.boxProg||0)/5,'#d99a00')}<p class="fine">${S.boxProg||0} of 5 days</p>${S.boxes?`<div class="row" style="margin-top:10px"><button class="btn" data-act="openbox">Open a box (${S.boxes})</button></div>`:''}</div>
@@ -4125,8 +4192,8 @@ function settingsScreen(tab){
   let body='';
   if(tab==='profile')body=`
     <div class="card"><h2>Your name</h2><p class="fine">Used for greetings and your backup file.</p><input type="text" id="sname" maxlength="30" value="${hwEsc(S.name||'')}" placeholder="First name" autocomplete="off"></div>
-    <div class="card list">${rowBtn({icon:AI.book,t:'Save backup',s:S.lastBackup?'Last backup: '+S.lastBackup:'No backup yet',attr:'data-act="backup"'})}
-      ${rowBtn({icon:AI.book,t:'Restore backup',s:'Pick your backup file',attr:'data-act="restorebk"'})}
+    <div class="card list">${rowBtn({icon:AI.save,t:'Save backup',s:S.lastBackup?'Last backup: '+S.lastBackup:'No backup yet',attr:'data-act="backup"'})}
+      ${rowBtn({icon:AI.load,t:'Restore backup',s:'Pick your backup file',attr:'data-act="restorebk"'})}
       ${rowBtn({icon:AI.rewards,t:'Rewards and themes',s:'Change your look',attr:'data-tab-go="rewards"'})}</div>
     <div class="card">${tg(P.simple,'data-sp="simple"','Simple mode','Hides Atom, cheers and confetti. Your progress still counts.')}</div>`;
   if(tab==='display')body=`
@@ -4283,7 +4350,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-act="mtest"],[d
   if(b.dataset.act==='mtest'){const t=app.querySelector('[data-act="starttest"],[data-act="test"]');if(t)t.click()}},true);
 /* "Mastered" chip while practicing a finished topic */
 (function(){const d0=decorate;decorate=function(){d0();const p=st.p,c=document.querySelector('#app .card');
-  if(p&&c&&st.mode===null&&!p.focus&&!p.mystery&&topicMastered(p.topic)&&!c.querySelector('.mchip2'))c.insertAdjacentHTML('afterbegin','<div class="mchip2">Mastered · each right answer now earns a little less RP</div>')}})();
+  if(p&&c&&st.mode===null&&!p.focus&&!p.mystery&&topicMastered(p.topic)&&!c.querySelector('.mchip2'))c.insertAdjacentHTML('afterbegin','<div class="mchip2">Mastered · a little less RP now</div>')}})();
 
 /* ---------- y = __x + __ answer boxes ---------- */
 function mbInputs(dis){return `<div class="answer mbrow"><span class="pair">y = <input id="a1" aria-label="slope" placeholder="m" autocomplete="off" ${dis}>x + <input id="a2" aria-label="y-intercept" placeholder="b" autocomplete="off" ${dis}></span><span class="fine mbhint">Use a negative number if the intercept is below 0.</span></div>`}
@@ -4885,7 +4952,7 @@ function dressAll(){
   });
 }
 let dressQ=false;
-new MutationObserver(()=>{if(dressQ)return;dressQ=true;requestAnimationFrame(()=>{dressQ=false;try{dressAll()}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{if(dressQ)return;dressQ=true;atomSoon(()=>{dressQ=false;try{dressAll()}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
 
 /* ---------------- apply looks (scene, name style, frame) ---------------- */
 (function(){const a0=applyLook;applyLook=function(){a0.apply(this,arguments);
@@ -5269,7 +5336,7 @@ function fitTables(){
 
 /* one hook for every screen render */
 let postQ=false;
-new MutationObserver(()=>{if(postQ)return;postQ=true;requestAnimationFrame(()=>{postQ=false;try{applyRuleFmt();kpSetup();fitTables()}catch(e){}})}).observe(app,{childList:true,subtree:true});
+new MutationObserver(()=>{if(postQ)return;postQ=true;atomSoon(()=>{postQ=false;try{applyRuleFmt();kpSetup();fitTables()}catch(e){}})}).observe(app,{childList:true,subtree:true});
 window.addEventListener('resize',()=>{try{fitTables();kpRender()}catch(e){}});
 
 /* ---------- 4. RP: mastered topics keep paying, but less and less ----------
@@ -5555,7 +5622,7 @@ function unitHero(){
   const lede=app.querySelector(':scope>p.lede');if(lede)lede.remove();
   const mix=app.querySelector('.topic.mix');if(mix)mix.remove();
   const tm=u.topics.filter(([id])=>topicMastered(id)).length,M=(typeof um==='function'?um(u.n):['var(--accent)','#','']),fe=focusEntry();
-  const hero=`<div class="card uhero" style="--uc:${M[0]}"><div class="uhrow"><span class="ubadge"><b>${M[1]}</b></span><div class="uhtxt"><span class="clab">${UNIT_MINI.has(u.n)?'MINI UNIT':'UNIT'} ${u.n}${fe&&fe.unit===u.n?' · IN CLASS NOW':''}</span><b>${u.name}</b><span class="fine">${tm} of ${u.topics.length} topics mastered · 8 of your last 10 right masters a topic</span></div></div>${pbar(100*tm/u.topics.length,M[0])}
+  const hero=`<div class="card uhero" style="--uc:${M[0]}"><div class="uhrow"><span class="ubadge"${M[1].length>3?' data-l':''}><b>${M[1]}</b></span><div class="uhtxt"><span class="clab">${UNIT_MINI.has(u.n)?'MINI UNIT':'UNIT'} ${u.n}${fe&&fe.unit===u.n?' · IN CLASS NOW':''}</span><b>${u.name}</b><span class="fine">${tm} of ${u.topics.length} topics mastered</span></div></div>${pbar(100*tm/u.topics.length,M[0])}
     <div class="uhacts"><button class="btn" data-topic="mix" style="background:${M[0]}!important;border-color:${M[0]}!important;color:#fff!important">Practice all topics</button><button class="btn ghost" data-act="rapid">Quick Play</button></div></div>`;
   const hdr=app.querySelector('.ahead');if(hdr)hdr.insertAdjacentHTML('afterend',hero);
   const seg=app.querySelector(':scope>.seg'),tp=app.querySelector(':scope>.topics');
@@ -5572,7 +5639,7 @@ function practiceTidy(){
 
 /* ---------- body flags so CSS can tell screens apart ---------- */
 let nhQ=false;
-new MutationObserver(()=>{if(nhQ)return;nhQ=true;requestAnimationFrame(()=>{nhQ=false;try{
+new MutationObserver(()=>{if(nhQ)return;nhQ=true;atomSoon(()=>{nhQ=false;try{
   document.body.dataset.scr=st.screen||'';document.body.dataset.mode=st.mode||'';
   normHeader();unitHero();if(st.screen==='practice')practiceTidy();
 }catch(e){}})}).observe(app,{childList:true,subtree:false});
@@ -6028,7 +6095,7 @@ app.addEventListener('keydown',e=>{if(st.mode!=='pre'||e.key!=='Enter'||!ov.hidd
   const l0=lastTopic;lastTopic=function(){const L=l0.apply(this,arguments);if(S.teacher)return L;const cur=S.last&&S.last.topic;if(cur&&(cur==='mix'||L.topic===cur))return L;return preNextTopic()||L};
   const h0=home;home=function(){if(st.mode==='pre')st.mode=null;h0.apply(this,arguments);try{const w=preWant();if(!w)return;const at=app.querySelector('.actbtn');if(!at)return;
     const t=w===1?['Finish your starting check','Picks up where you stopped.']:w===3?['See how much you grew','Take the starting check again.']:['Find your starting spot','About 25 questions. Not graded. Skips what you know.'];
-    at.insertAdjacentHTML('beforebegin',`<button class="card precard" data-act="prestart"><span class="clab">${w===3?'SPRING CHECK':'STARTING CHECK'}</span><b>${t[0]}</b><span class="fine">${t[1]}</span></button>`)}catch(e){}};
+    at.insertAdjacentHTML('beforebegin',`<button class="card precard" data-act="prestart"><span class="clab">${w===3?'SPRING CHECK':'STARTING CHECK'}</span><b>${t[0]}</b><span class="fine">${t[1]}</span><span class="go">${ICON.chevL.replace("M15 5l-7 7 7 7","M9 5l7 7-7 7").replace(/stroke-width="3"/,'stroke-width="2.2"')}</span></button>`)}catch(e){}};
   const ts=teacherScreen;teacherScreen=function(){ts.apply(this,arguments);if(!S.teacher)return;const bk=[...app.querySelectorAll('.bk')].find(x=>x.querySelector('.ltag')&&x.querySelector('.ltag').textContent==='Class focus');if(!bk)return;
     bk.insertAdjacentHTML('afterend',`<div class="bk"><div class="ltag">Starting check</div><div class="ts">Covers finished units: ${preUnits().join(', ')}. Offered again ${PRE_UP.start.slice(5).replace('-','/')} to ${PRE_UP.end.slice(5).replace('-','/')}. Trying it here does not change student progress.</div><div class="actions" style="justify-content:flex-start"><button class="btn ghost small" data-act="prestart">Try it</button>${(S.preHist||[]).length?'<button class="btn ghost small" data-act="preresults">See results</button>':''}</div></div>`)};
   if(typeof reportScreen==='function'){const r0=reportScreen;reportScreen=function(){const r=r0.apply(this,arguments);try{const H=(S.preHist||[]).slice(-1)[0];if(H){const n=k=>Object.values(H.st).filter(x=>x===k).length,gap=Object.keys(H.st).filter(id=>H.st[id]==='s').map(preName);const at=app.querySelector('.actions');if(at)at.insertAdjacentHTML('beforebegin',`<div class="card"><b>Starting check · ${preDay(H.date)}</b><p class="ts">Know it ${n('k')} · Almost ${n('a')} · Start here ${n('s')}</p>${gap.length?`<p class="ts">Start here: ${gap.join(', ')}</p>`:''}</div>`)}}catch(e){}return r}}
@@ -6444,7 +6511,7 @@ function gapResults(){const g=gapPlan();if(!g)return home();st.screen='results';
     app.innerHTML=`${ahead('Gap closed')}<div class="runres pass"><div class="verdict">${nameOf(id)}</div><div class="ts">Nice. Now ${nameOf(F.from)} should feel different.${fresh?' Fresh start: get 4 of 5 right to master it.':''}</div></div>
     <div class="actions"><button class="btn" data-act="gapback">Back to ${nameOf(F.from)}</button><button class="btn ghost" data-tab-go="home">Home</button></div>`;window.scrollTo(0,0)};
   /* offer it right after the miss that crosses the line */
-  const g0=grade;grade=function(ok){const id=st.p&&st.p.topic,r=g0.apply(this,arguments);try{if(st.done&&!ok&&(st.mode==null||st.mode==='mist')&&!st.p.focus&&!st.p.mystery&&gapWant(id)){const fb=document.getElementById('fb');const ac=document.getElementById('actions');if(fb&&ac&&!app.querySelector('.gapoffer'))ac.insertAdjacentHTML('beforebegin',`<div class="gapoffer"><b>This one keeps getting in your way.</b><span>Answer a few quick questions and Atom will find out why. No points lost.</span><button class="btn small" data-act="gapgo" data-id="${id}">Find out why</button></div>`)}}catch(e){}return r};
+  const g0=grade;grade=function(ok){const id=st.p&&st.p.topic,r=g0.apply(this,arguments);try{if(st.done&&!ok&&(st.mode==null||st.mode==='mist')&&!st.p.focus&&!st.p.mystery&&gapWant(id)){const fb=document.getElementById('fb');const ac=document.getElementById('actions');if(fb&&ac&&!app.querySelector('.gapoffer'))fb.insertAdjacentHTML('afterend',`<button class="gapoffer" data-act="gapgo" data-id="${id}"><span><b>Keep missing this one?</b> Find out why</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>`)}}catch(e){}return r};
   const gans=btn=>{const g=grade;let r=null;grade=c=>{r=!!c};try{if(btn)r=st.p.choices[+btn.dataset.choice]===st.p.a;else check()}finally{grade=g}if(r==null||st.done)return;st.done=true;sfx(r?'good':'tick');gapMark(r)};
   app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.act;
     if(st.mode==='gap'&&(a==='check'||b.dataset.choice!=null)){e.stopImmediatePropagation();e.preventDefault();return gans(b.dataset.choice!=null?b:null)}
@@ -7238,7 +7305,7 @@ WHATS.unshift(['Rewards from Atom Reading','Hats, glasses, titles and themes you
 /* bottom sheet */
 .rwsheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:640px;z-index:80;background:var(--surface);color:var(--ink);border-radius:26px 26px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.28);background-image:linear-gradient(180deg,color-mix(in srgb,#fff 5%,transparent),transparent 55%);max-height:min(66vh,calc(100dvh - 190px));display:flex;flex-direction:column;animation:rwup .28s cubic-bezier(.2,.8,.25,1)}
 .rwscrim{position:fixed;inset:0;z-index:79;background:rgba(20,16,10,.14);animation:rwfade .2s}@keyframes rwfade{from{opacity:0}}
-@keyframes rwup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes rwup{from{transform:translateY(100%)}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.rwsheet{animation:none}}
 .rwsheet::before{content:"";display:block;width:40px;height:5px;border-radius:9px;background:color-mix(in srgb,var(--muted) 45%,transparent);margin:8px auto 0}
 .rwsheet .shd{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 0}
@@ -7530,7 +7597,7 @@ body.rwopen .rw .rwpv{position:sticky;top:8px;z-index:5}
       if(cat==='sound'||cat==='celeb')try{sfx('badge')}catch(x){}
       toast('Now using '+(it[1]||'it'),'up');
     },true);
-    if(focusCat){const t=body.querySelector('#rws-'+focusCat);if(t)body.scrollTop=t.offsetTop-8}
+    if(focusCat){const t=body.querySelector('#rws-'+focusCat);if(t)body.scrollTop=t.offsetTop-body.offsetTop-8}
   }
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetEl)closeSheet()});
 
@@ -7688,11 +7755,11 @@ WHATS.unshift(['Your look, everywhere','Hats, glasses, Atom colors, titles, name
     save();checkBadges();
   };
   boxDay=function(){}; // the shared box track lives in the Atom Locker now
-  window.atomStkHTML=()=>{const s=L.streak();return `<div class="atomstk"><span class="fl" aria-hidden="true">🔥</span><span><b>Atom streak: ${s.n} ${s.n===1?'day':'days'}</b><span class="ts">${s.today?'Done for today. See you next school day!':`Today: Math ${s.math?'✓':'–'} · Reading ${s.read?'✓':'–'}. Keep your streak in both.`}</span></span></div>`};
+  window.atomStkHTML=()=>{const s=L.streak();return `<div class="atomstk"><span class="fl" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.500 2c.6 3.600 5.500 5.700 5.500 11.300A6 6 0 0 1 12 20a6 6 0 0 1-6-6.400c0-2.900 1.700-4.600 2.700-6.600.5 1.300 1 2 1.900 2.500C10.500 7 11 4.200 12.500 2z" fill="#f08a24"/></svg></span><span><b>Atom streak: ${s.n} ${s.n===1?'day':'days'}</b><span class="ts">${s.today?'Done for today. See you next school day!':`Today: Math ${s.math?'✓':'–'} · Reading ${s.read?'✓':'–'}. Keep your streak in both.`}</span></span></div>`};
   missionsCard=function(){
     const d=D(),ms=todaysMissions(),s=L.streak(),done=SLOT().filter(m=>m.done).length;
     return `<div class="missions"><div class="mhead"><span class="pltitle">Daily missions</span><span class="ts">${done}/3 done · New missions at midnight</span></div>
-    <div class="atomstk"><span class="fl" aria-hidden="true">🔥</span><span><b>Atom streak: ${s.n} ${s.n===1?'day':'days'}</b><span class="ts">${s.today?'Done for today. See you next school day!':`Today: Math ${s.math?'✓':'–'} · Reading ${s.read?'✓':'–'}. Keep your streak in both.`}</span></span></div>
+    <div class="atomstk"><span class="fl" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.500 2c.6 3.600 5.500 5.700 5.500 11.300A6 6 0 0 1 12 20a6 6 0 0 1-6-6.400c0-2.900 1.700-4.600 2.700-6.600.5 1.300 1 2 1.900 2.500C10.500 7 11 4.200 12.500 2z" fill="#f08a24"/></svg></span><span><b>Atom streak: ${s.n} ${s.n===1?'day':'days'}</b><span class="ts">${s.today?'Done for today. See you next school day!':`Today: Math ${s.math?'✓':'–'} · Reading ${s.read?'✓':'–'}. Keep your streak in both.`}</span></span></div>
     ${ms.map(m=>{if(m.other){const dn=!!m.val(d);return `<div class="mrow other${dn?' done':''}"><span class="mcheck">${dn?ICON.check:''}</span><span class="mtxt">${m.txt}${dn?'':`<a class="mgo" href="${READ_URL}">Open Atom Reading ›</a>`}</span><span class="mrp">${dn?'Done':'Reading'}</span></div>`}
       const v=Math.min(m.val(d),m.goal),dn=d.done.includes(m.id);return `<div class="mrow${dn?' done':''}"><span class="mcheck">${dn?ICON.check:''}</span>
       <span class="mtxt">${m.txt}<span class="mbar"><i style="width:${Math.round(100*v/m.goal)}%"></i></span></span><span class="mrp">${dn?'Done':`${v}/${m.goal}`}</span></div>`}).join('')}</div>`;
@@ -8620,7 +8687,7 @@ window.AtomSnd = (function () {
       '#atomLogin .gift{font-size:15px;font-weight:600;margin:-4px 0 16px;color:#ffd98a}' +
       '#atomLogin button{width:100%;height:52px;border:0;border-radius:16px;background:#f3f1ea;color:#141722;font:700 17px system-ui;cursor:pointer}' +
       'body:has(#atomLogin) #atomUpd{display:none!important}' +
-      '@keyframes alF{from{opacity:0}}@keyframes alU{from{transform:translateY(40px);opacity:0}}@media (prefers-reduced-motion:reduce){#atomLogin,#atomLogin .b{animation:none}}';
+      '@keyframes alF{from{opacity:0}}@keyframes alU{from{transform:translateY(110%)}}@media (prefers-reduced-motion:reduce){#atomLogin,#atomLogin .b{animation:none}}';
     document.head.appendChild(st);
     var gift = BOX[day] ? 'Today: a mystery box!' : 'Day ' + (day < 4 ? 4 : 7) + ' gives a mystery box.';
     var cells = ''; for (var i = 1; i <= 7; i++) cells += '<i class="' + (i < day ? 'done' : i === day ? 'now' : '') + (BOX[i] && i >= day ? ' box' : '') + '"><b>' + (i < day ? '✓' : BOX[i] ? '★' : i) + '</b>Day ' + i + '</i>';
@@ -8654,6 +8721,41 @@ window.__G={G,gen,startRanked,genEasy,rampLevel,applyShields,parseNum,close,UNIT
 applyLook();
 home();
 setTimeout(checkBadges,600);
+
+;
+/* The answer a student typed stays on the screen after Check. It used to turn back into a "?" */
+(function () {
+  if (typeof check !== 'function' || typeof practice !== 'function') return;
+  var kept = null, IDS = ['a1', 'a2'];
+  function put() {
+    if (!kept || kept.p !== st.p || !st.done) return;
+    IDS.forEach(function (id, i) { var e = document.getElementById(id); if (!e || !kept.v[i]) return; if (!e.value) e.value = kept.v[i]; if (kept.ok !== null) e.classList.add(kept.ok ? 'aok' : 'ano'); });
+  }
+  var c0 = check; check = function () {
+    var p = st.p, was = st.done, v = IDS.map(function (id) { var e = document.getElementById(id); return e ? e.value : ''; });
+    if (!was && v[0]) kept = { p: p, v: v, ok: null };
+    var r = c0.apply(this, arguments);
+    if (!was && st.done && kept && kept.p === p) { var f = document.querySelector('#fb .fb'); kept.ok = f ? /good|ok/.test(f.className) : null; put(); }
+    return r;
+  };
+  var p0 = practice; practice = function () { var r = p0.apply(this, arguments); put(); return r; };
+  /* 10^6 is written the way it looks on paper */
+  function powers() {
+    var q = document.querySelector('.qcard') || document.getElementById('app'); if (!q || q.textContent.indexOf('^') < 0) return;
+    var w = document.createTreeWalker(q, 4), L = [], n; while ((n = w.nextNode())) if (/\^/.test(n.nodeValue) && !n.parentNode.closest('input,textarea,svg,script,style')) L.push(n);
+    L.forEach(function (n) {
+      var f = document.createDocumentFragment(), s = n.nodeValue, i = 0; s.replace(/\^\(?([\u2212-]?(?:\d+|[a-z?]))\)?/g, function (m, e, k) { f.appendChild(document.createTextNode(s.slice(i, k))); var u = document.createElement('sup'); u.textContent = e; f.appendChild(u); i = k + m.length; return m; });
+      if (i) { f.appendChild(document.createTextNode(s.slice(i))); n.parentNode.replaceChild(f, n); }
+    });
+  }
+  if (document.createTreeWalker && window.MutationObserver) { var A = document.getElementById('app'); if (A) new MutationObserver(function () { try { powers(); } catch (e) {} }).observe(A, { childList: true, subtree: true }); }
+  /* a lesson opens even when the last question came from another unit */
+  if (typeof startLesson === 'function') { var s0 = startLesson; startLesson = function (id) {
+    var here = function (u) { return u && u.topics.some(function (x) { return x[0] === id; }); };
+    if (id && !here(uOf(st.unit))) { var u = UNITS.filter(here)[0]; if (u) st.unit = u.n; }
+    return s0.apply(this, arguments);
+  }; }
+})();
 
 ;
 /* Atom Math in Spanish. Loaded only when a student turns on Spanish.

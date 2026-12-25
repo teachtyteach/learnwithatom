@@ -123,11 +123,12 @@ struct ArticleSheet: View {
                     HStack { Image(systemName: "magnifyingglass").foregroundStyle(palette.muted); TextField("A topic or a web link", text: $text).focused($typing).submitLabel(.go).autocorrectionDisabled().textInputAutocapitalization(.never).onSubmit(go); if !text.isEmpty { Button { text = ""; list = []; note = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(palette.muted) }.accessibilityLabel("Clear") } }
                         .padding(.horizontal, 14).frame(height: 48).background(palette.surface, in: Capsule())
                     if text.isEmpty { PasteButton(payloadType: String.self) { s in Task { @MainActor in text = s.first ?? ""; if WebArticle.link(text) != nil { go() } } }.labelStyle(.iconOnly).buttonBorderShape(.capsule) } else { Button("Go", action: go).font(.body.weight(.semibold)).disabled(trimmed.isEmpty || busy) }
-                }
+                }.pageSides()
                 Picker("Reading level", selection: $easy) { Text("Easier words").tag(true); Text("Regular").tag(false) }.pickerStyle(.segmented)
+                    .pageSides()
                 if list.isEmpty { blank } else { results }
             }
-            .padding(.horizontal, 16).padding(.top, 8).frame(maxWidth: 700).frame(maxWidth: .infinity, maxHeight: .infinity).background(palette.bg.ignoresSafeArea())
+            .padding(.top, 8).frame(maxWidth: 700).frame(maxWidth: .infinity, maxHeight: .infinity).background(palette.bg.ignoresSafeArea())
             .navigationTitle("Topics and articles").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
             .onChange(of: easy) { if !list.isEmpty { go() } }
@@ -157,7 +158,7 @@ struct ArticleSheet: View {
                     Spacer(minLength: 0); if getting == t.id { ProgressView() } else { Text("Read").font(.subheadline.weight(.bold)).foregroundStyle(palette.accent) }
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain).disabled(getting != nil).listRowBackground(palette.surface)
-        }.scrollContentBackground(.hidden).contentMargins(.horizontal, 0, for: .scrollContent)
+        }.scrollContentBackground(.hidden).contentMargins(.top, 2, for: .scrollContent).modifier(ListSides())
     }
     private func go() {
         guard !trimmed.isEmpty, !busy else { return }

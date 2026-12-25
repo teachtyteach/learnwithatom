@@ -17,8 +17,7 @@ struct BreakView: View {
     @State private var game: FunInfo.Game?
     @State private var spot: FunInfo.Spot?
     @State private var story = false
-    private let icons = ["scramble": "shuffle", "missing": "character.magnify", "match": "square.grid.2x2.fill"]
-    private let tints = ["scramble": "#7a5cf0", "missing": "#0f9aa8", "match": "#e8670f"]
+    private let icons = ["scramble": "shuffle", "missing": "character.cursor.ibeam", "match": "square.grid.2x2.fill"]
 
     var body: some View {
         ZStack {
@@ -26,6 +25,7 @@ struct BreakView: View {
             if let info {
                 ViewThatFits(in: .vertical) {
                     page(info, false).frame(maxHeight: .infinity, alignment: .top)
+                    page(info, true, 80).frame(maxHeight: .infinity, alignment: .top)
                     page(info, true).frame(maxHeight: .infinity, alignment: .top)
                     ScrollView { page(info, false) }.scrollIndicators(.hidden)
                 }.frame(maxWidth: 760)
@@ -47,17 +47,17 @@ struct BreakView: View {
     }
     private func load() { info = Engine.read.get(FunInfo.self, "fun") }
 
-    private func page(_ f: FunInfo, _ snug: Bool) -> some View {
+    private func page(_ f: FunInfo, _ snug: Bool, _ calmHigh: CGFloat = 54) -> some View {
         VStack(spacing: snug ? 8 : 12) {
             arcade(f, snug)
             Card(padding: snug ? 10 : 14) {
                 VStack(alignment: .leading, spacing: snug ? 7 : 10) {
                     HStack { Text("Calm corner").font(.headline); Spacer(); Text("Always open").font(.footnote).foregroundStyle(palette.muted) }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: snug ? 7 : 10) { ForEach(f.calm) { s in calm(s, snug ? 54 : 92) } }
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: snug ? 7 : 10) { ForEach(f.calm) { s in calm(s, snug ? calmHigh : 92) } }
                 }
             }
             wrapped(f, snug)
-        }.padding(.horizontal, 16).padding(.vertical, snug ? 2 : 6)
+        }.pageSides().padding(.vertical, snug ? 2 : 6)
     }
 
     private func arcade(_ f: FunInfo, _ snug: Bool) -> some View {
@@ -77,8 +77,7 @@ struct BreakView: View {
         let on = f.ready && g.need.isEmpty
         return Button { if on { game = g } else { model.say(!g.need.isEmpty ? "\(g.name) opens at \(g.need)" : !f.need.isEmpty ? "The arcade opens at \(f.need)" : "Reach today’s goal to play") } } label: {
             HStack(spacing: 12) {
-                Image(systemName: icons[g.id] ?? "gamecontroller.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(width: snug ? 32 : 38, height: snug ? 32 : 38)
-                    .background(Color(hex: tints[g.id] ?? "#7a5cf0").gradient, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                Glyph(icon: icons[g.id] ?? "gamecontroller.fill", size: snug ? 34 : 40)
                 VStack(alignment: .leading, spacing: 0) { Text(g.name).font(.subheadline.weight(.semibold)); Text(g.need.isEmpty ? g.sub : "Opens at \(g.need)").font(.caption).foregroundStyle(palette.muted) }
                 Spacer(minLength: 0)
                 if g.best > 0 { Text("Best \(g.best)/\(g.of)").font(.caption.monospacedDigit()).foregroundStyle(palette.muted) }
@@ -88,7 +87,7 @@ struct BreakView: View {
     }
     private func calm(_ s: FunInfo.Spot, _ h: CGFloat) -> some View {
         Button { if s.need.isEmpty { spot = s } else { model.say("\(s.name) opens at \(s.need)") } } label: {
-            CalmScene(kind: s.id, still: 5.2).frame(height: h).overlay { if !s.need.isEmpty { Color.black.opacity(0.45).overlay { Image(systemName: "lock.fill").font(.footnote) } } }
+            CalmScene(kind: s.id, still: 5.2).frame(height: h).overlay { if !s.need.isEmpty { Color.black.opacity(0.45).overlay(alignment: .topTrailing) { Image(systemName: "lock.fill").font(.caption).opacity(0.85).padding(8) } } }
                 .overlay(alignment: .bottomLeading) { Text(s.need.isEmpty ? s.name : s.need).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7).shadow(color: .black.opacity(0.5), radius: 3).padding(8) }
                 .foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous)).contentShape(Rectangle())
         }.buttonStyle(Press()).accessibilityLabel(s.need.isEmpty ? s.name : "\(s.name). Opens at \(s.need)")
@@ -501,5 +500,5 @@ struct WrapCard: View {
         .multilineTextAlignment(.center).foregroundStyle(.white).padding(.horizontal, 22).padding(.vertical, 26).frame(width: 360, height: 450)
         .background(LinearGradient(colors: [Color(hex: i.color), Color(hex: "#3a1d5c"), Color(hex: "#14101f")], startPoint: .topLeading, endPoint: .bottomTrailing)).clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
-    private func num(_ v: String, _ t: String) -> some View { VStack(spacing: 1) { Text(v).font(.system(size: 38, weight: .bold, design: .serif)).lineLimit(1).minimumScaleFactor(0.45); Text(t).font(.system(size: 15, weight: .medium)).opacity(0.8) }.frame(maxWidth: .infinity) }
+    private func num(_ v: String, _ t: String) -> some View { VStack(spacing: 1) { Text(v).font(.system(size: v.count > 7 ? 28 : 36, weight: .bold, design: .serif)).lineLimit(1).minimumScaleFactor(0.6).frame(height: 44); Text(t).font(.system(size: 15, weight: .medium)).opacity(0.8) }.frame(maxWidth: .infinity) }
 }

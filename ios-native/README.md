@@ -1,6 +1,6 @@
 # Atom for iPhone and iPad (native app)
 
-Real SwiftUI screens. No web page. Version 2.2 has Atom Math and Atom Reading.
+Real SwiftUI screens. No web page. Version 2.3 has Atom Math and Atom Reading.
 
 - `Atom/*.swift`: the screens.
 - `Atom/Resources/site.js`: the website's own problem makers, ranks and rewards. Made by `engine/pull.py` from `math/index.html`. Do not edit by hand.
