@@ -1,0 +1,16 @@
+Xcode 27.1
+Build version 27A9275
+SIM OK 05:51:10
+No runtime specified, using 'iOS 27.2 (27.2 - 24B8117) - com.apple.CoreSimulator.SimRuntime.iOS-27-2'
+   5 slow math.home
+   2 slow read.wake
+   1 slow math.look
+shots iPhone 17 Pro 05:57:23 after 372 s
+TEST BUILD 0
+film 1798178385.01
+TEST exit 137
+/tmp/ui.txt:/Users/runner/work/learnwithatom/learnwithatom/ios-native/TapTests/TapTests.swift:14: error: -[TapTests.TapTests testGraph] : Failed to terminate com.teachtyteach.atom:15259: Failed to terminate com.teachtyteach.atom:0
+/tmp/ui.txt:Test Case '-[TapTests.TapTests testGraph]' failed (102.154 seconds).
+/tmp/ui.txt:Test Suite 'Selected tests' failed at 2026-12-25 06:07:30.739.
+/tmp/ui.txt:Test Suite 'TapTests.xctest' failed at 2026-12-25 06:07:30.739.
+/tmp/ui.txt:Test Suite 'TapTests' failed at 2026-12-25 06:07:30.733.

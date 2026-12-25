@@ -1,0 +1,14 @@
+1798178191.18 slow read.wake 8.0 ms
+1798178191.21 slow math.look 26.1 ms
+1798178191.24 slow math.home 17.5 ms
+1798178191.28 still 942 ms
+1798178191.31 slow math.home 23.6 ms
+1798178191.34 slow math.home 14.6 ms
+1798178193.46 still 2180 ms
+1798178193.65 still 184 ms
+1798178228.32 still 350 ms
+1798178228.34 slow read.wake 8.1 ms
+1798178228.37 slow math.home 18.8 ms
+1798178228.40 slow math.home 11.4 ms
+1798178229.21 still 885 ms
+1798178229.31 still 97 ms
