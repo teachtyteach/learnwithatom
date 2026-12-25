@@ -1,0 +1,1 @@
+/tmp/menus.scpt:72:407: execution error: System Events got an error: Can’t get menu bar 1 of process "DeviceHub". Invalid index. (-1719)

@@ -1,0 +1,93 @@
+1798173650.50 slow read.wake 6.8 ms
+1798173650.51 slow math.home 11.5 ms
+1798173650.53 still 615 ms
+1798173651.40 still 874 ms
+1798173651.55 still 150 ms
+1798173653.39 MARK to read
+1798173653.48 slow read.wake 17.7 ms
+1798173653.49 still 102 ms
+1798173653.72 still 231 ms
+1798173654.41 MARK to math
+1798173654.47 slow math.home 17.5 ms
+1798173654.59 still 110 ms
+1798173655.38 MARK to read
+1798173656.35 MARK to math
+1798173656.47 still 117 ms
+1798173657.28 MARK to read
+1798173658.26 MARK to math
+1798173658.29 slow math.home 7.6 ms
+1798173658.40 still 111 ms
+1798173659.22 MARK tab learn
+1798173659.38 still 166 ms
+1798173660.16 MARK tab rewards
+1798173660.34 slow math.cats 21.2 ms
+1798173660.62 still 1231 ms
+1798173660.75 still 137 ms
+1798173661.08 MARK tab stats
+1798173661.64 still 569 ms
+1798173661.77 still 128 ms
+1798173661.99 MARK tab settings
+1798173662.11 still 129 ms
+1798173662.44 still 321 ms
+1798173662.93 MARK tab home
+1798173663.88 MARK tab learn
+1798173664.82 MARK tab rewards
+1798173664.87 slow math.cats 9.7 ms
+1798173665.78 MARK tab stats
+1798173666.68 MARK tab settings
+1798173667.59 MARK tab home
+1798173668.51 MARK practice
+1798173668.52 slow math.go 6.5 ms
+1798173668.75 still 245 ms
+1798173669.24 still 490 ms
+1798173669.34 still 99 ms
+1798173669.66 MARK answer
+1798173670.58 MARK answer
+1798173670.69 still 116 ms
+1798173671.48 MARK next
+1798173671.49 slow math.next 7.1 ms
+1798173671.62 still 148 ms
+1798173672.45 MARK leave
+1798173672.46 slow math.home 12.0 ms
+1798173672.62 still 116 ms
+1798173673.04 slow math.home 22.7 ms
+1798173673.38 MARK practice
+1798173673.60 still 158 ms
+1798173674.29 MARK answer
+1798173674.30 slow math.answer 11.9 ms
+1798173674.48 still 196 ms
+1798173674.59 still 104 ms
+1798173675.23 MARK answer
+1798173675.23 slow math.answer 8.9 ms
+1798173676.17 MARK next
+1798173677.08 MARK leave
+1798173677.09 slow math.home 8.0 ms
+1798173677.24 still 92 ms
+1798173677.69 slow math.home 13.0 ms
+1798173678.05 MARK to read
+1798173678.10 slow read.wake 11.5 ms
+1798173678.21 slow read.cats 24.7 ms
+1798173678.36 still 323 ms
+1798173678.79 still 427 ms
+1798173679.11 slow read.add 33.2 ms
+1798173679.12 slow read.add 9.1 ms
+1798173679.22 slow read.add 89.4 ms
+1798173679.28 slow read.add 44.5 ms
+1798173679.30 slow read.wake 8.7 ms
+1798173679.31 slow read.set 15.9 ms
+1798173679.33 slow read.open 9.4 ms
+1798173679.34 still 274 ms
+1798173679.52 slow read.cats 11.1 ms
+1798173679.87 still 526 ms
+1798173680.02 still 97 ms
+1798173681.70 still 1299 ms
+1798173681.80 still 100 ms
+1798173682.08 MARK playing
+1798173690.08 MARK closed
+1798173690.12 slow read.read 35.5 ms
+1798173690.13 slow read.close 11.4 ms
+1798173690.33 still 189 ms
+1798173690.43 still 101 ms
+1798173690.59 still 156 ms
+1798173690.75 still 150 ms
+1798173691.07 MARK end
