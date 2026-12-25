@@ -656,6 +656,9 @@ window.AtomMedal = (function () {
   return { svg: svg };
 })();
 
+/* work that must be done before the screen is drawn. If something keeps asking, it waits for the next frame, so it can never freeze the page */
+window.atomSoon = function (f) { var S = window.atomSoon; if (!S.n) { S.n = 0; } if (S.n < 12) { S.n++; if (!S.t) { S.t = 1; requestAnimationFrame(function () { S.t = 0; S.n = 0; }); } queueMicrotask(f); } else requestAnimationFrame(f); };
+
 ;
 
 /* ======================================================================
@@ -1506,7 +1509,7 @@ const signed=n=>(n>=0?'+':'−')+Math.abs(n);
 function unitWeightLabel(u){return ''} // bonus weighting is hidden from students on purpose
 function masteryChip(id){
   if(topicMastered(id))return `<span class="mchip done">Mastered</span>`;
-  const t=T(id);return `<span class="mchip">${goalRight(id)}/${goalOf(id)[0]} in last ${Math.min(t.recent.length,goalOf(id)[1])||goalOf(id)[1]}</span>`;
+  const t=T(id);return `<span class="mchip">${goalRight(id)} of ${goalOf(id)[0]} right</span>`;
 }
 
 /* ---------- UI ---------- */
@@ -1558,7 +1561,7 @@ function practice(){
   <div class="bar"><div class="t"><div class="eyebrow">${MM?`My Mistakes · ${st.mq.i+1} of ${st.mq.q.length}`:WM?`Daily warm-up · ${u.n?'Unit '+u.n:'Foundations'}`:`Unit ${u.n}`}${WM||MM?'':LS?' · Lesson':TS?' · Unit test':PL?' · Placement':st.topic==='mix'?' · Mix it up':''}</div><div class="tn">${subName}</div></div>
     ${WM?`<div class="stats"><div class="stat hot"><b>${ICON.flame}${st.warm.i+1}/${WARM_N}</b><span>Warm-up</span></div></div>`:LS?`<div class="stats"><div class="stat"><b>${st.lesson.got}/${LESSON_NEED}</b><span>Correct</span></div></div>`:PL?`<div class="stats"><div class="stat"><b>${pl.i+1}/${pl.queue.length}</b><span>${TS?'Question':'Match'}</span></div><div class="stat"><b>${Object.values(pl.res).flat().filter(Boolean).length}</b><span>Correct</span></div>
     <div class="stat"><b class="${pl.rp>0?'up':''}">${signed(pl.rp)}</b><span>RP</span></div></div>`
-    :`<div class="stats"><div class="stat"><b>${st.sess.c}/${st.sess.t}</b><span>Correct</span></div><div class="stat hot${st.sess.streak>=3?' fire':''}"><b>${st.sess.streak>=3?ICON.flame:''}${st.sess.streak}</b><span>Streak</span></div>
+    :`<div class="stats sp${st.sess.t?'':' z0'}"><div class="stat"><b>${st.sess.c}/${st.sess.t}</b><span>Correct</span></div><div class="stat hot${st.sess.streak>=3?' fire':''}"><b>${st.sess.streak>=3?ICON.flame:''}${st.sess.streak}</b><span>Streak</span></div>
     <div class="stat"><b class="${st.sess.rp>0?'up':st.sess.rp<0?'down':''}">${signed(st.sess.rp)}</b><span>RP today</span></div></div>`}</div>
   ${WM?'<p class="ptext">3 quick questions. Get all 3 right to keep your streak. A miss gives you a new one.</p>':LS?'<p class="ptext">Your turn. Get 2 right to finish the lesson. Hints are OK here.</p>':PL?`<div class="progress plbar" aria-hidden="true"><div style="width:${Math.round(100*pl.i/pl.queue.length)}%"></div></div><p class="ptext">${TS?`One try, no hints. Score ${pctStr(TEST_PASS)} to pass.${pl.first?'':' You already passed, so this retake earns no RP.'}`:'One try, no hints. Misses don\'t cost RP during placement.'}</p>`:rankBlock(true)}
   <div class="card">
@@ -3345,12 +3348,12 @@ function calHTML(off){
   for(let n=1;n<=last.getDate();n++){
     const d=new Date(first.getFullYear(),first.getMonth(),n),k=dayKey(d),c=D_[k]||0,fut=d>now;
     let cls='cd',mark='';
-    if(fut)cls+=' fut';else if(c>0){if(c>=avg*1.25){cls+=' hi';mark='▲'}else if(c>=avg*.75){cls+=' mid';mark='●'}else{cls+=' lo';mark='▼'}}else if(offDay(d))cls+=' off';
+    if(fut)cls+=' fut';else if(c>0){if(c>=avg*1.25){cls+=' hi';mark='▲'}else if(c>=avg*.75){cls+=' mid';mark='●'}else{cls+=' lo';mark='▼'}}else if(offDay(d))cls+=' off';if(k===dayKey(now))cls+=' now';
     cells+=`<i class="${cls}" title="${fmtD(d)}: ${c} right"><b>${n}</b><u>${mark}</u></i>`;
   }
   return `<div class="cal"><div class="calhead"><button class="btn ghost small" data-act="calprev" aria-label="Earlier month">‹</button><b>${first.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="btn ghost small" data-act="calnext" aria-label="Later month"${off<=0?' disabled':''}>›</button></div>
   <div class="cgrid">${['M','T','W','T','F','S','S'].map(x=>`<span class="cw">${x}</span>`).join('')}${cells}</div>
-  <div class="clegend"><span><i class="cd hi"><u>▲</u></i>Above your average</span><span><i class="cd mid"><u>●</u></i>About average</span><span><i class="cd lo"><u>▼</u></i>Below</span></div></div>`;
+  <div class="clegend"><span>Less</span><span><i class="cd lo"></i><i class="cd mid"></i><i class="cd hi"></i></span><span>More</span></div></div>`;
 }
 const STATS_EXTRA=()=>{const w=weekNow(),wb=Object.entries(S.wkBadges).sort().reverse();
   return `<h2 class="h2">This week's challenge</h2><div class="wkcard${w.done?' done':''}"><b>${w.c.name}</b><span class="ts">${w.c.txt}</span><span class="mbar"><i style="width:${Math.round(100*w.v/w.c.goal)}%"></i></span><span class="ts">${w.done?'Badge earned for this week.':w.v+' / '+w.c.goal+' · ends Sunday'}</span>
@@ -3943,6 +3946,8 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>app
 
 /* ---- icons ---- */
 const AI={
+  save:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 11l4.5 4.5L16.5 11M5 19.5h14"/></svg>',
+  load:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.500V4.500M7.500 9L12 4.500 16.500 9M5 19.500h14"/></svg>',
   home:'<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',
   play:'<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg>',
   stats:'<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 20V11M12 20V5M18 20v-7"/></svg>',
@@ -4187,8 +4192,8 @@ function settingsScreen(tab){
   let body='';
   if(tab==='profile')body=`
     <div class="card"><h2>Your name</h2><p class="fine">Used for greetings and your backup file.</p><input type="text" id="sname" maxlength="30" value="${hwEsc(S.name||'')}" placeholder="First name" autocomplete="off"></div>
-    <div class="card list">${rowBtn({icon:AI.book,t:'Save backup',s:S.lastBackup?'Last backup: '+S.lastBackup:'No backup yet',attr:'data-act="backup"'})}
-      ${rowBtn({icon:AI.book,t:'Restore backup',s:'Pick your backup file',attr:'data-act="restorebk"'})}
+    <div class="card list">${rowBtn({icon:AI.save,t:'Save backup',s:S.lastBackup?'Last backup: '+S.lastBackup:'No backup yet',attr:'data-act="backup"'})}
+      ${rowBtn({icon:AI.load,t:'Restore backup',s:'Pick your backup file',attr:'data-act="restorebk"'})}
       ${rowBtn({icon:AI.rewards,t:'Rewards and themes',s:'Change your look',attr:'data-tab-go="rewards"'})}</div>
     <div class="card">${tg(P.simple,'data-sp="simple"','Simple mode','Hides Atom, cheers and confetti. Your progress still counts.')}</div>`;
   if(tab==='display')body=`
@@ -4345,7 +4350,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-act="mtest"],[d
   if(b.dataset.act==='mtest'){const t=app.querySelector('[data-act="starttest"],[data-act="test"]');if(t)t.click()}},true);
 /* "Mastered" chip while practicing a finished topic */
 (function(){const d0=decorate;decorate=function(){d0();const p=st.p,c=document.querySelector('#app .card');
-  if(p&&c&&st.mode===null&&!p.focus&&!p.mystery&&topicMastered(p.topic)&&!c.querySelector('.mchip2'))c.insertAdjacentHTML('afterbegin','<div class="mchip2">Mastered · each right answer now earns a little less RP</div>')}})();
+  if(p&&c&&st.mode===null&&!p.focus&&!p.mystery&&topicMastered(p.topic)&&!c.querySelector('.mchip2'))c.insertAdjacentHTML('afterbegin','<div class="mchip2">Mastered · a little less RP now</div>')}})();
 
 /* ---------- y = __x + __ answer boxes ---------- */
 function mbInputs(dis){return `<div class="answer mbrow"><span class="pair">y = <input id="a1" aria-label="slope" placeholder="m" autocomplete="off" ${dis}>x + <input id="a2" aria-label="y-intercept" placeholder="b" autocomplete="off" ${dis}></span><span class="fine mbhint">Use a negative number if the intercept is below 0.</span></div>`}
@@ -4947,7 +4952,7 @@ function dressAll(){
   });
 }
 let dressQ=false;
-new MutationObserver(()=>{if(dressQ)return;dressQ=true;requestAnimationFrame(()=>{dressQ=false;try{dressAll()}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{if(dressQ)return;dressQ=true;atomSoon(()=>{dressQ=false;try{dressAll()}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
 
 /* ---------------- apply looks (scene, name style, frame) ---------------- */
 (function(){const a0=applyLook;applyLook=function(){a0.apply(this,arguments);
@@ -5331,7 +5336,7 @@ function fitTables(){
 
 /* one hook for every screen render */
 let postQ=false;
-new MutationObserver(()=>{if(postQ)return;postQ=true;requestAnimationFrame(()=>{postQ=false;try{applyRuleFmt();kpSetup();fitTables()}catch(e){}})}).observe(app,{childList:true,subtree:true});
+new MutationObserver(()=>{if(postQ)return;postQ=true;atomSoon(()=>{postQ=false;try{applyRuleFmt();kpSetup();fitTables()}catch(e){}})}).observe(app,{childList:true,subtree:true});
 window.addEventListener('resize',()=>{try{fitTables();kpRender()}catch(e){}});
 
 /* ---------- 4. RP: mastered topics keep paying, but less and less ----------
@@ -5617,7 +5622,7 @@ function unitHero(){
   const lede=app.querySelector(':scope>p.lede');if(lede)lede.remove();
   const mix=app.querySelector('.topic.mix');if(mix)mix.remove();
   const tm=u.topics.filter(([id])=>topicMastered(id)).length,M=(typeof um==='function'?um(u.n):['var(--accent)','#','']),fe=focusEntry();
-  const hero=`<div class="card uhero" style="--uc:${M[0]}"><div class="uhrow"><span class="ubadge"><b>${M[1]}</b></span><div class="uhtxt"><span class="clab">${UNIT_MINI.has(u.n)?'MINI UNIT':'UNIT'} ${u.n}${fe&&fe.unit===u.n?' · IN CLASS NOW':''}</span><b>${u.name}</b><span class="fine">${tm} of ${u.topics.length} topics mastered · 8 of your last 10 right masters a topic</span></div></div>${pbar(100*tm/u.topics.length,M[0])}
+  const hero=`<div class="card uhero" style="--uc:${M[0]}"><div class="uhrow"><span class="ubadge"${M[1].length>3?' data-l':''}><b>${M[1]}</b></span><div class="uhtxt"><span class="clab">${UNIT_MINI.has(u.n)?'MINI UNIT':'UNIT'} ${u.n}${fe&&fe.unit===u.n?' · IN CLASS NOW':''}</span><b>${u.name}</b><span class="fine">${tm} of ${u.topics.length} topics mastered</span></div></div>${pbar(100*tm/u.topics.length,M[0])}
     <div class="uhacts"><button class="btn" data-topic="mix" style="background:${M[0]}!important;border-color:${M[0]}!important;color:#fff!important">Practice all topics</button><button class="btn ghost" data-act="rapid">Quick Play</button></div></div>`;
   const hdr=app.querySelector('.ahead');if(hdr)hdr.insertAdjacentHTML('afterend',hero);
   const seg=app.querySelector(':scope>.seg'),tp=app.querySelector(':scope>.topics');
@@ -5634,7 +5639,7 @@ function practiceTidy(){
 
 /* ---------- body flags so CSS can tell screens apart ---------- */
 let nhQ=false;
-new MutationObserver(()=>{if(nhQ)return;nhQ=true;requestAnimationFrame(()=>{nhQ=false;try{
+new MutationObserver(()=>{if(nhQ)return;nhQ=true;atomSoon(()=>{nhQ=false;try{
   document.body.dataset.scr=st.screen||'';document.body.dataset.mode=st.mode||'';
   normHeader();unitHero();if(st.screen==='practice')practiceTidy();
 }catch(e){}})}).observe(app,{childList:true,subtree:false});
@@ -6090,7 +6095,7 @@ app.addEventListener('keydown',e=>{if(st.mode!=='pre'||e.key!=='Enter'||!ov.hidd
   const l0=lastTopic;lastTopic=function(){const L=l0.apply(this,arguments);if(S.teacher)return L;const cur=S.last&&S.last.topic;if(cur&&(cur==='mix'||L.topic===cur))return L;return preNextTopic()||L};
   const h0=home;home=function(){if(st.mode==='pre')st.mode=null;h0.apply(this,arguments);try{const w=preWant();if(!w)return;const at=app.querySelector('.actbtn');if(!at)return;
     const t=w===1?['Finish your starting check','Picks up where you stopped.']:w===3?['See how much you grew','Take the starting check again.']:['Find your starting spot','About 25 questions. Not graded. Skips what you know.'];
-    at.insertAdjacentHTML('beforebegin',`<button class="card precard" data-act="prestart"><span class="clab">${w===3?'SPRING CHECK':'STARTING CHECK'}</span><b>${t[0]}</b><span class="fine">${t[1]}</span></button>`)}catch(e){}};
+    at.insertAdjacentHTML('beforebegin',`<button class="card precard" data-act="prestart"><span class="clab">${w===3?'SPRING CHECK':'STARTING CHECK'}</span><b>${t[0]}</b><span class="fine">${t[1]}</span><span class="go">${ICON.chevL.replace("M15 5l-7 7 7 7","M9 5l7 7-7 7").replace(/stroke-width="3"/,'stroke-width="2.2"')}</span></button>`)}catch(e){}};
   const ts=teacherScreen;teacherScreen=function(){ts.apply(this,arguments);if(!S.teacher)return;const bk=[...app.querySelectorAll('.bk')].find(x=>x.querySelector('.ltag')&&x.querySelector('.ltag').textContent==='Class focus');if(!bk)return;
     bk.insertAdjacentHTML('afterend',`<div class="bk"><div class="ltag">Starting check</div><div class="ts">Covers finished units: ${preUnits().join(', ')}. Offered again ${PRE_UP.start.slice(5).replace('-','/')} to ${PRE_UP.end.slice(5).replace('-','/')}. Trying it here does not change student progress.</div><div class="actions" style="justify-content:flex-start"><button class="btn ghost small" data-act="prestart">Try it</button>${(S.preHist||[]).length?'<button class="btn ghost small" data-act="preresults">See results</button>':''}</div></div>`)};
   if(typeof reportScreen==='function'){const r0=reportScreen;reportScreen=function(){const r=r0.apply(this,arguments);try{const H=(S.preHist||[]).slice(-1)[0];if(H){const n=k=>Object.values(H.st).filter(x=>x===k).length,gap=Object.keys(H.st).filter(id=>H.st[id]==='s').map(preName);const at=app.querySelector('.actions');if(at)at.insertAdjacentHTML('beforebegin',`<div class="card"><b>Starting check · ${preDay(H.date)}</b><p class="ts">Know it ${n('k')} · Almost ${n('a')} · Start here ${n('s')}</p>${gap.length?`<p class="ts">Start here: ${gap.join(', ')}</p>`:''}</div>`)}}catch(e){}return r}}
@@ -7300,7 +7305,7 @@ WHATS.unshift(['Rewards from Atom Reading','Hats, glasses, titles and themes you
 /* bottom sheet */
 .rwsheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:640px;z-index:80;background:var(--surface);color:var(--ink);border-radius:26px 26px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.28);background-image:linear-gradient(180deg,color-mix(in srgb,#fff 5%,transparent),transparent 55%);max-height:min(66vh,calc(100dvh - 190px));display:flex;flex-direction:column;animation:rwup .28s cubic-bezier(.2,.8,.25,1)}
 .rwscrim{position:fixed;inset:0;z-index:79;background:rgba(20,16,10,.14);animation:rwfade .2s}@keyframes rwfade{from{opacity:0}}
-@keyframes rwup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes rwup{from{transform:translateY(100%)}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.rwsheet{animation:none}}
 .rwsheet::before{content:"";display:block;width:40px;height:5px;border-radius:9px;background:color-mix(in srgb,var(--muted) 45%,transparent);margin:8px auto 0}
 .rwsheet .shd{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 0}
@@ -7592,7 +7597,7 @@ body.rwopen .rw .rwpv{position:sticky;top:8px;z-index:5}
       if(cat==='sound'||cat==='celeb')try{sfx('badge')}catch(x){}
       toast('Now using '+(it[1]||'it'),'up');
     },true);
-    if(focusCat){const t=body.querySelector('#rws-'+focusCat);if(t)body.scrollTop=t.offsetTop-8}
+    if(focusCat){const t=body.querySelector('#rws-'+focusCat);if(t)body.scrollTop=t.offsetTop-body.offsetTop-8}
   }
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetEl)closeSheet()});
 
@@ -7750,11 +7755,11 @@ WHATS.unshift(['Your look, everywhere','Hats, glasses, Atom colors, titles, name
     save();checkBadges();
   };
   boxDay=function(){}; // the shared box track lives in the Atom Locker now
-  window.atomStkHTML=()=>{const s=L.streak();return `<div class="atomstk"><span class="fl" aria-hidden="true">🔥</span><span><b>Atom streak: ${s.n} ${s.n===1?'day':'days'}</b><span class="ts">${s.today?'Done for today. See you next school day!':`Today: Math ${s.math?'✓':'–'} · Reading ${s.read?'✓':'–'}. Keep your streak in both.`}</span></span></div>`};
+  window.atomStkHTML=()=>{const s=L.streak();return `<div class="atomstk"><span class="fl" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.500 2c.6 3.600 5.500 5.700 5.500 11.300A6 6 0 0 1 12 20a6 6 0 0 1-6-6.400c0-2.900 1.700-4.600 2.700-6.600.5 1.300 1 2 1.900 2.500C10.500 7 11 4.200 12.500 2z" fill="#f08a24"/></svg></span><span><b>Atom streak: ${s.n} ${s.n===1?'day':'days'}</b><span class="ts">${s.today?'Done for today. See you next school day!':`Today: Math ${s.math?'✓':'–'} · Reading ${s.read?'✓':'–'}. Keep your streak in both.`}</span></span></div>`};
   missionsCard=function(){
     const d=D(),ms=todaysMissions(),s=L.streak(),done=SLOT().filter(m=>m.done).length;
     return `<div class="missions"><div class="mhead"><span class="pltitle">Daily missions</span><span class="ts">${done}/3 done · New missions at midnight</span></div>
-    <div class="atomstk"><span class="fl" aria-hidden="true">🔥</span><span><b>Atom streak: ${s.n} ${s.n===1?'day':'days'}</b><span class="ts">${s.today?'Done for today. See you next school day!':`Today: Math ${s.math?'✓':'–'} · Reading ${s.read?'✓':'–'}. Keep your streak in both.`}</span></span></div>
+    <div class="atomstk"><span class="fl" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.500 2c.6 3.600 5.500 5.700 5.500 11.300A6 6 0 0 1 12 20a6 6 0 0 1-6-6.400c0-2.900 1.700-4.600 2.700-6.600.5 1.300 1 2 1.900 2.500C10.500 7 11 4.200 12.500 2z" fill="#f08a24"/></svg></span><span><b>Atom streak: ${s.n} ${s.n===1?'day':'days'}</b><span class="ts">${s.today?'Done for today. See you next school day!':`Today: Math ${s.math?'✓':'–'} · Reading ${s.read?'✓':'–'}. Keep your streak in both.`}</span></span></div>
     ${ms.map(m=>{if(m.other){const dn=!!m.val(d);return `<div class="mrow other${dn?' done':''}"><span class="mcheck">${dn?ICON.check:''}</span><span class="mtxt">${m.txt}${dn?'':`<a class="mgo" href="${READ_URL}">Open Atom Reading ›</a>`}</span><span class="mrp">${dn?'Done':'Reading'}</span></div>`}
       const v=Math.min(m.val(d),m.goal),dn=d.done.includes(m.id);return `<div class="mrow${dn?' done':''}"><span class="mcheck">${dn?ICON.check:''}</span>
       <span class="mtxt">${m.txt}<span class="mbar"><i style="width:${Math.round(100*v/m.goal)}%"></i></span></span><span class="mrp">${dn?'Done':`${v}/${m.goal}`}</span></div>`}).join('')}</div>`;
@@ -8682,7 +8687,7 @@ window.AtomSnd = (function () {
       '#atomLogin .gift{font-size:15px;font-weight:600;margin:-4px 0 16px;color:#ffd98a}' +
       '#atomLogin button{width:100%;height:52px;border:0;border-radius:16px;background:#f3f1ea;color:#141722;font:700 17px system-ui;cursor:pointer}' +
       'body:has(#atomLogin) #atomUpd{display:none!important}' +
-      '@keyframes alF{from{opacity:0}}@keyframes alU{from{transform:translateY(40px);opacity:0}}@media (prefers-reduced-motion:reduce){#atomLogin,#atomLogin .b{animation:none}}';
+      '@keyframes alF{from{opacity:0}}@keyframes alU{from{transform:translateY(110%)}}@media (prefers-reduced-motion:reduce){#atomLogin,#atomLogin .b{animation:none}}';
     document.head.appendChild(st);
     var gift = BOX[day] ? 'Today: a mystery box!' : 'Day ' + (day < 4 ? 4 : 7) + ' gives a mystery box.';
     var cells = ''; for (var i = 1; i <= 7; i++) cells += '<i class="' + (i < day ? 'done' : i === day ? 'now' : '') + (BOX[i] && i >= day ? ' box' : '') + '"><b>' + (i < day ? '✓' : BOX[i] ? '★' : i) + '</b>Day ' + i + '</i>';
@@ -8716,6 +8721,31 @@ window.__G={G,gen,startRanked,genEasy,rampLevel,applyShields,parseNum,close,UNIT
 applyLook();
 home();
 setTimeout(checkBadges,600);
+
+;
+/* The answer a student typed stays on the screen after Check. It used to turn back into a "?" */
+(function () {
+  if (typeof check !== 'function' || typeof practice !== 'function') return;
+  var kept = null, IDS = ['a1', 'a2'];
+  function put() {
+    if (!kept || kept.p !== st.p || !st.done) return;
+    IDS.forEach(function (id, i) { var e = document.getElementById(id); if (!e || !kept.v[i]) return; if (!e.value) e.value = kept.v[i]; if (kept.ok !== null) e.classList.add(kept.ok ? 'aok' : 'ano'); });
+  }
+  var c0 = check; check = function () {
+    var p = st.p, was = st.done, v = IDS.map(function (id) { var e = document.getElementById(id); return e ? e.value : ''; });
+    if (!was && v[0]) kept = { p: p, v: v, ok: null };
+    var r = c0.apply(this, arguments);
+    if (!was && st.done && kept && kept.p === p) { var f = document.querySelector('#fb .fb'); kept.ok = f ? /good|ok/.test(f.className) : null; put(); }
+    return r;
+  };
+  var p0 = practice; practice = function () { var r = p0.apply(this, arguments); put(); return r; };
+  /* a lesson opens even when the last question came from another unit */
+  if (typeof startLesson === 'function') { var s0 = startLesson; startLesson = function (id) {
+    var here = function (u) { return u && u.topics.some(function (x) { return x[0] === id; }); };
+    if (id && !here(uOf(st.unit))) { var u = UNITS.filter(here)[0]; if (u) st.unit = u.n; }
+    return s0.apply(this, arguments);
+  }; }
+})();
 
 ;
 /* Atom Math in Spanish. Loaded only when a student turns on Spanish.

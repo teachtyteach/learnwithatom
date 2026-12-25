@@ -658,6 +658,9 @@ window.AtomMedal = (function () {
   return { svg: svg };
 })();
 
+/* work that must be done before the screen is drawn. If something keeps asking, it waits for the next frame, so it can never freeze the page */
+window.atomSoon = function (f) { var S = window.atomSoon; if (!S.n) { S.n = 0; } if (S.n < 12) { S.n++; if (!S.t) { S.t = 1; requestAnimationFrame(function () { S.t = 0; S.n = 0; }); } queueMicrotask(f); } else requestAnimationFrame(f); };
+
 ;
 
 (() => {
@@ -3924,6 +3927,7 @@ function coverEl(m, still) {
   else {
     d.style.background = `hsl(${parseInt(hash(m.title || "x"), 36) % 360} 30% 38%)`;
     d.textContent = (String(m.title || "?").match(/[\p{L}\p{N}]+/gu) || ["?"]).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+    const ini = el("span", "cvi", d.textContent), tx = el("span", "cvt"); tx.append(el("b", "", m.title || "Untitled"), el("small", "", m.author || "")); d.replaceChildren(ini, tx);
   }
   if (m.done) { const pl = el("span", "plate"); pl.innerHTML = plateSvg(window.__xr ? (xGet("plate") || "def") : "def", 22); d.append(pl); }
   if (still) { d.setAttribute("aria-hidden", "true"); return d; }
@@ -5735,7 +5739,7 @@ function renderHeat() {
     const band = future ? null : calBand(w, avg);
     const off = (settings.schoolDays && (dt.getDay() === 0 || dt.getDay() === 6)) || isPaused(k);
     const b = el("button", "hc" + (dt.getTime() === now.getTime() ? " today" : "") + (future ? " future" : "") + (off && !future ? " off" : "") + (goal && w >= goal && !future ? " goal" : ""), String(d)); b.type = "button";
-    if (band) { b.classList.add("cc"); b.style.setProperty("--c", `var(--${band.k})`); b.style.setProperty("--p", band.p + "%"); b.style.setProperty("--tx", band.k === "lo" ? "#1d1b18" : band.p >= 55 ? "#fff" : "var(--ink)"); b.dataset.m = band.m; }
+    if (band) { b.classList.add("cc"); b.style.setProperty("--c", `var(--${band.k})`); b.style.setProperty("--p", band.p + "%"); b.style.setProperty("--tx", band.k === "hi" ? "color-mix(in srgb,#fff 92%,var(--accent))" : "var(--ink)"); }
     const wp = wpmOf(w, (stats.days[k] || {}).ms || 0);
     const rel = band ? (band.k === "hi" ? "above your average" : band.k === "lo" ? "below your average" : "about your average") : "";
     const label = `${dt.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}: ${fmt(w)} words` + (wp ? `, ${wp} wpm` : "") + (rel && avg ? `, ${rel}` : "") + (goal && w >= goal ? ", goal met" : "") + (off && !future ? (isPaused(k) ? " (paused)" : " (weekend)") : "");
@@ -5744,7 +5748,7 @@ function renderHeat() {
     wrap.append(b);
   }
   const lg = $("#calLegend"); lg.replaceChildren();
-  [["lo", "▼ Less than average"], ["mid", "● About average"], ["hi", "▲ More than average"]].forEach(([k, t]) => { const sp = el("span", "lg"), i2 = document.createElement("i"); i2.style.background = `var(--${k})`; sp.append(i2, t); lg.append(sp); });
+  [["lo", "Less"], ["mid", "Average"], ["hi", "More"]].forEach(([k, t]) => { const sp = el("span", "lg"), i2 = document.createElement("i"); i2.style.background = `var(--${k})`; sp.append(i2, t); lg.append(sp); });
   if (goal) { const sp = el("span", "lg"); sp.append("• Goal met"); lg.append(sp); }
   $("#heatCap").textContent = `${first.toLocaleDateString(undefined, { month: "long" })}: ${fmt(tot)} words · ${dr} day${dr === 1 ? "" : "s"} read.` + (avg ? ` Your average is ${fmt(Math.round(avg))} words on days you read.` : "") + " Tap a day for details.";
 }
@@ -6886,7 +6890,7 @@ window.AtomStatLooks = (function () {
     $("#rwqLeft").textContent = n === 3 ? "All done ✓" : `${n} of 3 · new in ${hrs}h`;
     let st = card.querySelector(".atomstk"); if (!st) { st = el("div", "atomstk"); box.before(st); }
     const s = L.streak();
-    st.innerHTML = `<span class="fl" aria-hidden="true">🔥</span><span><b>Atom streak: ${s.n} ${s.n === 1 ? "day" : "days"}</b><span class="fine">${s.today ? "Done for today. See you next school day!" : `Today: Reading ${s.read ? "✓" : "–"} · Math ${s.math ? "✓" : "–"}. Keep your streak in both.`}</span></span>`;
+    st.innerHTML = `<span class="fl" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.500 2c.6 3.600 5.500 5.700 5.500 11.300A6 6 0 0 1 12 20a6 6 0 0 1-6-6.400c0-2.900 1.700-4.600 2.700-6.600.5 1.300 1 2 1.900 2.500C10.500 7 11 4.200 12.500 2z" fill="#f08a24"/></svg></span><span><b>Atom streak: ${s.n} ${s.n === 1 ? "day" : "days"}</b><span class="fine">${s.today ? "Done for today. See you next school day!" : `Today: Reading ${s.read ? "✓" : "–"} · Math ${s.math ? "✓" : "–"}. Keep your streak in both.`}</span></span>`;
   };
   { const css = document.createElement("style"); css.textContent = `#rwQuests .qitem.other{border-style:dashed}#rwQuests .qgo{font-size:12.5px;font-weight:600;color:var(--accent);text-decoration:none}
 .atomstk{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,#f08a24 12%,var(--surface));border:1px solid color-mix(in srgb,#f08a24 35%,var(--line));margin:2px 0 8px}
@@ -7660,7 +7664,7 @@ window.AtomSnd = (function () {
       '#atomLogin .gift{font-size:15px;font-weight:600;margin:-4px 0 16px;color:#ffd98a}' +
       '#atomLogin button{width:100%;height:52px;border:0;border-radius:16px;background:#f3f1ea;color:#141722;font:700 17px system-ui;cursor:pointer}' +
       'body:has(#atomLogin) #atomUpd{display:none!important}' +
-      '@keyframes alF{from{opacity:0}}@keyframes alU{from{transform:translateY(40px);opacity:0}}@media (prefers-reduced-motion:reduce){#atomLogin,#atomLogin .b{animation:none}}';
+      '@keyframes alF{from{opacity:0}}@keyframes alU{from{transform:translateY(110%)}}@media (prefers-reduced-motion:reduce){#atomLogin,#atomLogin .b{animation:none}}';
     document.head.appendChild(st);
     var gift = BOX[day] ? 'Today: a mystery box!' : 'Day ' + (day < 4 ? 4 : 7) + ' gives a mystery box.';
     var cells = ''; for (var i = 1; i <= 7; i++) cells += '<i class="' + (i < day ? 'done' : i === day ? 'now' : '') + (BOX[i] && i >= day ? ' box' : '') + '"><b>' + (i < day ? '✓' : BOX[i] ? '★' : i) + '</b>Day ' + i + '</i>';
