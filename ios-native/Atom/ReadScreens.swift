@@ -81,7 +81,7 @@ struct ReadHomeView: View {
                     if model.prefs.simple { ArtImage(name: h.img).frame(width: 60, height: 60) } else { AtomView(look: model.look, float: true).frame(width: fill ? 140 : snug ? 60 : 84, height: fill ? 146 : snug ? 64 : 90) }
                     VStack(alignment: .leading, spacing: 2) {
                         hello(h).font(.system(fill ? .largeTitle : .title2, design: .serif, weight: .bold)).lineLimit(snug ? 1 : 2).minimumScaleFactor(0.7)
-                        HStack(spacing: 5) { if !h.stamp.isEmpty { ArtImage(name: h.stamp).frame(width: 18, height: 18) }; Text(h.title.isEmpty ? "\(Int(h.words).formatted()) words read" : h.title).font(.subheadline).foregroundStyle(palette.muted).lineLimit(1) }
+                        HStack(spacing: 5) { if !h.stamp.isEmpty { ArtImage(name: h.stamp).frame(width: 18, height: 18) }; Text(h.title.isEmpty ? "\(Int(h.words).formatted()) words read" : h.title).font(.subheadline).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.75) }
                     }
                     Spacer(minLength: 0)
                     VStack(spacing: 0) { Image(systemName: "flame.fill").font(.title3).foregroundStyle(h.streak > 0 ? palette.flame : palette.muted.opacity(0.5)); Text("\(h.streak)").font(.headline.monospacedDigit()) }.accessibilityElement(children: .ignore).accessibilityLabel("\(h.streak) day streak")
