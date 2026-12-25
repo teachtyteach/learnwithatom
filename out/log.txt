@@ -1,0 +1,11 @@
+Xcode 27.1
+Build version 27A9275
+SIM OK 04:10:24
+  24 slow math.home
+  14 slow read.wake
+   8 slow read.add
+   6 slow math.look
+   1 slow read.open
+   1 slow math.settings
+   1 slow math.cats
+shots iPad mini (A17 Pro) 04:18:49 after 505 s
