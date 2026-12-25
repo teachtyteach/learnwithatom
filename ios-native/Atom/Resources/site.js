@@ -6511,7 +6511,7 @@ function gapResults(){const g=gapPlan();if(!g)return home();st.screen='results';
     app.innerHTML=`${ahead('Gap closed')}<div class="runres pass"><div class="verdict">${nameOf(id)}</div><div class="ts">Nice. Now ${nameOf(F.from)} should feel different.${fresh?' Fresh start: get 4 of 5 right to master it.':''}</div></div>
     <div class="actions"><button class="btn" data-act="gapback">Back to ${nameOf(F.from)}</button><button class="btn ghost" data-tab-go="home">Home</button></div>`;window.scrollTo(0,0)};
   /* offer it right after the miss that crosses the line */
-  const g0=grade;grade=function(ok){const id=st.p&&st.p.topic,r=g0.apply(this,arguments);try{if(st.done&&!ok&&(st.mode==null||st.mode==='mist')&&!st.p.focus&&!st.p.mystery&&gapWant(id)){const fb=document.getElementById('fb');const ac=document.getElementById('actions');if(fb&&ac&&!app.querySelector('.gapoffer'))ac.insertAdjacentHTML('beforebegin',`<div class="gapoffer"><b>This one keeps getting in your way.</b><span>Answer a few quick questions and Atom will find out why. No points lost.</span><button class="btn small" data-act="gapgo" data-id="${id}">Find out why</button></div>`)}}catch(e){}return r};
+  const g0=grade;grade=function(ok){const id=st.p&&st.p.topic,r=g0.apply(this,arguments);try{if(st.done&&!ok&&(st.mode==null||st.mode==='mist')&&!st.p.focus&&!st.p.mystery&&gapWant(id)){const fb=document.getElementById('fb');const ac=document.getElementById('actions');if(fb&&ac&&!app.querySelector('.gapoffer'))fb.insertAdjacentHTML('afterend',`<button class="gapoffer" data-act="gapgo" data-id="${id}"><span><b>Keep missing this one?</b> Find out why</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>`)}}catch(e){}return r};
   const gans=btn=>{const g=grade;let r=null;grade=c=>{r=!!c};try{if(btn)r=st.p.choices[+btn.dataset.choice]===st.p.a;else check()}finally{grade=g}if(r==null||st.done)return;st.done=true;sfx(r?'good':'tick');gapMark(r)};
   app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.act;
     if(st.mode==='gap'&&(a==='check'||b.dataset.choice!=null)){e.stopImmediatePropagation();e.preventDefault();return gans(b.dataset.choice!=null?b:null)}
@@ -8739,6 +8739,16 @@ setTimeout(checkBadges,600);
     return r;
   };
   var p0 = practice; practice = function () { var r = p0.apply(this, arguments); put(); return r; };
+  /* 10^6 is written the way it looks on paper */
+  function powers() {
+    var q = document.querySelector('.qcard') || document.getElementById('app'); if (!q || q.textContent.indexOf('^') < 0) return;
+    var w = document.createTreeWalker(q, 4), L = [], n; while ((n = w.nextNode())) if (/\^/.test(n.nodeValue) && !n.parentNode.closest('input,textarea,svg,script,style')) L.push(n);
+    L.forEach(function (n) {
+      var f = document.createDocumentFragment(), s = n.nodeValue, i = 0; s.replace(/\^\(?([\u2212-]?(?:\d+|[a-z?]))\)?/g, function (m, e, k) { f.appendChild(document.createTextNode(s.slice(i, k))); var u = document.createElement('sup'); u.textContent = e; f.appendChild(u); i = k + m.length; return m; });
+      if (i) { f.appendChild(document.createTextNode(s.slice(i))); n.parentNode.replaceChild(f, n); }
+    });
+  }
+  if (document.createTreeWalker && window.MutationObserver) { var A = document.getElementById('app'); if (A) new MutationObserver(function () { try { powers(); } catch (e) {} }).observe(A, { childList: true, subtree: true }); }
   /* a lesson opens even when the last question came from another unit */
   if (typeof startLesson === 'function') { var s0 = startLesson; startLesson = function (id) {
     var here = function (u) { return u && u.topics.some(function (x) { return x[0] === id; }); };

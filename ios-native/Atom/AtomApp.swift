@@ -147,6 +147,7 @@ struct WelcomeView: View {
             if k == 2 { m.call("lnCheck", "[\"99\"]") }
         case "graph": m.start("practice", "sysGraph"); for _ in 0..<40 where m.session?.q?.type != "pair" || m.session?.q?.vis.contains("<svg") != true { m.start("practice", "sysGraph") }
         case "choice": m.start("practice", "numSol")
+        case "power": for _ in 0..<60 { m.start("practice", "sciMult"); if m.session?.q?.choices.first?.contains("<sup>") == true { break } }
         case "shape": m.start("practice", "hyp"); for _ in 0..<40 where m.session?.q?.vis.contains("<polygon") != true { m.start("practice", "hyp") }
         case "table": m.start("practice", "slopeTable"); for _ in 0..<40 where m.session?.q?.vis.contains("<table") != true { m.start("practice", "slopeTable") }
         case "wrong": for _ in 0..<60 { m.start("practice", "bothSides"); m.call("answer", "991"); m.call("answer", "992"); if m.session?.fb?.sol?.work.isEmpty == false { break } }

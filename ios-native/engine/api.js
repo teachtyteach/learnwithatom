@@ -41,9 +41,11 @@ var NAT = (function () {
 
   /* ---- the question on screen ---- */
   function work(w, n) { return w ? workHTML(w, n) : ''; }
-  function solution(p) { if (p.fixRight) return { lead: p.steps[0], steps: p.fixRight, work: '' }; if (p.fix) return { lead: p.steps[0], steps: [], work: work(p.work) }; if (p.work) return { lead: '', steps: [], work: work(p.work) }; return { lead: '', steps: p.steps || [], work: '' }; }
+  function pw(s) { return typeof s === 'string' ? s.replace(/\^\(?([\u2212-]?(?:\d+|[a-z?]))\)?/g, '<sup>$1</sup>') : Array.isArray(s) ? s.map(pw) : s; }   // 10^6 is written the way it looks on paper
+  function solution(p) { var o = solution0(p); return { lead: pw(o.lead), steps: pw(o.steps), work: o.work }; }
+  function solution0(p) { if (p.fixRight) return { lead: p.steps[0], steps: p.fixRight, work: '' }; if (p.fix) return { lead: p.steps[0], steps: [], work: work(p.work) }; if (p.work) return { lead: '', steps: [], work: work(p.work) }; return { lead: '', steps: p.steps || [], work: '' }; }
   function es(h) { if (!S.pref.esq || !window.AtomES) return ''; try { return AtomES.tr(h) || ''; } catch (e) { return ''; } }
-  function qjson(p) { return { ask: p.ask, askES: es(p.ask), eq: p.eq || '', eq2: p.eq2 || '', vis: p.vis || '', type: p.type, fmt: p.fmt || '', choices: p.choices || [], choicesES: (p.choices || []).map(es), topic: p.topic, right: p.type === 'choice' ? p.choices.indexOf(p.a) : -1, show: String(p.show) }; }
+  function qjson(p) { return { ask: pw(p.ask), askES: pw(es(p.ask)), eq: pw(p.eq || ''), eq2: pw(p.eq2 || ''), vis: p.vis || '', type: p.type, fmt: p.fmt || '', choices: pw(p.choices || []), choicesES: pw((p.choices || []).map(es)), topic: p.topic, right: p.type === 'choice' ? p.choices.indexOf(p.a) : -1, show: pw(String(p.show)) }; }
   var MODE = function () { return st.mode === null ? (st.p && st.p.mystery ? 'mystery' : 'practice') : st.mode; };
   function view() {
     if (res) return pack({ screen: 'result', result: res });
@@ -52,7 +54,7 @@ var NAT = (function () {
     var p = st.p; if (!p) return pack({ screen: 'none' });
     var m = MODE(), v = { screen: 'question', mode: m, id: seq, title: tname(p.topic), unit: st.unit ? unitLabel(st.unit) : 'Foundations', sub: '', i: 0, n: 0, q: qjson(p), done: !!st.done, tries: st.tries, hint: '', hintSteps: [], hintWork: '', canHint: false, hintLabel: '', skip: false, lives: -1, hp: -1, boss: '', until: 0, score: -1, correct: st.sess ? st.sess.c : 0, total: st.sess ? st.sess.t : 0, streak: st.sess ? st.sess.streak : 0, rp: st.sess ? st.sess.rp : 0, mastered: topicMastered(p.topic), need: goalOf(p.topic)[0], have: goalRight(p.topic), warmStart: p.ramp === 0, fb: null, next: 'Next' };
     if (m === 'practice' || m === 'mist' || m === 'lesson') { v.canHint = !st.done && (st.hintLevel === 0 || (st.hintLevel === 1 && !!firstStep(p))); v.hintLabel = st.hintLevel ? 'First step' : 'Hint'; }
-    if (st.hintLevel > 0) { v.hint = p.hint; v.hintES = es(p.hint); if (st.hintLevel > 1) { var fs = firstStep(p); if (p.work) { v.hintWork = work(p.work, 1); } else v.hintSteps = fs || []; } }
+    if (st.hintLevel > 0) { v.hint = pw(p.hint); v.hintES = pw(es(p.hint)); if (st.hintLevel > 1) { var fs = firstStep(p); if (p.work) { v.hintWork = work(p.work, 1); } else v.hintSteps = pw(fs || []); } }
     if (m === 'test') { v.i = S.testing.i; v.n = S.testing.queue.length; v.sub = 'Unit test'; v.next = v.i >= v.n - 1 ? 'See results' : 'Next'; }
     if (m === 'warm') { v.i = st.warm.i; v.n = WARM_N; v.sub = 'Daily warm-up'; v.next = !st.warm.ok ? 'Try a new one' : v.i >= WARM_N - 1 ? 'Finish' : 'Next'; }
     if (m === 'mist') { v.i = st.mq.i; v.n = st.mq.q.length; v.sub = st.mq.rv ? 'Smart Review' : 'Fix my mistakes'; v.next = v.i >= v.n - 1 ? 'Finish' : 'Next'; }
@@ -82,7 +84,7 @@ var NAT = (function () {
     if (fb.kind === 'hint') { if (/^(Type a number|Fill in|Drag )/.test(h)) { o.kind = 'info'; o.title = strip(h); return o; } return null; }
     if (fb.kind === 'good') { o.title = strip(h.split('<span class="rptag')[0]) || 'Correct!'; if (st.sess && st.sess.streak >= 3 && (m === 'practice' || m === 'mist')) o.note = st.sess.streak + ' in a row'; if (st.justMastered) o.note = 'Topic mastered!'; return o; }
     if (!st.done) { o.title = 'Not quite'; o.note = strip(h).replace(/^Not quite\. /, '').replace(' Tap Hint if you are stuck.', ''); }
-    else { o.title = /Time is up/.test(h) ? 'Time is up' : m === 'test' ? 'Not this time' : 'Let’s look at it'; o.answer = String(p.show); if (m !== 'test' && m !== 'rapid') o.sol = solution(p); if (/Too fast/.test(h)) o.note = 'Too fast. Quick misses cost double.'; if (/warm start/.test(h)) o.note = 'Warm start: no RP lost.'; }
+    else { o.title = /Time is up/.test(h) ? 'Time is up' : m === 'test' ? 'Not this time' : 'Let’s look at it'; o.answer = pw(String(p.show)); if (m !== 'test' && m !== 'rapid') o.sol = solution(p); if (/Too fast/.test(h)) o.note = 'Too fast. Quick misses cost double.'; if (/warm start/.test(h)) o.note = 'Warm start: no RP lost.'; }
     if (m !== 'test' && m !== 'pre') try { o.why = strip(whyWrong(p, st.typed == null ? null : [].concat(st.typed)) || ''); } catch (e) {} if (!o.why && p.type !== 'choice' && st.typed != null && m !== 'test') try { o.why = strip(whyWrong(p, st.typed) || ''); } catch (e) {}
     return o;
   }
