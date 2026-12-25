@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><link rel="preload" as="image" href="/atom-fly.webp"><script>try{document.documentElement.style.background=localStorage.getItem('atom:load:read').split('|')[0]}catch(e){}</script>
 <meta name="atom-app" content="1">
-<meta name="atom-build" content="atom-v176-kd3f3cf"><!-- keep the same as CACHE in sw.js -->
+<meta name="atom-build" content="atom-v198-k96bd97"><!-- keep the same as CACHE in sw.js -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atom</title>
 <meta name="description" content="Atom is a free speed reader. Words show up one at a time so your eyes stay still. No account, no ads, works offline. Made for STEM Launch.">
@@ -356,7 +356,7 @@ body.plain .mascot,body.plain .peek,body.plain #seasonCard,body.plain #evCard,bo
 #pToggle{min-height:36px}#pausePw,#pwInput{min-height:40px;padding:8px 12px;box-sizing:border-box}
 #setTabs{overflow-x:auto}#setTabs button{flex:1 0 auto;padding:8px 7px;font-size:13.5px}
 #pvCard{display:none}body.xg #pvCard{display:block}
-body.xg #rwQuests,body.xg #boxTile,body.xg #funTiles,body.xg #rewards>.xlab{display:none!important}
+body.xg #rwQuests,body.xg #boxTile,body.xg #funTiles,body.xg #rewards>.xlab{opacity:.32!important;pointer-events:none}
 .rwq[hidden]{display:none}.rwqhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.rwqhead h2{margin:0}
 #rwQuests .qlist{margin:10px 0 6px;gap:8px}#rwQuests .qitem{padding:9px 12px;gap:5px}#rwQuests .qitem b{font-size:14px}#rwQuests .qitem .bar{height:5px}
 .sttabs{display:flex;gap:4px;margin:4px 0 10px}.sttabs button{flex:1}
@@ -497,7 +497,7 @@ body.adult .pvrow .mascot{display:block!important}
 .pvrow .mascot{width:48px;height:auto;margin:0}
 .pvrow .cover{width:42px;height:56px;flex:none}
 .pvstat{background-color:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:grid;gap:4px;font-size:13px}
-body.xg #nextCard,body.xg #xTiles,body.xg #rewardsCard,body.xg #evBadgesCard{display:none}
+body.xg #nextCard,body.xg #xTiles,body.xg #rewardsCard,body.xg #evBadgesCard{opacity:.32!important;pointer-events:none}
 #xgDlg .sheet{max-height:46vh}
 #xgDlg{overflow:hidden;position:fixed;left:0;right:0;bottom:0;top:auto;margin:0 auto;max-height:46vh;z-index:70;box-shadow:0 -8px 30px rgba(0,0,0,.28)}
 :root[data-stat=blueprint] .pvstat{--bg:#0e2a5c;--surface:#12357a;--ink:#e6f0ff;--muted:#9fc0f5;--line:#3b66b8;--accent:#7fd3ff;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:24px 24px}
@@ -740,15 +740,7 @@ body.hc button,body.hc .card{box-shadow:none}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
-body[data-screen="library"] #library>*,body[data-screen="shelf"] #shelf>*,body[data-screen="stats"] #stats>*,body[data-screen="rewards"] #rewards>*{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
-body[data-screen="reader"] #reader{animation:fade .3s ease both}
-body[data-screen] .screen>*:nth-child(2){animation-delay:.04s!important}
-body[data-screen] .screen>*:nth-child(3){animation-delay:.08s!important}
-body[data-screen] .screen>*:nth-child(4){animation-delay:.12s!important}
-body[data-screen] .screen>*:nth-child(5){animation-delay:.16s!important}
-body[data-screen] .screen>*:nth-child(6){animation-delay:.2s!important}
-body[data-screen] .screen>*:nth-child(n+7){animation-delay:.24s!important}
-.bar i{transform-origin:left;animation:grow .8s cubic-bezier(.2,.8,.2,1) both;transition:width .5s ease}
+.bar i{transform-origin:left;transition:width .5s ease}
 .badge.earned .bico{animation:pop .5s ease both}
 @media (prefers-reduced-motion:reduce){body[data-screen] .screen>*,body[data-screen] #reader,.bar i,.badge.earned .bico{animation:none!important}}
 #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999}
@@ -949,7 +941,7 @@ body.adult .remblem,body.adult #rewardsCard{display:none}
 .rgrid button[aria-pressed=true]{border-color:var(--accent)}
 dialog[open]{animation:sheetUp .28s cubic-bezier(.2,.9,.3,1)}
 dialog[open]::backdrop{animation:fadeIn .25s ease-out}
-@keyframes sheetUp{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none;opacity:1}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 body.nomotion dialog[open],body.nomotion dialog[open]::backdrop{animation:none!important}
 @media (prefers-reduced-motion:reduce){dialog[open],dialog[open]::backdrop{animation:none!important}}
@@ -1260,7 +1252,6 @@ dialog .sheet-head{position:sticky;top:-20px;z-index:3;background:var(--surface)
 /* type and rhythm */
 .card>h2,.rwqhead h2,#menuDlg .sheet>h2,#wkCard h2,.grp>h2{font:700 17px/1.25 Georgia,"Iowan Old Style",serif;letter-spacing:-.005em}
 .screen{gap:16px}
-#stats[data-tab] .card:not([hidden]),#stats[data-tab] .tile{animation:rise .32s ease both}
 .xcard,.xtile,.passrow{-webkit-tap-highlight-color:transparent}
 .xtile:active,.passrow:active,.xcard:active{transform:scale(.97)}
 
@@ -2477,6 +2468,93 @@ body[data-screen="reader"] #toast{bottom:auto;top:calc(74px + env(safe-area-inse
 html #tabbar button.on{background:none}
 body[data-screen=stats] #statsBack,body[data-screen=rewards] #rwBack{display:none!important}
 .as-math .mini .mt i{display:none}   /* the name fits without the little picture */
+/* The clean-up pass (2.3): the website follows the same rules as the app. See POLISH.md. */
+/* tabs and two-way switches: one gray track, one white piece */
+#stTabs,#setTabs,#webEasy,.shelfbar .seg,.setrow .seg:not(:has(.swatch)),.as-math #app .stabs{display:flex;flex-wrap:nowrap;gap:0;padding:4px;border:0;border-radius:16px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:visible;-webkit-mask-image:none;mask-image:none;margin-top:0!important}
+:is(#stTabs,#setTabs,#webEasy,.shelfbar .seg,.setrow .seg:not(:has(.swatch))) button,.as-math #app .stabs button{flex:1 1 auto;border:0!important;background:transparent!important;color:var(--muted)!important;box-shadow:none!important;min-height:40px;padding:6px 8px;border-radius:12px;font-weight:600;text-align:center;justify-content:center;white-space:nowrap}
+:is(#stTabs,#setTabs,#webEasy,.shelfbar .seg,.setrow .seg:not(:has(.swatch))) button[aria-pressed=true],#setTabs button[aria-selected=true],.as-math #app .stabs button[aria-selected=true]{background:var(--surface)!important;color:var(--ink)!important;box-shadow:0 1px 3px rgba(0,0,0,.14)!important}
+html #webEasy{max-width:300px;margin:2px 0 10px!important}
+/* calendars: one color, darker = more */
+#calCard,#calCard.cvd,.cal{--lo:color-mix(in srgb,var(--accent) 20%,var(--surface));--mid:color-mix(in srgb,var(--accent) 45%,var(--surface));--hi:var(--accent)}
+.hc,.hc.cc{border-radius:10px}.hc.cc{background:var(--c)!important}.hc[data-m]::after{content:none}
+.hc.today{outline:0;box-shadow:inset 0 0 0 2px var(--accent);font-weight:700}
+.lg i{width:14px;height:14px;border-radius:5px}
+.as-math #app .cal .cd,.cal .cd{border:0;border-radius:10px;background:transparent}
+.cal .cd b{font-weight:500}.cal .cd u{display:none}.cal .cd.off{background:none;color:var(--muted)}
+.cal .cd.lo{background:var(--lo)!important;color:var(--ink)}.cal .cd.mid{background:var(--mid)!important;color:var(--ink)}.cal .cd.hi{background:var(--hi)!important;color:var(--btn-ink,#fff);color:color-mix(in srgb,#fff 92%,var(--accent))}.cal .cd.lo b,.cal .cd.mid b,.cal .cd.hi b{font-weight:700}
+.cal .cd.now{box-shadow:inset 0 0 0 2px var(--accent)}
+.cal .clegend .cd{width:14px;border-radius:5px}
+/* Math: the numbers share one card */
+.as-math #app .tiles{gap:0!important;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--sh-card)}
+.as-math #app .tiles .tile{border:solid var(--line)!important;border-width:1px 0 0 1px!important;margin:-1px 0 0 -1px;border-radius:0!important;box-shadow:none!important}
+/* Math: small things */
+.ubadge[data-l] b{font-size:.74em;letter-spacing:-.03em;padding:0}.as-math .uhero .ubadge b{font-size:15px}.as-math .uhero .ubadge[data-l] b{font-size:12.5px}
+#app .mchip2{display:block;width:fit-content;justify-self:start;align-self:start}
+.stats.z0{visibility:hidden}
+#app .card.precard{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center}#app .precard>*{grid-column:1}#app .precard>.go{grid-column:2;grid-row:1/4;display:grid;color:var(--muted)}#app .precard>.go svg{width:20px;height:20px}
+.rw .rwnew button,#app .rw .rwnew button{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.rwsheet{max-height:min(84dvh,calc(100dvh - 72px))!important}
+/* Reading: a book with no cover art shows its name */
+.cover{container-type:inline-size}
+.cvt{display:none}
+@container (min-width:64px){.cvi{display:none}.cvt{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:12% 10% 11%;text-align:left;background:linear-gradient(90deg,rgba(0,0,0,.2),rgba(0,0,0,0) 9%,rgba(255,255,255,.1) 11%,rgba(255,255,255,0) 15%)}
+.cvt b{font:700 clamp(10px,13.5cqi,21px)/1.18 Georgia,"Iowan Old Style",serif;color:#fff;overflow:hidden;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow-wrap:break-word;text-wrap:balance}
+.cvt small{font:500 clamp(8.5px,8.6cqi,12px)/1.25 system-ui,-apple-system,sans-serif;color:rgba(255,255,255,.8);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
+/* Reading: the button that opens the full page sits above the words, not on them */
+#reader .rdpage .rdfull{top:-36px;bottom:auto;right:0;width:36px;height:36px;box-shadow:none;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+/* Reading: the add menu is one list */
+.actlist{gap:0;padding:4px 0;overflow:hidden}.actlist button,.actlist button:active,.actlist button:hover{border-radius:0;box-shadow:none!important}.actlist button:not([hidden])~button{border-top:1px solid var(--line)!important}
+/* a lock sits in the corner of the thing it locks, and never on its words */
+.fchip.lockable.locked{padding-right:30px}.fchip.lockable.locked::after{top:50%;right:8px;transform:translateY(-50%)}
+/* second look */
+.as-math #app .cal .cgrid .cd{aspect-ratio:auto;height:clamp(28px,5.4vh,44px)}.as-math.as-wide #app .cal .cgrid{gap:5px!important}
+.as-math #app .utlock{background:var(--surface)!important;border-style:solid!important}
+.rwsheet .xth .sw.hsw{align-items:end;align-content:end}.rwsheet .xth .sw.hsw svg.agth{width:92px;height:auto;aspect-ratio:110/104;margin-bottom:-1px;overflow:visible}
+.xcard .xr{color:#a3adbf}.xcard .xth{overflow:hidden}
+#webMsg:empty{display:none}
+.btile:not(:has(.cover img)) .bt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#nudgeX{box-shadow:none;border:0;background:none}
+.as-math #app .pbar+.fine{margin-top:6px}
+.hc,#nudgeX,.as-seg button:not([aria-pressed=true]):not([aria-selected=true]),#rwNewBar button,.rwnewbar button,#calPrev,#calNext,details summary{box-shadow:none!important}.hc.today{box-shadow:inset 0 0 0 2px var(--accent)!important}
+#xgDlg .xlab,#xgDlg details.tg>summary{letter-spacing:0!important;text-transform:none!important;color:var(--ink)!important}
+#xgNote:empty{display:none}
+.calm .fchip.off{color:rgba(255,255,255,.62);opacity:1;display:inline-flex;align-items:center;gap:6px}.calm .fchip.off::before{content:'';width:11px;height:13px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 26'%3E%3Cpath d='M4 11V8a7 7 0 0 1 14 0v3h1.500a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-17a2 2 0 0 1-2-2V13a2 2 0 0 1 2-2zm3.200 0h7.600V8a3.800 3.800 0 0 0-7.600 0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 26'%3E%3Cpath d='M4 11V8a7 7 0 0 1 14 0v3h1.500a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-17a2 2 0 0 1-2-2V13a2 2 0 0 1 2-2zm3.200 0h7.600V8a3.800 3.800 0 0 0-7.600 0z'/%3E%3C/svg%3E") center/contain no-repeat}
+html.as-now *,html.as-now *::before,html.as-now *::after{transition:none!important}
+/* Math on a phone: checking an answer never moves the question */
+@media(max-width:799px){.as-math #app .bar{flex-wrap:nowrap}.as-math #app .sstrip:has(.stats.sp),.as-math #app .bar .stats.sp{display:none}.as-math #app .card .mchip2{display:none!important}.as-math #app .card:has(.mchip2) .mchip.done{display:inline-flex!important}}
+.answer input.aok:disabled{border-color:var(--good)!important;color:var(--good)!important;-webkit-text-fill-color:var(--good);opacity:1}.answer input.ano:disabled{border-color:var(--bad)!important;color:var(--bad)!important;-webkit-text-fill-color:var(--bad);opacity:1}
+.rwsheet .xcard:nth-child(-n+9),#xgDlg .xcard:nth-child(-n+9){content-visibility:visible!important}
+/* Math on a laptop: the picture gets half the card, big enough to read */
+@media(min-width:800px) and (max-height:860px){html.as.as-math #app:has(.qcard){max-width:calc(1040px/var(--asz,1))}
+html.as.as-math .qcard:has(>.vis):not(:has(#fb .fb.bad .work)){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(6,min-content) 1fr;column-gap:24px;align-content:start}
+html.as.as-math .qcard:has(>.vis):not(:has(#fb .fb.bad .work))>*{grid-column:1}html.as.as-math .qcard:has(>.vis):not(:has(#fb .fb.bad .work))>.vis{grid-column:2;grid-row:1/span 9;align-self:start;justify-self:center;margin:0;display:grid;place-items:center;width:100%}
+html.as.as-math .qcard:has(>.vis):not(:has(#fb .fb.bad .work))>.vis svg{height:min(48vh,360px);max-height:none!important;width:auto;max-width:100%}
+html.as.as-math .qcard:has(>.vis) .cardtop{position:static}}
+/* reward tiles are plain, like the app */
+.xtile::after,.rw .xtile::after{content:none!important}
+.atomstk .fl svg{width:22px;height:22px;display:block}
+@media(min-width:800px){html.as.as-math #app>.sstrip:has(.stats.sp){align-self:flex-end;width:auto;margin-top:-60px!important;height:46px;align-items:center;position:relative;z-index:1}}
+.wic{display:flex;justify-content:center;gap:14px}.wic i{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}.wic svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#app .qcard>.fchip,#app .qcard>.wchip{justify-self:start;align-self:start;width:fit-content}#app .qcard>.fchip{background:color-mix(in srgb,#f08a24 16%,var(--surface));color:color-mix(in srgb,#b85a00 80%,var(--ink));border:0}
+@media(min-width:800px) and (max-height:860px){html.as.as-math .qcard:has(>.vis):not(:has(#fb .fb.bad .work))>.vis:not(:has(svg)){place-items:stretch;justify-self:stretch}}
+#overlay.full .ovbox{max-height:none!important;border-radius:0!important}
+#app .gapoffer{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;min-height:46px;margin-top:10px;padding:8px 14px;border-radius:14px;background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink);font:500 15px/1.3 var(--body)}#app .gapoffer span{flex:1;font-size:15px;color:var(--ink)}#app .gapoffer b{font-size:15px;font-weight:700}#app .gapoffer svg{color:var(--muted)}#app .gapoffer:focus-visible{outline:3px solid var(--accent)}
+#app .choice sup,#app .fb sup{font-size:.7em;line-height:0;vertical-align:.45em}
+/* Math on a laptop: when an answer is wrong, the fix sits beside the question, never under the fold */
+html.as-wide .qcard:not(:has(>.vis)):has(#fb .fb.bad):has(:is(input,.choice):disabled){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:22px;align-content:start;grid-auto-rows:min-content}
+html.as-wide .qcard:not(:has(>.vis)):has(#fb .fb.bad):has(:is(input,.choice):disabled)>*{grid-column:1}html.as-wide .qcard:not(:has(>.vis)):has(#fb .fb.bad):has(:is(input,.choice):disabled)>#fb{grid-column:2;grid-row:1/span 14;margin:0}
+/* Math on a phone after a miss: your answer, the right answer and how to do it. The rest steps aside */
+@media(max-width:799px){html.as-tight.as-math .qcard:has(#fb .fb):has(:is(input,.choice):disabled){display:flex;flex-direction:column}
+html.as-tight.as-math .qcard:has(#fb .fb):has(:is(input,.choice):disabled)>#fb{order:5}html.as-tight.as-math .qcard:has(#fb .fb):has(:is(input,.choice):disabled)>.gapoffer{order:6}html.as-tight.as-math .qcard:has(#fb .fb):has(:is(input,.choice):disabled)>#actions{order:7;margin-top:10px}
+html.as-tight.as-math .qcard:has(#fb .fb) .choices:has(.right) .choice:not(.right):not(.wrong){display:none}
+html.as-tight.as-math .qcard:has(#fb .fb):has(:is(input,.choice):disabled) :is(.why,.tlbtn,.mbhint){display:none!important}
+html.as-tight.as-math .qcard:has(#fb .fb):has(:is(input,.choice):disabled) .vis svg{max-height:120px}
+.as-math .rulerow{flex-wrap:nowrap}.as-math .rulerow input{width:62px!important;min-width:0!important;padding-left:4px!important;padding-right:4px!important;font-size:17px!important}}
+@media(max-width:799px){.as-math .qcard .vis table:has(tr>:nth-child(7)){width:100%;table-layout:fixed}.as-math .qcard .vis table:has(tr>:nth-child(7)) :is(td,th){padding:8px 1px!important;text-align:center;font-size:16px}
+html.as-tight.as-math .qcard .vis:has(.choice){gap:7px}html.as-tight.as-math .qcard .vis .choice{min-height:42px;padding-top:7px;padding-bottom:7px;margin:0}
+html.as-tight.as-math .qcard:has(:is(input,.choice):disabled) #fb .fb{font-size:15px;line-height:1.35;padding:11px 13px}html.as-tight.as-math .qcard:has(:is(input,.choice):disabled) #fb :is(.work,ol,ul,p){margin-top:6px;margin-bottom:0}html.as-tight.as-math .qcard:has(:is(input,.choice):disabled) .vis svg{max-height:104px!important}
+html.as-long.as-math .qcard>#actions:has(.btn){position:sticky;bottom:0;z-index:3;margin:0 -14px -12px!important;padding:18px 0 14px;background:linear-gradient(transparent,var(--surface) 34%)}}
+@media(max-width:999px){html.as.as-tight.as-math .qcard:has(#fb .fb.bad .work) .cardtop>:not(.listen){display:none!important}html.as.as-tight.as-math .qcard:has(#fb .fb.bad .work) .ask{padding-right:52px;min-height:40px}}
 </style><script>/* Atom's flight, drawn by Tyler (Dec 24 2026).
    AtomWow.show(...)  big wins, full screen, in space.   AtomWow.small(box)  small wins, on any background.
    Pictures: /atom-fly.webp (see-through), /atom-space.webp (the space flight), /space-bg.webp (the painting). */
@@ -2579,6 +2657,9 @@ window.AtomMedal = (function () {
   }
   return { svg: svg };
 })();
+
+/* work that must be done before the screen is drawn. If something keeps asking, it waits for the next frame, so it can never freeze the page */
+window.atomSoon = function (f) { var S = window.atomSoon; if (!S.n) { S.n = 0; } if (S.n < 12) { S.n++; if (!S.t) { S.t = 1; requestAnimationFrame(function () { S.t = 0; S.n = 0; }); } queueMicrotask(f); } else requestAnimationFrame(f); };
 </script><!--/ATOM-WOW-->
 </head>
 <body data-screen="library">
@@ -2620,7 +2701,7 @@ window.AtomMedal = (function () {
   <p id="titleLine"></p>
   <div class="showcase" id="showcase" hidden></div>
   <div class="actmenu">
-    <button class="primary actbtn" id="actBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="actList" aria-label="Add something to read"><span>What do you want to do?</span><svg class="plus" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="primary actbtn" id="actBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="actList" aria-label="Add something to read"><span>Add something to read</span><svg class="plus" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="actlist card" id="actList" role="menu" hidden>
       <button role="menuitem" id="addBtn" type="button">Add a book or PDF<small>EPUB, PDF, text or web page file</small></button>
       <button role="menuitem" id="pasteBtn" type="button">Paste text<small>Type or paste anything</small></button>
@@ -2841,12 +2922,12 @@ window.AtomMedal = (function () {
       <p>Words flash in one spot. Your eyes stay still, and your brain keeps up. Try it for a few minutes.</p>
     </div>
     <div class="wslide" data-i="3" hidden>
-      <div class="wdemo small" aria-hidden="true">📚 📄 🌐</div>
+      <div class="wic" aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 3.500 4.500v14C7 18.500 10 19 12 20.500c2-1.500 5-2 8.500-2v-14C17 4.500 14 5 12 6.500zM12 6.500v14"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M6 3.500h8l4.500 4.500v12.500H6zM14 3.500V8h4.500M9 12.500h6M9 16h6"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></svg></i></div>
       <h2>Read almost anything</h2>
       <p>Add EPUB books, PDFs, articles or pasted text. Look up any word with Define. It all works offline.</p>
     </div>
     <div class="wslide" data-i="4" hidden>
-      <div class="wdemo small" aria-hidden="true">🔥 🏅 ⭐</div>
+      <div class="wic" aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M12.500 2.500c.6 3.600 5.500 5.700 5.500 11.300A6 6 0 0 1 12 20.500a6 6 0 0 1-6-6.400c0-2.900 1.700-4.600 2.700-6.600.5 1.300 1 2 1.900 2.500 0-2.500.4-5.500 1.900-7.500z"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M12 8.500a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM9 9.200L6 3.500M15 9.200l3-5.700M9.500 3.500l2.500 5 2.500-5"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M12 3.500l2.600 5.500 6 .8-4.400 4.200 1.100 6L12 17.100 6.700 20l1.100-6L3.400 9.800l6-.8z"/></svg></i></div>
       <h2>Build a streak. Rank up.</h2>
       <p>Hit your daily goal to grow your streak, earn badges, and climb from Copper to Champion.</p>
       <input type="text" id="welcomeName" maxlength="30" placeholder="What should we call you? (optional)" autocomplete="off">
@@ -8338,6 +8419,7 @@ function coverEl(m, still) {
   else {
     d.style.background = `hsl(${parseInt(hash(m.title || "x"), 36) % 360} 30% 38%)`;
     d.textContent = (String(m.title || "?").match(/[\p{L}\p{N}]+/gu) || ["?"]).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+    const ini = el("span", "cvi", d.textContent), tx = el("span", "cvt"); tx.append(el("b", "", m.title || "Untitled"), el("small", "", m.author || "")); d.replaceChildren(ini, tx);
   }
   if (m.done) { const pl = el("span", "plate"); pl.innerHTML = plateSvg(window.__xr ? (xGet("plate") || "def") : "def", 22); d.append(pl); }
   if (still) { d.setAttribute("aria-hidden", "true"); return d; }
@@ -10149,7 +10231,7 @@ function renderHeat() {
     const band = future ? null : calBand(w, avg);
     const off = (settings.schoolDays && (dt.getDay() === 0 || dt.getDay() === 6)) || isPaused(k);
     const b = el("button", "hc" + (dt.getTime() === now.getTime() ? " today" : "") + (future ? " future" : "") + (off && !future ? " off" : "") + (goal && w >= goal && !future ? " goal" : ""), String(d)); b.type = "button";
-    if (band) { b.classList.add("cc"); b.style.setProperty("--c", `var(--${band.k})`); b.style.setProperty("--p", band.p + "%"); b.style.setProperty("--tx", band.k === "lo" ? "#1d1b18" : band.p >= 55 ? "#fff" : "var(--ink)"); b.dataset.m = band.m; }
+    if (band) { b.classList.add("cc"); b.style.setProperty("--c", `var(--${band.k})`); b.style.setProperty("--p", band.p + "%"); b.style.setProperty("--tx", band.k === "hi" ? "color-mix(in srgb,#fff 92%,var(--accent))" : "var(--ink)"); }
     const wp = wpmOf(w, (stats.days[k] || {}).ms || 0);
     const rel = band ? (band.k === "hi" ? "above your average" : band.k === "lo" ? "below your average" : "about your average") : "";
     const label = `${dt.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}: ${fmt(w)} words` + (wp ? `, ${wp} wpm` : "") + (rel && avg ? `, ${rel}` : "") + (goal && w >= goal ? ", goal met" : "") + (off && !future ? (isPaused(k) ? " (paused)" : " (weekend)") : "");
@@ -10158,7 +10240,7 @@ function renderHeat() {
     wrap.append(b);
   }
   const lg = $("#calLegend"); lg.replaceChildren();
-  [["lo", "▼ Less than average"], ["mid", "● About average"], ["hi", "▲ More than average"]].forEach(([k, t]) => { const sp = el("span", "lg"), i2 = document.createElement("i"); i2.style.background = `var(--${k})`; sp.append(i2, t); lg.append(sp); });
+  [["lo", "Less"], ["mid", "Average"], ["hi", "More"]].forEach(([k, t]) => { const sp = el("span", "lg"), i2 = document.createElement("i"); i2.style.background = `var(--${k})`; sp.append(i2, t); lg.append(sp); });
   if (goal) { const sp = el("span", "lg"); sp.append("• Goal met"); lg.append(sp); }
   $("#heatCap").textContent = `${first.toLocaleDateString(undefined, { month: "long" })}: ${fmt(tot)} words · ${dr} day${dr === 1 ? "" : "s"} read.` + (avg ? ` Your average is ${fmt(Math.round(avg))} words on days you read.` : "") + " Tap a day for details.";
 }
@@ -11300,7 +11382,7 @@ window.AtomStatLooks = (function () {
     $("#rwqLeft").textContent = n === 3 ? "All done ✓" : `${n} of 3 · new in ${hrs}h`;
     let st = card.querySelector(".atomstk"); if (!st) { st = el("div", "atomstk"); box.before(st); }
     const s = L.streak();
-    st.innerHTML = `<span class="fl" aria-hidden="true">🔥</span><span><b>Atom streak: ${s.n} ${s.n === 1 ? "day" : "days"}</b><span class="fine">${s.today ? "Done for today. See you next school day!" : `Today: Reading ${s.read ? "✓" : "–"} · Math ${s.math ? "✓" : "–"}. Keep your streak in both.`}</span></span>`;
+    st.innerHTML = `<span class="fl" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.500 2c.6 3.600 5.500 5.700 5.500 11.300A6 6 0 0 1 12 20a6 6 0 0 1-6-6.400c0-2.900 1.700-4.600 2.700-6.600.5 1.300 1 2 1.900 2.500C10.500 7 11 4.200 12.500 2z" fill="#f08a24"/></svg></span><span><b>Atom streak: ${s.n} ${s.n === 1 ? "day" : "days"}</b><span class="fine">${s.today ? "Done for today. See you next school day!" : `Today: Reading ${s.read ? "✓" : "–"} · Math ${s.math ? "✓" : "–"}. Keep your streak in both.`}</span></span>`;
   };
   { const css = document.createElement("style"); css.textContent = `#rwQuests .qitem.other{border-style:dashed}#rwQuests .qgo{font-size:12.5px;font-weight:600;color:var(--accent);text-decoration:none}
 .atomstk{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,#f08a24 12%,var(--surface));border:1px solid color-mix(in srgb,#f08a24 35%,var(--line));margin:2px 0 8px}
@@ -12074,7 +12156,7 @@ window.AtomSnd = (function () {
       '#atomLogin .gift{font-size:15px;font-weight:600;margin:-4px 0 16px;color:#ffd98a}' +
       '#atomLogin button{width:100%;height:52px;border:0;border-radius:16px;background:#f3f1ea;color:#141722;font:700 17px system-ui;cursor:pointer}' +
       'body:has(#atomLogin) #atomUpd{display:none!important}' +
-      '@keyframes alF{from{opacity:0}}@keyframes alU{from{transform:translateY(40px);opacity:0}}@media (prefers-reduced-motion:reduce){#atomLogin,#atomLogin .b{animation:none}}';
+      '@keyframes alF{from{opacity:0}}@keyframes alU{from{transform:translateY(110%)}}@media (prefers-reduced-motion:reduce){#atomLogin,#atomLogin .b{animation:none}}';
     document.head.appendChild(st);
     var gift = BOX[day] ? 'Today: a mystery box!' : 'Day ' + (day < 4 ? 4 : 7) + ' gives a mystery box.';
     var cells = ''; for (var i = 1; i <= 7; i++) cells += '<i class="' + (i < day ? 'done' : i === day ? 'now' : '') + (BOX[i] && i >= day ? ' box' : '') + '"><b>' + (i < day ? '✓' : BOX[i] ? '★' : i) + '</b>Day ' + i + '</i>';
@@ -12536,8 +12618,8 @@ html.as-wide.as-math .ulist{gap:7px}html.as-wide.as-math .urow{min-height:0;padd
 html.as-wide.as-math #app:has(>.rw){max-width:calc(1000px/var(--asz,1))}html.as-wide .rw .xtiles,html.as-wide .rw .rwlist{grid-template-columns:repeat(3,minmax(0,1fr))}html.as-wide .rw .rwlist{display:grid;gap:10px}
 html.as-wide .rw .xtile{padding:10px 14px 12px}html.as-wide .rw .xtile .xart{margin-bottom:2px}
 /* a miss: the problem on the left, how to do it on the right */
-html.as-wide.as-math #app{transition:max-width .22s ease}
-html.as-wide.as-math #app:has(.qcard #fb .fb.bad .work){max-width:1120px}
+
+html.as-wide.as-math #app:has(.qcard #fb .fb.bad .work){max-width:calc(1040px/var(--asz,1))}
 html.as-wide .qcard:has(#fb .fb.bad .work){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:22px;align-content:start;grid-auto-rows:min-content}
 html.as-wide .qcard:has(#fb .fb.bad .work)>*{grid-column:1}html.as-wide .qcard:has(#fb .fb.bad .work)>#fb{grid-column:2;grid-row:1/span 14;margin:0}
 /* phones after a miss: keep what helps, drop the rest */
@@ -12693,7 +12775,7 @@ html.as-read #shelf .shelfbar{margin:8px 0 10px}html.as-wide.as-read #shelfGrid{
   /* ---- settings that hold too much: tap a part to open it, one at a time ---- */
   function folds() {
     var dl = document.getElementById('setDlg'); if (page !== 'read' || !dl || !dl.open) return;
-    var sh = $('.sheet', dl) || dl, pane = $$('.pane', dl).filter(function (p) { return p.offsetParent; })[0]; if (!pane || pane.dataset.folds || sh.scrollHeight <= sh.clientHeight + 4) return; pane.dataset.folds = 1;
+    var sh = $('.sheet', dl) || dl, pane = $$('.pane', dl).filter(function (p) { return p.offsetParent; })[0]; if (!pane || pane.dataset.folds || sh.scrollHeight <= sh.clientHeight + 4) return; pane.dataset.folds = 1; now();
     var L = [], c = null; kids(pane).forEach(function (e) { if (e.matches('p.gt,h2') && !e.hidden) { c = [e, []]; L.push(c); } else if (c) c[1].push(e); }); if (L.length < 2) return;
     var set = function (k, move) { L.forEach(function (s, i) { var on = i === k; s[0].setAttribute('aria-expanded', String(on)); s[1].forEach(function (e) { e.classList.toggle('as-off', !on); }); }); if (move && k >= 0) L[k][0].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
     L.forEach(function (s, i) { var h = s[0], go = function () { set(h.getAttribute('aria-expanded') === 'true' ? -1 : i, true); }; h.classList.add('as-fold'); h.setAttribute('role', 'button'); h.tabIndex = 0; h.addEventListener('click', go); h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
@@ -12732,10 +12814,20 @@ html.as-read #shelf .shelfbar{margin:8px 0 10px}html.as-wide.as-read #shelfGrid{
   var last = null;
   function where() { var b = box(); if (!b) return ''; var h = $('h1,.ah1', b), child = !!$('.ahead.xh,.ahead .back,.back', b); return [page === 'read' ? b.id : '', h ? h.textContent.trim() : '', child ? 1 : 0].join('|'); }
   function move() {
-    var w = where(); if (w === last) return; var old = last; last = w; if (old === null) return; var b = box(), a = +old.slice(-1), n = +w.slice(-1), dx = n > a ? 36 : n < a ? -36 : 0;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) dx = 0;
-    b.animate([{ opacity: dx ? .2 : 0, transform: 'translateX(' + dx + 'px)' }, { opacity: 1, transform: 'none' }], { duration: dx ? 230 : 150, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    var w = where(), b = box(); if (w === last) { fresh(b); return; } var old = last; last = w; asked = ask(b); if (old === null) return;
+    var a = +old.slice(-1), n = +w.slice(-1), dx = n > a ? 28 : n < a ? -28 : 0;   // tabs switch at once, going in or back slides a little
+    if (dx && !matchMedia('(prefers-reduced-motion: reduce)').matches) b.animate([{ opacity: .45, transform: 'translateX(' + dx + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }
+  /* a new question slides in, inside a card that stays put */
+  var asked = '';
+  function ask(b) { var q = page === 'math' && b && $('.qcard', b); return q ? $$('.ptext,.ask,.eq', q).map(function (e) { return e.textContent; }).join('|') : ''; }
+  function fresh(b) {
+    var a = ask(b); if (a === asked) return; asked = a; if (!a || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    kids($('.qcard', b)).forEach(function (e) { if (!e.matches('.cardtop,.mchip2,.actions')) e.animate([{ opacity: .25, transform: 'translateX(14px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
+  }
+  /* a new theme lands everywhere at the same moment, with no button left behind in the old color */
+  function now() { R.classList.add('as-now'); void R.offsetWidth; requestAnimationFrame(function () { requestAnimationFrame(function () { R.classList.remove('as-now'); }); }); }
+  new MutationObserver(now).observe(R, { attributes: true, attributeFilter: ['data-theme', 'data-accent', 'data-scene'] });
   function buzz() { try { navigator.vibrate(6); } catch (e) {} }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#tabbar button,.tabbar button,.seg button,.lrow,.urow,.xtile,[data-tab-go]')) buzz(); }, true);
   /* links between Home, Reading and Math don't pile up as web history */
