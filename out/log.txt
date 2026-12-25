@@ -1,0 +1,14 @@
+Xcode 27.1
+Build version 27A9275
+SIM OK 02:24:20
+No runtime specified, using 'iOS 27.2 (27.2 - 24B8117) - com.apple.CoreSimulator.SimRuntime.iOS-27-2'
+  29 slow math.home
+  25 slow read.add
+  20 slow read.wake
+   5 slow math.look
+   2 slow read.open
+   2 slow math.go
+   1 slow math.settings
+   1 slow math.season
+   1 slow math.cats
+shots iPhone SE (3rd generation) 02:36:47 after 747 s
