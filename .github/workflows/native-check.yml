@@ -3,6 +3,69 @@ on: { push: { branches: [ios-check] } }
 permissions: { contents: write }
 concurrency: { group: native3, cancel-in-progress: true }
 jobs:
+  bench:
+    runs-on: xcode-27
+    timeout-minutes: 58
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        timeout-minutes: 14
+        run: |
+          mkdir -p out /tmp/ui; cp made.epub /tmp/made.epub; L=$PWD/out/log.txt; : > $L; xcodebuild -version >> $L; cd ios-native; set -o pipefail
+          if xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -warn-long-expression-type-checking=900 -continue-building-after-errors' -derivedDataPath /tmp/sim build > /tmp/sim.txt 2>&1; then echo "SIM OK $(date +%T)" >> $L; else echo "SIM FAILED" >> $L; grep -E "error:" /tmp/sim.txt | sort -u | head -80 >> $L; exit 0; fi
+          grep -E "warning:" /tmp/sim.txt | grep -v appintents | sort -u | head -30 >> $L || true; touch /tmp/built
+      - name: Bench and fold
+        timeout-minutes: 32
+        continue-on-error: true
+        run: |
+          [ -f /tmp/built ] || exit 0; set +e; L=$PWD/out/fold.txt; X=$(xcode-select -p); defaults write com.apple.CrashReporter DialogType none; O=$PWD/out
+          U=$(xcrun simctl list devices available | grep -F "iPhone Duo (" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1); xcrun simctl boot "$U"; perl -e "alarm 200; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
+          xcrun simctl install "$U" /tmp/sim/Build/Products/Debug-iphonesimulator/Atom.app; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null; sleep 12; DD0=$(xcrun simctl get_app_container "$U" com.teachtyteach.atom data); xcrun simctl terminate "$U" com.teachtyteach.atom
+          for R in plain sampled; do rm -f "$DD0/tmp/atom.txt"; xcrun simctl launch "$U" com.teachtyteach.atom -shot bench > /tmp/pid.txt; P=$(grep -oE '[0-9]+$' /tmp/pid.txt); if [ $R = sampled ]; then sleep 4; sample $P 36 4 -file /tmp/sample.txt >> $L 2>&1; sleep 6; else sleep 46; fi; cp "$DD0/tmp/atom.txt" out/trace-$R.txt; xcrun simctl terminate "$U" com.teachtyteach.atom; done
+          head -c 3000000 /tmp/sample.txt | gzip > out/sample.gz
+          k=0; for F in $(ls -t ~/Library/Logs/DiagnosticReports/Atom* 2>/dev/null | head -3); do k=$((k+1)); head -c 60000 "$F" > out/crash$k.txt; done
+          xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null; open "$X/../Applications/DeviceHub.app"; sleep 25; screencapture -x out/mac0.png
+          cat > /tmp/menus.scpt <<'S'
+          tell application "System Events"
+          tell process "DeviceHub"
+          set out to ""
+          repeat with m in menu bar items of menu bar 1
+          set out to out & "## " & (name of m) & linefeed
+          try
+          repeat with i in menu items of menu 1 of m
+          set out to out & "   " & (name of i) & linefeed
+          try
+          repeat with j in menu items of menu 1 of i
+          set out to out & "      " & (name of j) & linefeed
+          end repeat
+          end try
+          end repeat
+          end try
+          end repeat
+          return out
+          end tell
+          end tell
+          S
+          perl -e "alarm 90; exec @ARGV" osascript /tmp/menus.scpt > out/menus.txt 2>&1
+          cat > /tmp/click.swift <<'S'
+          import CoreGraphics
+          import Foundation
+          let a = CommandLine.arguments, p = CGPoint(x: Double(a[1])!, y: Double(a[2])!)
+          for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap); usleep(120000) }
+          S
+          swiftc -o /tmp/click /tmp/click.swift 2>> $L; shot() { for D in 1 3; do perl -e "alarm 20; exec @ARGV" xcrun simctl io "$U" screenshot --type=jpeg --display=$D "$O/$1-$D.jpg" > /dev/null 2>&1; done; }
+          /tmp/click 743 679; sleep 6; screencapture -x out/mac1.png; shot open-a
+          S1=$(md5 -q out/open-a-3.jpg)
+          if [ "$(stat -f %z out/open-a-3.jpg)" -lt 60000 ]; then osascript -e 'tell application "System Events" to click at {743, 679}' >> $L 2>&1; sleep 6; screencapture -x out/mac2.png; shot open-b; fi
+          for K in home r-home learn unit rewards r-rewards stats settings season badges num drag3 lesson r-books r-break r-reader r-epubpage r-web home+dress wrong win; do
+            A="-shot ${K%%+*}"; case "$K" in *+dress*) A="$A -dress";; esac; xcrun simctl terminate "$U" com.teachtyteach.atom 2>/dev/null; xcrun simctl launch "$U" com.teachtyteach.atom $A > /dev/null 2>&1; sleep 6; perl -e "alarm 20; exec @ARGV" xcrun simctl io "$U" screenshot --type=jpeg --display=3 "out/open-$K.jpg" > /dev/null 2>&1; done
+          screencapture -x out/mac3.png; true
+      - name: Save results
+        if: always()
+        timeout-minutes: 5
+        run: |
+          rm -rf /tmp/up; mkdir /tmp/up; cp -r out /tmp/up/; U=$(git remote get-url origin); H=$(git config --get http.https://github.com/.extraheader || true); cd /tmp/up; git init -q; git config user.name Claude; git config user.email noreply@anthropic.com
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"; git checkout -q -b results-bench; git add -f out; git commit -qm "results ${{ github.sha }}"; git push -qf origin results-bench
   duo:
     runs-on: xcode-27
     timeout-minutes: 58
@@ -24,7 +87,7 @@ jobs:
           [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
           xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in welcome home r-home learn rewards settings season num drag3 r-web r-classlib r-reader r-epubtoc r-epubpage home+dress wrong lesson result; do
+          for K in welcome home r-home rewards settings num r-free r-epubpage boss result wrong lesson r-wrapcard; do
             [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
             V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
             A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac
@@ -37,95 +100,12 @@ jobs:
           DD0=$(xcrun simctl get_app_container "$U" com.teachtyteach.atom data); cp "$DD0/tmp/atom.txt" out/trace.txt; grep -v still out/trace.txt | cut -d" " -f2- | sed -E 's/ [0-9.]+ ms//' | sort | uniq -c | sort -rn | head -30 >> $L
           F=$(ls -t ~/Library/Logs/DiagnosticReports/Atom* 2>/dev/null | head -1); [ -n "$F" ] && head -c 6000 "$F" > out/crash.txt
           echo "shots $NAME $(date +%T) after $SECONDS s" >> $L; true
-      - name: Film
-        timeout-minutes: 14
-        continue-on-error: true
-        run: |
-          [ -f /tmp/built ] || exit 0; set +e; L=$PWD/out/log.txt; U=$(cat /tmp/udid)
-          (cd ios-native; perl -e 'alarm 420; exec @ARGV' xcodebuild build-for-testing -project Atom.xcodeproj -scheme TapTests -destination "id=$U" CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/ui-build > /tmp/ui0.txt 2>&1; echo "TEST BUILD $?" >> $L)
-          (xcrun simctl io "$U" recordVideo --display=primary --codec h264 --force /tmp/motion.mp4 > /dev/null 2>&1 & echo $! > /tmp/rec.pid); sleep 1; python3 -c "import time;print('film %.2f'%time.time())" >> $L
-          (cd ios-native; perl -e 'alarm 380; exec @ARGV' xcodebuild test-without-building -project Atom.xcodeproj -scheme TapTests -only-testing:TapTests/MotionTests/testMotion -destination "id=$U" -derivedDataPath /tmp/ui-build > /tmp/ui.txt 2>&1; echo "TEST exit $?" >> $L; grep -E "error:|failed|Failure" /tmp/ui.txt /tmp/ui0.txt | grep -v debugger | sort -u | head -12 | cut -c1-300 >> $L)
-          kill -INT $(cat /tmp/rec.pid); sleep 4; cp /tmp/motion.mp4 out/; cat /tmp/ui/*.txt >> $L; cp /tmp/ui/*.jpg /tmp/ui/*.png out/ 2>/dev/null; true
       - name: Save results
         if: always()
         timeout-minutes: 5
         run: |
           rm -rf /tmp/up; mkdir /tmp/up; cp -r out /tmp/up/; U=$(git remote get-url origin); H=$(git config --get http.https://github.com/.extraheader || true); cd /tmp/up; git init -q; git config user.name Claude; git config user.email noreply@anthropic.com
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"; git checkout -q -b results-duo; git add -f out; git commit -qm "results ${{ github.sha }}"; git push -qf origin results-duo
-  bench:
-    runs-on: xcode-27
-    timeout-minutes: 58
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build
-        timeout-minutes: 14
-        run: |
-          mkdir -p out /tmp/ui; cp made.epub /tmp/made.epub; L=$PWD/out/log.txt; : > $L; xcodebuild -version >> $L; cd ios-native; set -o pipefail
-          if xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -warn-long-expression-type-checking=900 -continue-building-after-errors' -derivedDataPath /tmp/sim build > /tmp/sim.txt 2>&1; then echo "SIM OK $(date +%T)" >> $L; else echo "SIM FAILED" >> $L; grep -E "error:" /tmp/sim.txt | sort -u | head -80 >> $L; exit 0; fi
-          grep -E "warning:" /tmp/sim.txt | grep -v appintents | sort -u | head -30 >> $L || true; touch /tmp/built
-      - name: Bench and fold
-        timeout-minutes: 14
-        continue-on-error: true
-        run: |
-          [ -f /tmp/built ] || exit 0; set +e; L=$PWD/out/fold.txt; X=$(xcode-select -p); echo "$X" >> $L
-          U=$(xcrun simctl list devices available | grep -F "iPhone Duo (" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1); xcrun simctl boot "$U"; perl -e "alarm 200; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null
-          xcrun simctl install "$U" /tmp/sim/Build/Products/Debug-iphonesimulator/Atom.app; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null; sleep 8; DD0=$(xcrun simctl get_app_container "$U" com.teachtyteach.atom data); rm -f "$DD0/tmp/atom.txt"; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null; sleep 12; xcrun simctl terminate "$U" com.teachtyteach.atom
-          xcrun simctl launch "$U" com.teachtyteach.atom -shot bench > /tmp/pid.txt; P=$(grep -oE '[0-9]+$' /tmp/pid.txt); sleep 3; sample $P 34 5 -file /tmp/sample.txt > /dev/null 2>&1; head -c 1500000 /tmp/sample.txt | gzip > out/sample.gz; sleep 12; cp "$DD0/tmp/atom.txt" out/trace-bench.txt
-          find "$X/.." -maxdepth 6 -name "*.app" | grep -iE "simul|hub|device" >> $L; mdfind "kMDItemCFBundleIdentifier == 'com.apple.iphonesimulator'" >> $L; ls /Applications | head -40 >> $L
-          for D in "$X/Library/PrivateFrameworks" /Library/Developer/PrivateFrameworks "$X/../SharedFrameworks" "$X/Platforms/iPhoneSimulator.platform/Developer/Library" "$X/../Applications" "$X/../PlugIns" "$X/usr/bin"; do echo "== $D" >> $L; perl -e "alarm 60; exec @ARGV" grep -rlaE "[Hh]inge|[Uu]nfold|FoldState|foldState|[Pp]osture" "$D" 2>/dev/null | head -25 >> $L; done
-          xcrun simctl io "$U" screenConfig help >> $L 2>&1; xcrun simctl io "$U" screenConfig --display=1 help >> $L 2>&1; xcrun simctl io "$U" screenConfig --display=3 list >> $L 2>&1
-          SA=$(find "$X/.." -maxdepth 6 -name "Simulator.app" | head -1); [ -z "$SA" ] && SA=$(find "$X/.." -maxdepth 6 -name "*Hub*.app" | head -1); echo "app $SA" >> $L
-          for B in "$SA"/Contents/MacOS/*; do strings "$B" | grep -iE "fold|hinge|posture" | sort -u | head -60 >> $L; done
-          [ -n "$SA" ] && open "$SA"; sleep 14; screencapture -x out/mac.png
-          perl -e "alarm 60; exec @ARGV" osascript -e 'tell application "System Events" to get name of every process whose background only is false' >> $L 2>&1
-          PN=$(basename "$SA" .app); printf 'tell application "System Events"\nset out to ""\nrepeat with m in menu bar items of menu bar 1 of process "%s"\nset out to out & "## " & (name of m) & linefeed\ntry\nrepeat with i in menu items of menu 1 of m\nset out to out & "   " & (name of i) & linefeed\ntry\nrepeat with j in menu items of menu 1 of i\nset out to out & "      " & (name of j) & linefeed\nend repeat\nend try\nend repeat\nend try\nend repeat\nreturn out\nend tell\n' "$PN" > /tmp/menus.scpt
-          perl -e "alarm 90; exec @ARGV" osascript /tmp/menus.scpt > out/menus.txt 2>&1; true
-      - name: Save results
-        if: always()
-        timeout-minutes: 5
-        run: |
-          rm -rf /tmp/up; mkdir /tmp/up; cp -r out /tmp/up/; U=$(git remote get-url origin); H=$(git config --get http.https://github.com/.extraheader || true); cd /tmp/up; git init -q; git config user.name Claude; git config user.email noreply@anthropic.com
-          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"; git checkout -q -b results-bench; git add -f out; git commit -qm "results ${{ github.sha }}"; git push -qf origin results-bench
-  pro:
-    runs-on: xcode-27
-    timeout-minutes: 58
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build
-        timeout-minutes: 14
-        run: |
-          mkdir -p out /tmp/ui; cp made.epub /tmp/made.epub; L=$PWD/out/log.txt; : > $L; xcodebuild -version >> $L; cd ios-native; set -o pipefail
-          if xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -warn-long-expression-type-checking=900 -continue-building-after-errors' -derivedDataPath /tmp/sim build > /tmp/sim.txt 2>&1; then echo "SIM OK $(date +%T)" >> $L; else echo "SIM FAILED" >> $L; grep -E "error:" /tmp/sim.txt | sort -u | head -80 >> $L; exit 0; fi
-          grep -E "warning:" /tmp/sim.txt | grep -v appintents | sort -u | head -30 >> $L || true; touch /tmp/built
-      - name: Pictures
-        timeout-minutes: 30
-        continue-on-error: true
-        run: |
-          [ -f /tmp/built ] || exit 0; set +e; L=$PWD/out/log.txt; APP=/tmp/sim/Build/Products/Debug-iphonesimulator/Atom.app; NAME="iPhone 17 Pro"; SECONDS=0
-          U=$(xcrun simctl list devices available | grep -F "$NAME (" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | head -1)
-          if [ -z "$U" ]; then T=$(xcrun simctl list devicetypes | grep -F "$NAME (" | head -1 | grep -oE 'com.apple.CoreSimulator.SimDeviceType[^)]*'); U=$(xcrun simctl create "$NAME" "$T" 2>>$L); fi
-          [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
-          xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
-          xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in welcome season learn lesson result boss test r-free r-web r-epubcard r-recap r-done offer choice table graph r-wrapcard; do
-            [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
-            V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
-            A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac
-            xcrun simctl terminate "$U" com.teachtyteach.atom 2>/dev/null
-            if [ $V = 1 ]; then (xcrun simctl io "$U" recordVideo --codec h264 --force "/tmp/$K.mp4" > /dev/null 2>&1 & echo $! > /tmp/rec.pid); sleep 1; fi
-            xcrun simctl launch "$U" com.teachtyteach.atom $A > /dev/null 2>&1; sleep 5
-            if [ $V = 1 ]; then sleep 4; kill -INT $(cat /tmp/rec.pid); sleep 2; cp "/tmp/$K.mp4" out/; fi
-            perl -e "alarm 25; exec @ARGV" xcrun simctl io "$U" screenshot --type=jpeg "out/$K.jpg" >/dev/null 2>&1
-          done
-          DD0=$(xcrun simctl get_app_container "$U" com.teachtyteach.atom data); cp "$DD0/tmp/atom.txt" out/trace.txt; grep -v still out/trace.txt | cut -d" " -f2- | sed -E 's/ [0-9.]+ ms//' | sort | uniq -c | sort -rn | head -30 >> $L
-          F=$(ls -t ~/Library/Logs/DiagnosticReports/Atom* 2>/dev/null | head -1); [ -n "$F" ] && head -c 6000 "$F" > out/crash.txt
-          echo "shots $NAME $(date +%T) after $SECONDS s" >> $L; true
-      - name: Save results
-        if: always()
-        timeout-minutes: 5
-        run: |
-          rm -rf /tmp/up; mkdir /tmp/up; cp -r out /tmp/up/; U=$(git remote get-url origin); H=$(git config --get http.https://github.com/.extraheader || true); cd /tmp/up; git init -q; git config user.name Claude; git config user.email noreply@anthropic.com
-          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"; git checkout -q -b results-pro; git add -f out; git commit -qm "results ${{ github.sha }}"; git push -qf origin results-pro
   se:
     runs-on: xcode-27
     timeout-minutes: 58
@@ -147,7 +127,7 @@ jobs:
           [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
           xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in welcome home learn stats r-stats season lesson result r-reader r-epubcard r-recap r-done offer choice table graph; do
+          for K in welcome home learn stats r-stats season lesson result boss r-reader r-epubcard r-recap r-done r-free offer choice table graph; do
             [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
             V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
             A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac

@@ -121,8 +121,9 @@ struct QuestionScreen: View {
                     Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).frame(width: 40, height: 40).background(palette.ink.opacity(0.08), in: Circle()).contentShape(Circle())
                 }.buttonStyle(Press()).accessibilityLabel("Close")
                 VStack(alignment: .leading, spacing: 1) {
-                    Text((s.sub ?? "").isEmpty ? (s.unit ?? "") : (s.sub ?? "")).font(.caption.weight(.semibold)).foregroundStyle(palette.muted)
-                    Text(s.mode == "test" || s.mode == "pre" ? (s.unit ?? "") : (s.title ?? "")).font(.system(.headline, design: .serif, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                    let boss = s.mode == "boss"      // the boss's name is short, the topic may not be
+                    Text(boss ? (s.title ?? "") : (s.sub ?? "").isEmpty ? (s.unit ?? "") : (s.sub ?? "")).font(.caption.weight(.semibold)).foregroundStyle(palette.muted).lineLimit(1)
+                    Text(boss ? (s.sub ?? "") : s.mode == "test" || s.mode == "pre" ? (s.unit ?? "") : (s.title ?? "")).font(.system(.headline, design: .serif, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 4)
                 if s.mode == "rapid" { TimerPill(until: s.until ?? 0, total: 60, stopped: false) { model.call("timeUp") }; Text("\(s.score ?? 0)").font(.system(.title2, design: .rounded, weight: .heavy)).monospacedDigit().contentTransition(.numericText())
@@ -588,7 +589,7 @@ struct ResultScreen: View {
     @State private var big = true
     var body: some View {
         VStack(spacing: 14) {
-            ViewThatFits(in: .vertical) { VStack(spacing: 14) { Spacer(minLength: 0); top(false); rows; Spacer(minLength: 0) }; VStack(spacing: 10) { Spacer(minLength: 0); top(true); rows; Spacer(minLength: 0) }; ScrollView { VStack(spacing: 14) { top(true); rows }.padding(.top, 20) }.scrollIndicators(.hidden) }
+            ViewThatFits(in: .vertical) { VStack(spacing: 14) { Spacer(minLength: 0); top(false); rows; Spacer(minLength: 0) }; VStack(spacing: 10) { Spacer(minLength: 0); top(true); rows; Spacer(minLength: 0) }; ScrollView { VStack(spacing: 14) { top(true); rows }.padding(.top, 20) }.scrollIndicators(.hidden).clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 22, bottomTrailingRadius: 22, style: .continuous)) }
             VStack(spacing: 10) {
                 if !r.again.isEmpty { Button(r.again) { again() }.buttonStyle(PrimaryButton()) }
                 if r.again.isEmpty { Button("Done") { model.leave() }.buttonStyle(PrimaryButton()) } else { Button("Done") { model.leave() }.buttonStyle(QuietButton()) }
@@ -606,7 +607,7 @@ struct ResultScreen: View {
             Text(r.title).font(.system(.title, design: .serif, weight: .bold)).multilineTextAlignment(.center)
             Text(r.text).foregroundStyle(palette.muted).multilineTextAlignment(.center)
             if let k = r.k, let a = r.a, let s = r.s, k + a + s > 0 {
-                GeometryReader { g in HStack(spacing: 3) { let w = (g.size.width - 6) / CGFloat(k + a + s); Capsule().fill(palette.good).frame(width: w * CGFloat(k)); Capsule().fill(palette.flame).frame(width: w * CGFloat(a)); Capsule().fill(palette.ink.opacity(0.25)) } }.frame(height: 12).padding(.top, 4).accessibilityHidden(true)
+                GeometryReader { g in HStack(spacing: 3) { let parts = [(k, palette.good), (a, palette.flame), (s, palette.ink.opacity(0.25))].filter { $0.0 > 0 }, w = (g.size.width - CGFloat(parts.count - 1) * 3) / CGFloat(k + a + s); ForEach(parts.indices, id: \.self) { i in Capsule().fill(parts[i].1).frame(width: w * CGFloat(parts[i].0)) } } }.frame(height: 12).padding(.top, 4).accessibilityHidden(true)
             }
             if let rp = r.rp, rp > 0 { Text("+\(Int(rp)) RP").font(.headline).foregroundStyle(palette.good).padding(.horizontal, 14).padding(.vertical, 6).background(palette.good.opacity(0.14), in: Capsule()) }
             if let n = r.streak, n > 0 { Label("\(n) day\(n == 1 ? "" : "s")", systemImage: "flame.fill").font(.headline).foregroundStyle(palette.flame) }

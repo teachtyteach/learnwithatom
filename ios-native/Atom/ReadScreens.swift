@@ -350,7 +350,7 @@ struct FreeBooksView: View {
                 HStack { Image(systemName: "magnifyingglass").foregroundStyle(palette.muted); TextField("Treasure Island, Poe, Verne…", text: $words).focused($typing).submitLabel(.search).autocorrectionDisabled().onSubmit(search) }.padding(.horizontal, 14).frame(height: 48).background(palette.surface, in: Capsule())
                 Button("Find", action: search).font(.body.weight(.semibold)).disabled(words.trimmingCharacters(in: .whitespaces).isEmpty || busy)
             }.pageSides().padding(.top, 6)
-            if hits.isEmpty { Spacer(); if busy { ProgressView() } else { Text(note).multilineTextAlignment(.center).foregroundStyle(palette.muted).padding(.horizontal, 36) }; Spacer(); Spacer()
+            if hits.isEmpty { Spacer(); if busy { ProgressView("Looking…") } else { Text(note).multilineTextAlignment(.center).foregroundStyle(palette.muted).padding(.horizontal, 36); HStack(spacing: 8) { ForEach(["Sherlock Holmes", "Poe", "Jules Verne"], id: \.self) { t in Button(t) { words = t; search() }.font(.subheadline.weight(.semibold)).padding(.horizontal, 14).padding(.vertical, 9).background(palette.surface, in: Capsule()).buttonStyle(Press()) } }.padding(.top, 6) }; Spacer(); Spacer()
             } else {
                 List(hits) { h in
                     Button { get(h) } label: {

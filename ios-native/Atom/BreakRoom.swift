@@ -500,5 +500,5 @@ struct WrapCard: View {
         .multilineTextAlignment(.center).foregroundStyle(.white).padding(.horizontal, 22).padding(.vertical, 26).frame(width: 360, height: 450)
         .background(LinearGradient(colors: [Color(hex: i.color), Color(hex: "#3a1d5c"), Color(hex: "#14101f")], startPoint: .topLeading, endPoint: .bottomTrailing)).clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
-    private func num(_ v: String, _ t: String) -> some View { VStack(spacing: 1) { Text(v).font(.system(size: 38, weight: .bold, design: .serif)).lineLimit(1).minimumScaleFactor(0.45); Text(t).font(.system(size: 15, weight: .medium)).opacity(0.8) }.frame(maxWidth: .infinity) }
+    private func num(_ v: String, _ t: String) -> some View { VStack(spacing: 1) { Text(v).font(.system(size: v.count > 7 ? 28 : 36, weight: .bold, design: .serif)).lineLimit(1).minimumScaleFactor(0.6).frame(height: 44); Text(t).font(.system(size: 15, weight: .medium)).opacity(0.8) }.frame(maxWidth: .infinity) }
 }
