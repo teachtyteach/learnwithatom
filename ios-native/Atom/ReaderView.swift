@@ -489,15 +489,19 @@ struct PageSheet: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
+    @State private var placed = false
     private var paras: [Para] { let a = r.chapter?.start ?? 0; return Para.split(r, a, max(a, (r.chapters.first { $0.start > a }?.start ?? r.words.count) - 1)) }
     var body: some View {
         let list = paras
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 14) { ForEach(list) { p in VStack(spacing: 14) { Text(line(p)).lineSpacing(5).frame(maxWidth: .infinity, alignment: .leading); if r.breaks.contains(p.b) { SceneBreak() } }.id(p.a) } }.padding(20).frame(maxWidth: 720).frame(maxWidth: .infinity)
+                    LazyVStack(alignment: .leading, spacing: 14) { ForEach(list) { p in VStack(spacing: 14) { Text(line(p)).lineSpacing(5).frame(maxWidth: .infinity, alignment: .leading); if r.breaks.contains(p.b) { SceneBreak() } }.id(p.a) } }.padding(20).frame(maxWidth: 720).frame(maxWidth: .infinity).opacity(placed ? 1 : 0)
                 }
-                .task { guard let p = list.last(where: { $0.a <= r.cur }), p.a != list.first?.a else { return }; for _ in 0..<2 { proxy.scrollTo(p.a, anchor: .center); try? await Task.sleep(for: .milliseconds(30)) } }
+                .task {     // open at your place: the words show once they are there
+                    if let p = list.last(where: { $0.a <= r.cur }), p.a != list.first?.a { for _ in 0..<2 { proxy.scrollTo(p.a, anchor: .center); try? await Task.sleep(for: .milliseconds(25)) } }
+                    withAnimation(.easeOut(duration: 0.12)) { placed = true }
+                }
             }
             .background(palette.bg.ignoresSafeArea()).navigationTitle(r.chapter?.title ?? r.title).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .environment(\.openURL, OpenURLAction { u in if u.scheme == "atomjump", let i = Int(u.absoluteString.dropFirst(9)) { r.jump(i); dismiss() }; return .handled })

@@ -71,7 +71,7 @@ struct ToastView: View {
                 .background(palette.surface, in: Capsule()).overlay(Capsule().strokeBorder(palette.ink.opacity(0.08))).shadow(color: .black.opacity(palette.dark ? 0.4 : 0.14), radius: 12, y: 4)
                 .padding(.top, under).padding(.horizontal, 24)
                 .onTapGesture { notes.hide() }
-                .id(n.text).transition(.move(edge: .top).combined(with: .opacity))
+                .id(n.text).transition(.offset(y: -10).combined(with: .opacity))
             }
         }
         .frame(maxWidth: 520).accessibilityElement(children: .combine)

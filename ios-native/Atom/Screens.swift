@@ -35,6 +35,7 @@ struct HomeView: View {
                     page(h, wide, true, true, true).frame(maxHeight: .infinity, alignment: .top)
                     page(h, wide, true).frame(maxHeight: .infinity, alignment: .top)
                     page(h, wide, true, false).frame(maxHeight: .infinity, alignment: .top)     // the season is in Rewards too
+                    page(h, wide, true, false, false, 48).frame(maxHeight: .infinity, alignment: .top)
                     ScrollView { page(h, wide, true) }.scrollIndicators(.hidden)
                 }.frame(maxWidth: wide ? 1040 : 640).frame(maxWidth: .infinity)
             }
@@ -43,10 +44,10 @@ struct HomeView: View {
         .navigationDestination(isPresented: $season) { SeasonView() }
     }
 
-    @ViewBuilder private func page(_ h: HomeInfo, _ wide: Bool, _ snug: Bool, _ pass: Bool = true, _ tall: Bool = false) -> some View {
+    @ViewBuilder private func page(_ h: HomeInfo, _ wide: Bool, _ snug: Bool, _ pass: Bool = true, _ tall: Bool = false, _ atom: CGFloat = 64) -> some View {
         VStack(spacing: 0) {
             if wide { HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { hero(h, snug); goButton(h, snug); seasonRow(h) }; VStack(spacing: 12) { games(h, snug); missions(h, snug) } }
-            } else { set(hero(h, snug && !tall)); gap(snug); set(VStack(spacing: snug ? 8 : 12) { goButton(h, snug) }); gap(snug); set(games(h, snug)); gap(snug); set(missions(h, snug)); if pass { gap(snug); set(seasonRow(h)) } }
+            } else { set(hero(h, snug && !tall, atom)); gap(snug); set(VStack(spacing: snug ? 8 : 12) { goButton(h, snug) }); gap(snug); set(games(h, snug)); gap(snug); set(missions(h, snug)); if pass { gap(snug); set(seasonRow(h)) } }
         }.pageSides().padding(.bottom, snug ? 4 : 8)
     }
 
@@ -54,11 +55,11 @@ struct HomeView: View {
     private func set<V: View>(_ v: V) -> some View { v.fixedSize(horizontal: false, vertical: true) }
     private func gap(_ snug: Bool) -> some View { Gap(least: snug ? 8 : 12, most: 16) }
 
-    private func hero(_ h: HomeInfo, _ snug: Bool) -> some View {
+    private func hero(_ h: HomeInfo, _ snug: Bool, _ atom: CGFloat = 64) -> some View {
         Card(padding: snug ? 10 : 14) {
             VStack(spacing: snug ? 4 : 10) {
                 HStack(spacing: 12) {
-                    if model.prefs.simple { ArtImage(name: h.img).frame(width: 64, height: 64) } else { AtomView(look: model.look, float: true).frame(width: snug ? 64 : 92, height: snug ? 68 : 98) }
+                    if model.prefs.simple { ArtImage(name: h.img).frame(width: 64, height: 64) } else { AtomView(look: model.look, float: true).frame(width: snug ? atom : 92, height: snug ? atom + 4 : 98) }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(h.name.isEmpty ? h.hello : "\(h.hello), \(h.name)").font(.system(.title2, design: .serif, weight: .bold)).lineLimit(snug ? 1 : 2).minimumScaleFactor(0.7)
                         HStack(spacing: 5) { if !h.stamp.isEmpty { ArtImage(name: h.stamp).frame(width: 18, height: 18) }; Text(h.title).font(.subheadline).foregroundStyle(palette.muted).lineLimit(1) }
@@ -187,17 +188,19 @@ struct StartingCheckSheet: View {
 // MARK: - Learn
 
 struct LearnView: View {
+    /// Signs that are too thin to read as text at this size.
+    private static let signs = ["↻": "arrow.triangle.2.circlepath", "△": "triangle.fill", "⋰": "chart.dots.scatter", "∠": "angle", "▣": "cube.fill"]
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @State private var path: [Double] = []
     var body: some View {
         NavigationStack(path: $path) {
-            List {
+            GeometryReader { g in let gap: CGFloat = g.size.height < 640 ? 4 : 6; List {
                 Section {
                     ForEach(model.units) { u in
                         NavigationLink(value: u.n) {
                             HStack(spacing: 13) {
-                                Text(u.glyph).font(.system(size: 14, weight: .bold, design: .serif)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5).padding(3).frame(width: 36, height: 36).background(Color(hex: u.color).gradient, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                Group { if let i = Self.signs[u.glyph] { Image(systemName: i).font(.system(size: 16, weight: .semibold)) } else { Text(u.glyph).font(.system(size: 14, weight: .bold, design: .serif)).lineLimit(1).minimumScaleFactor(0.5).padding(3) } }.foregroundStyle(.white).frame(width: 36, height: 36).background(Color(hex: u.color).gradient, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(u.name).font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.85)
                                     HStack(spacing: 8) { Bar(value: Double(u.mastered) / Double(max(1, u.topics.count)), color: Color(hex: u.color), height: 5).frame(maxWidth: 130); Text("\(u.mastered) of \(u.topics.count)").font(.caption.monospacedDigit()).foregroundStyle(palette.muted) }
@@ -205,11 +208,11 @@ struct LearnView: View {
                                 Spacer(minLength: 0)
                                 if u.passed { Image(systemName: u.perfect ? "star.circle.fill" : "checkmark.seal.fill").font(.title3).foregroundStyle(u.perfect ? Color(hex: "#d69a0c") : palette.good).accessibilityLabel(u.perfect ? "Perfect test" : "Test passed") }
                             }
-                        }.listRowInsets(EdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14)).listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
+                        }.listRowInsets(EdgeInsets(top: gap, leading: 14, bottom: gap, trailing: 14)).listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
                     }
                 }
             }
-            .pageList().navigationTitle("Learn").navigationBarTitleDisplayMode(.inline).environment(\.defaultMinListRowHeight, 44)
+            .pageList().navigationTitle("Learn").navigationBarTitleDisplayMode(.inline).environment(\.defaultMinListRowHeight, 40) }
             .navigationDestination(for: Double.self) { n in UnitView(n: n) }
             #if DEBUG
             .onAppear { if Demo.open == "unit" { Demo.open = ""; path = [4] } }
@@ -442,7 +445,10 @@ struct RewardPicture: View {
                 p.bg
                 if p.picture { GeometryReader { g in ArtImage(name: "tt_" + id, fill: true).frame(width: g.size.width, height: g.size.height, alignment: .bottom).clipped() } }
                 if id == "auto" { GeometryReader { g in Path { q in q.addLines([CGPoint(x: g.size.width, y: 0), CGPoint(x: g.size.width, y: g.size.height), CGPoint(x: 0, y: g.size.height)]); q.closeSubpath() }.fill(Color(hex: "#1b1a17")) } }
-                HStack(spacing: 5) { Text("Aa").font(.system(size: 17, weight: .bold, design: .serif)).foregroundStyle(p.ink); Circle().fill(p.accent).frame(width: 11, height: 11) }.padding(.horizontal, 9).padding(.vertical, 5).background(p.surface.opacity(0.92), in: Capsule())
+                ViewThatFits {
+                    HStack(spacing: 5) { Text("Aa").font(.system(size: 17, weight: .bold, design: .serif)).foregroundStyle(p.ink).fixedSize(); Circle().fill(p.accent).frame(width: 11, height: 11) }.padding(.horizontal, 9).padding(.vertical, 5).background(p.surface.opacity(0.92), in: Capsule())
+                    Circle().fill(p.accent).frame(width: 14, height: 14).padding(5).background(p.surface.opacity(0.92), in: Circle())
+                }
             }
         case "hat", "face", "neck":
             if img.isEmpty { AtomView(look: Look()) } else { GeometryReader { g in zoom(g.size) } }
@@ -684,7 +690,7 @@ struct WeekCard: View {
 struct MonthCard: View {
     /// How tall the days and the week's bars are. The biggest that fits the screen wins.
     struct Size: Hashable { var grid: CGFloat; var bars: CGFloat }
-    static let fits = [Size(grid: 205, bars: 74), Size(grid: 178, bars: 74), Size(grid: 160, bars: 60), Size(grid: 140, bars: 48)]
+    static let fits = [Size(grid: 205, bars: 74), Size(grid: 178, bars: 74), Size(grid: 160, bars: 60), Size(grid: 140, bars: 48), Size(grid: 126, bars: 40)]
     let days: [String: Int], full: Int, unit: String, grid: CGFloat
     @Environment(\.palette) private var palette
     @State private var month = Date()
