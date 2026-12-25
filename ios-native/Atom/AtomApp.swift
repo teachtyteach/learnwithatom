@@ -12,7 +12,6 @@ struct RootView: View {
     @Environment(\.scenePhase) private var phase
     @State private var tab = "home"
     @State private var shown = false
-    @State private var strip = false
     @AppStorage("welcomed") private var welcomed = false
 
     var body: some View {
@@ -34,8 +33,7 @@ struct RootView: View {
         .fullScreenCover(item: Binding(get: { model.reader }, set: { if $0 == nil, model.reader != nil { model.closeBook() } })) { r in ReaderScreen(r: r).themed(palette).environmentObject(model) }
         .overlay { ZStack { if model.session == nil, model.reader == nil, let c = model.celebration { CelebrationView(c: c).environment(\.palette, palette).transition(.opacity) } }.animation(.easeOut(duration: 0.25), value: model.celebration) }
         .onChange(of: phase) { _, now in if now == .background { Store.shared.flush() }; if now == .active, model.session == nil, model.reader == nil, model.ready { if model.subject == "read" { Engine.read.raw("wake") }; model.refresh() } }
-        .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 50 && $0.size.width > 300 } action: { strip = $0 }
-        .environment(\.strip, strip)
+        .findsStrip()
         #if DEBUG
         .task(id: model.ready) { Trace.watch(); if model.ready { Demo.run(model) { tab = $0 } welcomed: { welcomed = true; shown = true; if !Demo.keep { model.takeoff = false } } } }
         #endif
@@ -153,7 +151,7 @@ struct WelcomeView: View {
         case "table": m.start("practice", "slopeTable"); for _ in 0..<40 where m.session?.q?.vis.contains("<table") != true { m.start("practice", "slopeTable") }
         case "wrong": for _ in 0..<60 { m.start("practice", "bothSides"); m.call("answer", "991"); m.call("answer", "992"); if m.session?.fb?.sol?.work.isEmpty == false { break } }
         case "bench": Task { @MainActor in      // walks through the app by itself, for finding out what is slow
-            func step(_ s: String, _ go: () -> Void) async { Trace.add("MARK " + s); go(); try? await Task.sleep(for: .milliseconds(900)) }
+            @MainActor func step(_ s: String, _ go: @MainActor () -> Void) async { Trace.add("MARK " + s); go(); try? await Task.sleep(for: .milliseconds(900)) }
             try? await Task.sleep(for: .seconds(2))
             for _ in 0..<3 { await step("to read") { Fade.over { m.show("read") } }; await step("to math") { Fade.over { m.show("math") } } }
             for _ in 0..<2 { for t in ["learn", "rewards", "stats", "settings", "home"] { await step("tab " + t) { tab(t) } } }

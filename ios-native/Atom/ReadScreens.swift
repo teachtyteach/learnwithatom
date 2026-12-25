@@ -61,7 +61,11 @@ struct ReadHomeView: View {
 
     @ViewBuilder private func page(_ h: ReadHome, _ wide: Bool, _ snug: Bool, _ tall: Bool = false) -> some View {
         VStack(spacing: 0) {
-            if wide { HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { hero(h, snug); book(h, snug); goal(h, snug) }; VStack(spacing: 12) { recent(h, snug); missions(h, snug); extras(h) } }
+            if wide {      // two columns that fill the screen
+                HStack(alignment: .top, spacing: 14) {
+                    VStack(spacing: 12) { hero(h, snug, fill: !snug); set(book(h, snug)); set(goal(h, snug)) }
+                    VStack(spacing: 12) { if !h.recent.isEmpty { set(recent(h, snug, 100)) }; missions(h, snug, fill: !snug); set(extras(h)) }
+                }.frame(maxHeight: 640)
             } else { set(hero(h, snug && !tall)); gap(snug); set(book(h, snug && !tall)); gap(snug); set(goal(h, snug)); gap(snug); if !snug, !h.recent.isEmpty { recent(h, snug); gap(snug) }; set(missions(h, snug && !tall)); gap(snug); set(extras(h)) }
         }.pageSides().padding(.bottom, snug ? 4 : 8)
     }
@@ -69,18 +73,20 @@ struct ReadHomeView: View {
     private func set<V: View>(_ v: V) -> some View { v.fixedSize(horizontal: false, vertical: true) }
     private func gap(_ snug: Bool) -> some View { Gap(least: snug ? 8 : 12, most: 16) }
 
-    private func hero(_ h: ReadHome, _ snug: Bool) -> some View {
+    private func hero(_ h: ReadHome, _ snug: Bool, fill: Bool = false) -> some View {
         Card(padding: snug ? 10 : 14) {
             VStack(spacing: snug ? 4 : 10) {
-                HStack(spacing: 12) {
-                    if model.prefs.simple { ArtImage(name: h.img).frame(width: 60, height: 60) } else { AtomView(look: model.look, float: true).frame(width: snug ? 60 : 84, height: snug ? 64 : 90) }
+                if fill { Spacer(minLength: 0) }
+                HStack(spacing: fill ? 18 : 12) {
+                    if model.prefs.simple { ArtImage(name: h.img).frame(width: 60, height: 60) } else { AtomView(look: model.look, float: true).frame(width: fill ? 140 : snug ? 60 : 84, height: fill ? 146 : snug ? 64 : 90) }
                     VStack(alignment: .leading, spacing: 2) {
-                        hello(h).font(.system(.title2, design: .serif, weight: .bold)).lineLimit(snug ? 1 : 2).minimumScaleFactor(0.7)
+                        hello(h).font(.system(fill ? .largeTitle : .title2, design: .serif, weight: .bold)).lineLimit(snug ? 1 : 2).minimumScaleFactor(0.7)
                         HStack(spacing: 5) { if !h.stamp.isEmpty { ArtImage(name: h.stamp).frame(width: 18, height: 18) }; Text(h.title.isEmpty ? "\(Int(h.words).formatted()) words read" : h.title).font(.subheadline).foregroundStyle(palette.muted).lineLimit(1) }
                     }
                     Spacer(minLength: 0)
                     VStack(spacing: 0) { Image(systemName: "flame.fill").font(.title3).foregroundStyle(h.streak > 0 ? palette.flame : palette.muted.opacity(0.5)); Text("\(h.streak)").font(.headline.monospacedDigit()) }.accessibilityElement(children: .ignore).accessibilityLabel("\(h.streak) day streak")
                 }
+                if fill { Spacer(minLength: 0) }
                 HStack(spacing: 10) {
                     ArtImage(name: h.img).frame(width: 36, height: 36)
                     VStack(alignment: .leading, spacing: 4) {
@@ -131,17 +137,17 @@ struct ReadHomeView: View {
         }
     }
 
-    @ViewBuilder private func recent(_ h: ReadHome, _ snug: Bool) -> some View {
+    @ViewBuilder private func recent(_ h: ReadHome, _ snug: Bool, _ cover: CGFloat = 72) -> some View {
         if !h.recent.isEmpty {
             HStack(alignment: .top, spacing: 12) {
-                ForEach(h.recent) { b in Button { model.open(b.id) } label: { VStack(spacing: 4) { BookCover(b: b); Text(b.title).font(.caption2.weight(.semibold)).lineLimit(1) } }.buttonStyle(Press()).frame(maxWidth: 72).accessibilityLabel("\(b.title), \(b.left)") }
+                ForEach(h.recent) { b in Button { model.open(b.id) } label: { VStack(spacing: 4) { BookCover(b: b); Text(b.title).font(.caption2.weight(.semibold)).lineLimit(1) } }.buttonStyle(Press()).frame(maxWidth: cover).accessibilityLabel("\(b.title), \(b.left)") }
                 Spacer(minLength: 0)
             }.padding(.horizontal, 4)
         }
     }
 
-    private func missions(_ h: ReadHome, _ snug: Bool) -> some View {
-        MissionCard(today: h.missions.map { ($0.text, $0.have, $0.of) }, week: (h.weekly.text, h.weekly.have, h.weekly.of), snug: snug)
+    private func missions(_ h: ReadHome, _ snug: Bool, fill: Bool = false) -> some View {
+        MissionCard(today: h.missions.map { ($0.text, $0.have, $0.of) }, week: (h.weekly.text, h.weekly.have, h.weekly.of), snug: snug, fill: fill)
     }
 
     private func extras(_ h: ReadHome) -> some View {
@@ -210,7 +216,7 @@ struct LibraryView: View {
             .modifier(SearchIfNeeded(on: books.count > 11, text: $find))
             .navigationDestination(item: $page) { p in if p == "free" { FreeBooksView() } else { ClassLibraryView() } }
             .sheet(isPresented: $pasting) { PasteSheet { b in add { b } }.themed(palette).environmentObject(model) }
-            .sheet(isPresented: $looking) { ArticleSheet { b in add { b } }.themed(palette).environmentObject(model) }
+            .sheet(isPresented: $looking) { ArticleSheet { b in add { b } }.findsStrip().themed(palette).environmentObject(model) }
             .fileImporter(isPresented: $picking, allowedContentTypes: [.epub, .pdf, .plainText, .html, UTType(filenameExtension: "md") ?? .plainText]) { r in if case .success(let u) = r { add { try Importer.open(u) } } }
             .alert("That didn’t work", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) { Button("OK") {} } message: { Text(problem ?? "") }
             .alert("Remove this book?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) { Button("Remove", role: .destructive) { if let b = removing { Shelf.remove(b.id); load() } }; Button("Cancel", role: .cancel) {} } message: { Text("Your place, bookmarks and recaps for it go away too. Your words still count.") }
@@ -438,7 +444,7 @@ struct ReadStatsView: View {
         NavigationStack {
             ZStack {
                 ThemeBackground()
-                if let s { ViewThatFits(in: .vertical) { ForEach(MonthCard.fits, id: \.self) { k in page(s, k).frame(maxHeight: .infinity, alignment: .top) }; ScrollView { page(s, MonthCard.fits[1]) }.scrollIndicators(.hidden) }.frame(maxWidth: 1000) }
+                if let s { GeometryReader { g in let fits = MonthCard.fits(g.size.width > 700); ViewThatFits(in: .vertical) { ForEach(fits, id: \.self) { k in page(s, k).frame(maxHeight: .infinity, alignment: .top) }; ScrollView { page(s, fits[1]) }.scrollIndicators(.hidden) }.frame(maxWidth: 1000).frame(maxWidth: .infinity) } }
             }
             .navigationTitle("Stats").navigationBarTitleDisplayMode(.inline)
             .toolbar { NavigationLink { JournalView() } label: { Image(systemName: "book.closed") }.accessibilityLabel("Reading journal") }

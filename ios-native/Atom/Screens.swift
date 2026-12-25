@@ -46,7 +46,11 @@ struct HomeView: View {
 
     @ViewBuilder private func page(_ h: HomeInfo, _ wide: Bool, _ snug: Bool, _ pass: Bool = true, _ tall: Bool = false, _ atom: CGFloat = 64) -> some View {
         VStack(spacing: 0) {
-            if wide { HStack(alignment: .top, spacing: 14) { VStack(spacing: 12) { hero(h, snug); goButton(h, snug); seasonRow(h) }; VStack(spacing: 12) { games(h, snug); missions(h, snug) } }
+            if wide {      // an open iPhone Duo or an iPad: two columns that fill the screen
+                HStack(alignment: .top, spacing: 14) {
+                    VStack(spacing: 12) { hero(h, snug, snug ? 64 : 150, fill: !snug); set(VStack(spacing: 12) { goButton(h, snug) }) }
+                    VStack(spacing: 12) { set(games(h, snug)); missions(h, snug, fill: !snug); set(seasonRow(h)) }
+                }.frame(maxHeight: 640)
             } else { set(hero(h, snug && !tall, atom)); gap(snug); set(VStack(spacing: snug ? 8 : 12) { goButton(h, snug) }); gap(snug); set(games(h, snug)); gap(snug); set(missions(h, snug)); if pass { gap(snug); set(seasonRow(h)) } }
         }.pageSides().padding(.bottom, snug ? 4 : 8)
     }
@@ -55,18 +59,20 @@ struct HomeView: View {
     private func set<V: View>(_ v: V) -> some View { v.fixedSize(horizontal: false, vertical: true) }
     private func gap(_ snug: Bool) -> some View { Gap(least: snug ? 8 : 12, most: 16) }
 
-    private func hero(_ h: HomeInfo, _ snug: Bool, _ atom: CGFloat = 64) -> some View {
+    private func hero(_ h: HomeInfo, _ snug: Bool, _ atom: CGFloat = 64, fill: Bool = false) -> some View {
         Card(padding: snug ? 10 : 14) {
             VStack(spacing: snug ? 4 : 10) {
-                HStack(spacing: 12) {
-                    if model.prefs.simple { ArtImage(name: h.img).frame(width: 64, height: 64) } else { AtomView(look: model.look, float: true).frame(width: snug ? atom : 92, height: snug ? atom + 4 : 98) }
+                if fill { Spacer(minLength: 0) }
+                HStack(spacing: fill ? 18 : 12) {
+                    if model.prefs.simple { ArtImage(name: h.img).frame(width: 64, height: 64) } else { AtomView(look: model.look, float: true).frame(width: snug || fill ? atom : 92, height: snug || fill ? atom + 4 : 98) }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(h.name.isEmpty ? h.hello : "\(h.hello), \(h.name)").font(.system(.title2, design: .serif, weight: .bold)).lineLimit(snug ? 1 : 2).minimumScaleFactor(0.7)
+                        Text(h.name.isEmpty ? h.hello : "\(h.hello), \(h.name)").font(.system(fill ? .largeTitle : .title2, design: .serif, weight: .bold)).lineLimit(snug ? 1 : 2).minimumScaleFactor(0.7)
                         HStack(spacing: 5) { if !h.stamp.isEmpty { ArtImage(name: h.stamp).frame(width: 18, height: 18) }; Text(h.title).font(.subheadline).foregroundStyle(palette.muted).lineLimit(1) }
                     }
                     Spacer(minLength: 0)
                     VStack(spacing: 0) { Image(systemName: "flame.fill").font(.title3).foregroundStyle(h.streak > 0 ? palette.flame : palette.muted.opacity(0.5)); Text("\(h.streak)").font(.headline.monospacedDigit()) }.accessibilityElement(children: .ignore).accessibilityLabel("\(h.streak) day streak")
                 }
+                if fill { Spacer(minLength: 0) }
                 HStack(spacing: 10) {
                     ArtImage(name: h.img).frame(width: 38, height: 38)
                     VStack(alignment: .leading, spacing: 4) {
@@ -122,8 +128,8 @@ struct HomeView: View {
         }.buttonStyle(Press()).accessibilityLabel("\(t), \(s)")
     }
 
-    private func missions(_ h: HomeInfo, _ snug: Bool) -> some View {
-        MissionCard(today: h.missions.map { ($0.text, $0.have, $0.of) }, week: (h.weekly.text, h.weekly.have, h.weekly.of), snug: snug)
+    private func missions(_ h: HomeInfo, _ snug: Bool, fill: Bool = false) -> some View {
+        MissionCard(today: h.missions.map { ($0.text, $0.have, $0.of) }, week: (h.weekly.text, h.weekly.have, h.weekly.of), snug: snug, fill: fill)
     }
 
     private func seasonRow(_ h: HomeInfo) -> some View {
@@ -143,6 +149,7 @@ struct HomeView: View {
 /// Today's three missions and the one for the week.
 struct MissionCard: View {
     let today: [(String, Int, Int)], week: (String, Int, Int), snug: Bool
+    var fill = false
     @Environment(\.palette) private var palette
     var body: some View {
         Card(padding: snug ? 10 : 14) {
@@ -159,7 +166,7 @@ struct MissionCard: View {
             Image(systemName: done ? "checkmark.circle.fill" : "circle").foregroundStyle(done ? palette.good : palette.muted.opacity(0.6)).contentTransition(.symbolEffect(.replace))
             Text(m.0).font(.subheadline).lineLimit(1).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 4)
             Text(done ? "Done" : "\(m.1.formatted())/\(m.2.formatted())").font(.footnote.monospacedDigit()).foregroundStyle(done ? palette.good : palette.muted).fixedSize()
-        }.accessibilityElement(children: .combine)
+        }.frame(maxHeight: fill ? .infinity : nil).accessibilityElement(children: .combine)
     }
 }
 
@@ -637,7 +644,7 @@ struct StatsView: View {
         NavigationStack {
             ZStack {
                 ThemeBackground()
-                if let s { ViewThatFits(in: .vertical) { ForEach(MonthCard.fits, id: \.self) { k in page(s, k).frame(maxHeight: .infinity, alignment: .top) }; ScrollView { page(s, MonthCard.fits[1]) }.scrollIndicators(.hidden) }.frame(maxWidth: 1000) }
+                if let s { GeometryReader { g in let fits = MonthCard.fits(g.size.width > 700); ViewThatFits(in: .vertical) { ForEach(fits, id: \.self) { k in page(s, k).frame(maxHeight: .infinity, alignment: .top) }; ScrollView { page(s, fits[1]) }.scrollIndicators(.hidden) }.frame(maxWidth: 1000).frame(maxWidth: .infinity) } }
             }.navigationTitle("Stats").navigationBarTitleDisplayMode(.inline).onAppear { s = Engine.math.get(StatsInfo.self, "stats") }.onChange(of: model.home?.rp) { _, _ in s = Engine.math.get(StatsInfo.self, "stats") }
         }
     }
@@ -690,7 +697,8 @@ struct WeekCard: View {
 struct MonthCard: View {
     /// How tall the days and the week's bars are. The biggest that fits the screen wins.
     struct Size: Hashable { var grid: CGFloat; var bars: CGFloat }
-    static let fits = [Size(grid: 205, bars: 74), Size(grid: 178, bars: 74), Size(grid: 160, bars: 60), Size(grid: 140, bars: 48), Size(grid: 126, bars: 40)]
+    static func fits(_ wide: Bool) -> [Size] { (wide ? [270, 220, 160, 110].map { Size(grid: $0 + 169, bars: $0) } : []) + small }
+    private static let small = [Size(grid: 205, bars: 74), Size(grid: 178, bars: 74), Size(grid: 160, bars: 60), Size(grid: 140, bars: 48), Size(grid: 126, bars: 40)]
     let days: [String: Int], full: Int, unit: String, grid: CGFloat
     @Environment(\.palette) private var palette
     @State private var month = Date()

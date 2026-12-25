@@ -71,10 +71,18 @@ struct QuestionScreen: View {
             VStack(spacing: snug ? 8 : 10) {
                 header
                 if wide {
-                    HStack(alignment: .top, spacing: 20) {
-                        turning(snug).frame(maxWidth: .infinity)
-                        VStack(spacing: 12) { Spacer(minLength: 0); bottom(tall: g.size.height > 620); Spacer(minLength: 0) }.frame(width: min(400, g.size.width * 0.42))
-                    }
+                    // an open iPhone Duo or a wide iPad: the problem is on the left, and everything you do about it is on the right
+                    let side = min(430, g.size.width * 0.44)
+                    HStack(alignment: .top, spacing: 14) {
+                        ZStack(alignment: .top) {
+                            panel.environment(\.pictureRoom, CGSize(width: min(560, g.size.width - side - 90), height: max(170, min(420, g.size.height - 330)))).id(s.id ?? 0)
+                                .transition(.asymmetric(insertion: .offset(x: 46).combined(with: .opacity), removal: .offset(x: -46).combined(with: .opacity)))
+                        }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        VStack(spacing: 12) {
+                            ViewThatFits(in: .vertical) { beside; ScrollView { beside }.scrollIndicators(.hidden).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous)) }.frame(maxHeight: .infinity, alignment: .top)
+                            bottom(tall: g.size.height > 560, key: g.size.height > 600 ? 62 : 52)
+                        }.frame(width: side)
+                    }.frame(maxHeight: 780)
                 } else { turning(snug); bottom(tall: g.size.height > 740) }
             }
             .pageSides().padding(.top, 4).padding(.bottom, 8).frame(maxWidth: wide ? 1100 : 640).frame(maxWidth: .infinity)
@@ -150,6 +158,27 @@ struct QuestionScreen: View {
         }.frame(maxHeight: .infinity, alignment: .top)
     }
 
+    /// The problem on a wide screen. It fills its side, with the math in the middle.
+    @ViewBuilder private var panel: some View {
+        if let d = s.drag {
+            VStack(spacing: 10) {
+                card(false).fixedSize(horizontal: false, vertical: true)
+                DragGraph(d: d, spots: $spots, done: done) { if model.prefs.haptics { Haptic.play("key") } }.modifier(Shake(times: shake))
+            }
+        } else {
+            ViewThatFits(in: .vertical) {
+                card(false, fill: true)
+                ScrollView { card(true) }.defaultScrollAnchor(s.ln == nil ? .top : .bottom).scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous)).id(s.ln?.step ?? 0)
+            }
+        }
+    }
+    private var beside: some View {
+        VStack(spacing: 10) {
+            if let l = s.ln, !done { LineStep(ln: l, vals: vals, at: $at, snug: false).modifier(Shake(times: shake)) }
+            notes
+        }
+    }
+
     @ViewBuilder private func middle(_ snug: Bool) -> some View {
         if let d = s.drag {
             VStack(spacing: snug ? 8 : 10) {
@@ -192,12 +221,12 @@ struct QuestionScreen: View {
         VStack(spacing: snug ? 8 : 10) { card(snug); if done || s.fb != nil || !(s.hint ?? "").isEmpty { notes } }.fixedSize(horizontal: false, vertical: true).environment(\.pictureRoom, CGSize(width: height > 400 ? 460 : 310, height: height))
     }
 
-    private func card(_ snug: Bool) -> some View {
-        Card(padding: snug ? 13 : 18) {
+    private func card(_ snug: Bool, fill: Bool = false) -> some View {
+        Card(padding: fill ? 22 : snug ? 13 : 18) {
             VStack(alignment: .leading, spacing: snug ? 8 : 14) {
                 HStack(alignment: .top, spacing: 10) {
                     VStack(alignment: .leading, spacing: 8) {
-                        if let g = s.ln?.story { StoryText(segs: g.segs, size: snug ? 18 : 20, live: !done) } else { RichView(q.ask, size: snug ? 19 : 21, words: !game) }
+                        if let g = s.ln?.story { StoryText(segs: g.segs, size: snug ? 18 : 20, live: !done) } else { RichView(q.ask, size: fill ? 24 : snug ? 19 : 21, words: !game) }
                         if !q.askES.isEmpty { RichView(q.askES, size: snug ? 15 : 17, serif: false).foregroundStyle(palette.muted) }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     if !game {
@@ -212,10 +241,11 @@ struct QuestionScreen: View {
                         .foregroundStyle(palette.ink).accessibilityLabel("Help with this question")
                     }
                 }
+                if fill { Spacer(minLength: 0) }
                 if !q.eq.isEmpty, s.ln?.blocks.isEmpty != false {
                     HStack(spacing: 8) {
                         if !q.eq2.isEmpty { Image(systemName: "curlybraces").hidden().frame(width: 0); Text("{").font(.system(size: 58, weight: .ultraLight, design: .serif)).accessibilityHidden(true) }
-                        VStack(alignment: q.eq2.isEmpty ? .center : .leading, spacing: 8) { RichView(q.eq, size: snug ? 25 : 28, weight: .semibold, center: q.eq2.isEmpty); if !q.eq2.isEmpty { RichView(q.eq2, size: 28, weight: .semibold) } }
+                        VStack(alignment: q.eq2.isEmpty ? .center : .leading, spacing: 8) { RichView(q.eq, size: fill ? 36 : snug ? 25 : 28, weight: .semibold, center: q.eq2.isEmpty); if !q.eq2.isEmpty { RichView(q.eq2, size: fill ? 36 : 28, weight: .semibold) } }
                     }.frame(maxWidth: .infinity)
                 }
                 if !q.vis.isEmpty { RichView(q.vis, size: 18, center: true).frame(maxWidth: .infinity) }
@@ -223,6 +253,7 @@ struct QuestionScreen: View {
                     if let g = l.story, !g.rows.isEmpty { StoryRows(rows: g.rows) }
                     ForEach(Array(l.blocks.enumerated()), id: \.offset) { _, h in RichView(h, size: snug ? 19 : 21, weight: .semibold, center: true).frame(maxWidth: .infinity) }
                 } else if typed, s.drag == nil { AnswerBoxes(fmt: q.fmt, pair: q.type == "pair", a: a, b: b, second: $second, done: done, right: s.fb?.kind == "good", snug: snug).frame(maxWidth: .infinity).modifier(Shake(times: shake)) }
+                if fill { Spacer(minLength: 0); Spacer(minLength: 0) }
             }
         }
     }
@@ -253,7 +284,7 @@ struct QuestionScreen: View {
 
     // MARK: Answer area
 
-    @ViewBuilder private func bottom(tall: Bool) -> some View {
+    @ViewBuilder private func bottom(tall: Bool, key: CGFloat? = nil) -> some View {
         VStack(spacing: 9) {
             if done && s.mode != "rapid" {
                 Button(s.next ?? "Next") { move("next") }.buttonStyle(PrimaryButton(color: s.fb?.kind == "good" ? Color(hex: "#1f8a4c") : nil)).keyboardShortcut(.defaultAction)
@@ -261,14 +292,14 @@ struct QuestionScreen: View {
                 HStack(spacing: 10) { extras; Button("Check") { checkGraph() }.buttonStyle(PrimaryButton()).disabled(spots == d.start).keyboardShortcut(.defaultAction) }
             } else if let l = s.ln {
                 if l.t == "type" {
-                    Keypad(tall: tall, pair: l.boxes.count > 1, press: press)
+                    Keypad(tall: tall, pair: l.boxes.count > 1, high: key, press: press)
                     HStack(spacing: 10) { extras; Button("Check") { checkLine() }.buttonStyle(PrimaryButton()).disabled(l.boxes.indices.contains { !l.boxes[$0].ok && (vals.indices.contains($0) ? vals[$0] : "").isEmpty }).keyboardShortcut(.defaultAction) }
                 } else {
                     LinePicks(picks: l.picks, snug: !tall) { k in withAnimation(.snappy) { model.call("lnPick", k) } }
                     if s.canHint == true { HStack(spacing: 10) { extras } }
                 }
             } else if typed {
-                Keypad(tall: tall, pair: q.type == "pair", press: press)
+                Keypad(tall: tall, pair: q.type == "pair", high: key, press: press)
                 HStack(spacing: 10) { extras; Button("Check") { check() }.buttonStyle(PrimaryButton()).disabled(a.isEmpty || (q.type == "pair" && b.isEmpty)).keyboardShortcut(.defaultAction) }
             } else {
                 let short = q.choices.allSatisfy { Markup.nodes($0).map(\.plain).joined().count <= 14 } && q.choices.count == 4
@@ -379,7 +410,7 @@ struct AnswerBoxes: View {
 }
 
 struct Keypad: View {
-    let tall: Bool, pair: Bool, press: (String) -> Void
+    let tall: Bool, pair: Bool; var high: CGFloat?; let press: (String) -> Void
     @Environment(\.palette) private var palette
     private var rows: [[String]] { [["1", "2", "3", "del"], ["4", "5", "6", "/"], ["7", "8", "9", "−"], pair ? [".", "0", "next"] : [".", "0", "clear"]] }
     var body: some View {
@@ -396,7 +427,7 @@ struct Keypad: View {
     private func key(_ k: String) -> some View {
         Button { press(k) } label: {
             Group { switch k { case "del": Image(systemName: "delete.left"); case "next", "clear": Text(k == "next" ? "Next box" : "Clear").font(.system(size: 17, weight: .semibold)); case "/": Text("a/b").font(.system(size: 19, weight: .semibold, design: .serif)); default: Text(k) } }
-                .font(.system(size: 25, weight: .medium, design: .rounded)).frame(maxWidth: .infinity, minHeight: tall ? 52 : 41)
+                .font(.system(size: 25, weight: .medium, design: .rounded)).frame(maxWidth: .infinity, minHeight: high ?? (tall ? 52 : 41))
                 .background(["del", "/", "−", "next", "clear", "."].contains(k) ? palette.ink.opacity(0.1) : palette.surface.opacity(0.96), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                 .shadow(color: .black.opacity(palette.dark ? 0 : 0.06), radius: 1, y: 1).foregroundStyle(palette.ink).contentShape(Rectangle())
         }.buttonStyle(KeyPress()).buttonRepeatBehavior(k == "del" ? .enabled : .disabled)
@@ -538,6 +569,7 @@ struct ToolsSheet: View {
 
 struct LessonScreen: View {
     let lesson: LessonInfo
+    @Environment(\.horizontalSizeClass) private var width
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     private var all: Bool { lesson.shown >= lesson.total }
@@ -549,15 +581,24 @@ struct LessonScreen: View {
                 Spacer()
                 Button { model.speak(lesson.idea + " " + lesson.keys.joined(separator: " ")) } label: { Image(systemName: "speaker.wave.2.fill").frame(width: 40, height: 40).background(palette.ink.opacity(0.08), in: Circle()) }.buttonStyle(Press()).accessibilityLabel("Read it to me")
             }
-            Group { ViewThatFits(in: .vertical) { content.fixedSize(horizontal: false, vertical: true); content.fixedSize(horizontal: false, vertical: true).environment(\.pictureRoom, CGSize(width: 310, height: 160)); ScrollView { content }.scrollIndicators(.hidden) } }.frame(maxHeight: .infinity, alignment: .top)
+            GeometryReader { g in
+                let wide = g.size.width > 700
+                ViewThatFits(in: .vertical) {
+                    content(wide).fixedSize(horizontal: false, vertical: true)
+                    content(wide).fixedSize(horizontal: false, vertical: true).environment(\.pictureRoom, CGSize(width: 310, height: 160))
+                    ScrollView { content(wide) }.scrollIndicators(.hidden).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                }.frame(maxHeight: .infinity, alignment: .top)
+            }
             HStack(spacing: 10) {
                 if all { Button("New example") { withAnimation(.snappy) { model.call("example") } }.buttonStyle(QuietButton()); Button("Your turn") { withAnimation(.snappy) { model.call("next") } }.buttonStyle(PrimaryButton())
                 } else { if lesson.shown == 0 { Button("Show all") { withAnimation(.snappy) { model.call("step", true) } }.buttonStyle(QuietButton()) }; Button(lesson.shown == 0 ? "Show step 1" : "Next step") { withAnimation(.snappy) { model.call("step", false) } }.buttonStyle(PrimaryButton()) }
             }
-        }.pageSides().padding(.top, 4).padding(.bottom, 8).frame(maxWidth: 680)
+        }.pageSides().padding(.top, 4).padding(.bottom, 8).frame(maxWidth: width == .regular ? 1100 : 680)
     }
-    private var content: some View {
-        VStack(spacing: 10) {
+    /// The idea and the example, side by side when there is room.
+    private func content(_ wide: Bool) -> some View {
+        let way = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 14)) : AnyLayout(VStackLayout(spacing: 10))
+        return way {
             Card {
                 VStack(alignment: .leading, spacing: 9) {
                     RichView(lesson.idea, size: 18, weight: .semibold); if !lesson.ideaES.isEmpty { RichView(lesson.ideaES, size: 16, serif: false).foregroundStyle(palette.muted) }
@@ -624,7 +665,7 @@ struct ResultScreen: View {
                     ForEach(Array(r.rows.enumerated()), id: \.element.id) { k, row in
                         if k > 0 { Divider().padding(.leading, 48) }
                         Button { model.swap(row.ok ? "practice" : "lesson", row.id) } label: {
-                            HStack(spacing: 12) { Image(systemName: row.ok ? "checkmark.circle.fill" : "arrow.right.circle").foregroundStyle(row.ok ? palette.good : palette.accent).font(.title3); Text(row.name).lineLimit(1).minimumScaleFactor(0.8); Spacer(); Text(row.text).font(.footnote).foregroundStyle(palette.muted) }
+                            HStack(spacing: 12) { Image(systemName: row.ok ? "checkmark.circle.fill" : "arrow.right.circle").foregroundStyle(row.ok ? palette.good : palette.accent).font(.title3); Text(row.name).lineLimit(1).minimumScaleFactor(0.7); Spacer(minLength: 4); Text(row.text).font(.footnote).foregroundStyle(palette.muted) }
                                 .padding(.horizontal, 14).padding(.vertical, 11).contentShape(Rectangle())
                         }.buttonStyle(Press())
                     }

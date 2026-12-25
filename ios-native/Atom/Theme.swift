@@ -250,11 +250,17 @@ extension View {
     func pageList(_ top: CGFloat = 4) -> some View { scrollContentBackground(.hidden).background { ThemeBackground() }.contentMargins(.top, top, for: .scrollContent).modifier(ListSides()) }
     /// The space at the left and right of a page. Lists and cards line up on every screen.
     func pageSides() -> some View { modifier(PageSides()) }
+    /// For the root of the app and of every sheet: finds out if the Duo's strip is beside it.
+    func findsStrip() -> some View { modifier(StripFinder()) }
 }
 
 /// A closed iPhone Duo keeps the clock and the tabs in a strip down the right side. The strip is already the margin on that side.
 private struct StripKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues { var strip: Bool { get { self[StripKey.self] } set { self[StripKey.self] = newValue } } }
+private struct StripFinder: ViewModifier {
+    @State private var strip = false
+    func body(content: Content) -> some View { content.environment(\.strip, strip).onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 50 && $0.size.width > 300 } action: { strip = $0 } }
+}
 private struct PageSides: ViewModifier {
     @Environment(\.strip) private var strip
     func body(content: Content) -> some View { content.padding(.leading, strip ? 20 : 16).padding(.trailing, strip ? 0 : 16) }
