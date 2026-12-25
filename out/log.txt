@@ -1,0 +1,39 @@
+Xcode 27.1
+Build version 27A9275
+SIM OK 06:09:05
+   6 slow math.home
+   3 slow read.wake
+   1 slow math.look
+shots iPhone Duo 06:14:48 after 343 s
+TEST BUILD 0
+film 1798179612.57
+TEST exit 0
+1798179705.86 new
+1798179707.94 tap Math
+1798179714.57 tap Reading
+1798179743.07 tap 1
+1798179744.99 tap 2
+1798179746.60 tap Delete
+1798179748.50 tap 7
+1798179750.18 tap 7
+1798179751.84 tap Check
+1798179754.63 tap 8
+1798179756.50 tap 8
+1798179758.37 tap Check
+1798179762.26 tap Next
+1798179766.62 tap Close
+1798179773.93 tap Rewards
+1798179781.14 tap Hats
+1798179795.46 tap back
+1798179800.16 tap Themes
+1798179806.70 tap Midnight
+1798179811.64 tap Light
+1798179825.15 tap back
+1798179832.16 tap Stats
+1798179841.32 tap Last month
+1798179845.68 tap Settings
+1798179871.93 tap Read
+1798179888.22 MISSING Pause
+1798179891.53 tap See the page
+1798179920.60 MISSING Close
+1798179923.61 done
