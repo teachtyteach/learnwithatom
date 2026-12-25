@@ -64,7 +64,7 @@ jobs:
         if: always()
         timeout-minutes: 8
         run: |
-          perl -e 'alarm 40; exec @ARGV' xcrun simctl shutdown all; pkill -9 -f xcodebuild; rm -rf /tmp/up; mkdir /tmp/up; cp -r out /tmp/up/; U=$(git remote get-url origin); H=$(git config --get http.https://github.com/.extraheader || true); cd /tmp/up; git init -q; git config user.name Claude; git config user.email noreply@anthropic.com
+          perl -e 'alarm 40; exec @ARGV' xcrun simctl shutdown all || true; pkill -9 -f xcodebuild || true; rm -rf /tmp/up; mkdir /tmp/up; cp -r out /tmp/up/; U=$(git remote get-url origin); H=$(git config --get http.https://github.com/.extraheader || true); cd /tmp/up; git init -q; git config user.name Claude; git config user.email noreply@anthropic.com
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"; git checkout -q -b results-bench; git add -f out; git commit -qm "results ${{ github.sha }}"; git push -qf origin results-bench
   ipad:
     runs-on: xcode-27
@@ -104,7 +104,7 @@ jobs:
         if: always()
         timeout-minutes: 8
         run: |
-          perl -e 'alarm 40; exec @ARGV' xcrun simctl shutdown all; pkill -9 -f xcodebuild; rm -rf /tmp/up; mkdir /tmp/up; cp -r out /tmp/up/; U=$(git remote get-url origin); H=$(git config --get http.https://github.com/.extraheader || true); cd /tmp/up; git init -q; git config user.name Claude; git config user.email noreply@anthropic.com
+          perl -e 'alarm 40; exec @ARGV' xcrun simctl shutdown all || true; pkill -9 -f xcodebuild || true; rm -rf /tmp/up; mkdir /tmp/up; cp -r out /tmp/up/; U=$(git remote get-url origin); H=$(git config --get http.https://github.com/.extraheader || true); cd /tmp/up; git init -q; git config user.name Claude; git config user.email noreply@anthropic.com
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"; git checkout -q -b results-ipad; git add -f out; git commit -qm "results ${{ github.sha }}"; git push -qf origin results-ipad
   duo:
     runs-on: xcode-27
@@ -144,7 +144,7 @@ jobs:
         if: always()
         timeout-minutes: 8
         run: |
-          perl -e 'alarm 40; exec @ARGV' xcrun simctl shutdown all; pkill -9 -f xcodebuild; rm -rf /tmp/up; mkdir /tmp/up; cp -r out /tmp/up/; U=$(git remote get-url origin); H=$(git config --get http.https://github.com/.extraheader || true); cd /tmp/up; git init -q; git config user.name Claude; git config user.email noreply@anthropic.com
+          perl -e 'alarm 40; exec @ARGV' xcrun simctl shutdown all || true; pkill -9 -f xcodebuild || true; rm -rf /tmp/up; mkdir /tmp/up; cp -r out /tmp/up/; U=$(git remote get-url origin); H=$(git config --get http.https://github.com/.extraheader || true); cd /tmp/up; git init -q; git config user.name Claude; git config user.email noreply@anthropic.com
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"; git checkout -q -b results-duo; git add -f out; git commit -qm "results ${{ github.sha }}"; git push -qf origin results-duo
   pro:
     runs-on: xcode-27
@@ -198,5 +198,5 @@ jobs:
         if: always()
         timeout-minutes: 8
         run: |
-          perl -e 'alarm 40; exec @ARGV' xcrun simctl shutdown all; pkill -9 -f xcodebuild; rm -rf /tmp/up; mkdir /tmp/up; cp -r out /tmp/up/; U=$(git remote get-url origin); H=$(git config --get http.https://github.com/.extraheader || true); cd /tmp/up; git init -q; git config user.name Claude; git config user.email noreply@anthropic.com
+          perl -e 'alarm 40; exec @ARGV' xcrun simctl shutdown all || true; pkill -9 -f xcodebuild || true; rm -rf /tmp/up; mkdir /tmp/up; cp -r out /tmp/up/; U=$(git remote get-url origin); H=$(git config --get http.https://github.com/.extraheader || true); cd /tmp/up; git init -q; git config user.name Claude; git config user.email noreply@anthropic.com
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"; git checkout -q -b results-pro; git add -f out; git commit -qm "results ${{ github.sha }}"; git push -qf origin results-pro
