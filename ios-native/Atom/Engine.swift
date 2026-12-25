@@ -78,6 +78,8 @@ final class Engine {
             guard let url = Bundle.main.url(forResource: name, withExtension: "js"), let code = try? String(contentsOf: url, encoding: .utf8) else { Trace.add("missing \(name)"); continue }
             js.evaluateScript(code, withSourceURL: url)
         }
+        // make a few problems now and throw them away, so the first real one is quick
+        if app == "math" { js.evaluateScript("try{['twoStep','bothSides','writeEq','sysGraph','hyp','translate','subst'].forEach(function(t){for(var i=0;i<3;i++)gen(t)})}catch(e){}") }
     }
 
     @discardableResult func raw(_ call: String, _ args: [Any] = []) -> String {

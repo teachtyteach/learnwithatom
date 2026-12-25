@@ -137,7 +137,7 @@ struct WelcomeView: View {
         case "offer": Engine.math.debug("S.pref.lnOff=true;T('subst').recent=[false,false,false]"); m.start("practice", "subst"); for _ in 0..<30 where m.session?.q?.type != "pair" { m.start("practice", "subst") }; m.call("answer", "91", "92"); m.call("answer", "93", "94")
         case "gapq": m.start("gap", "subst")
         case "gap": m.start("gap", "subst"); for _ in 0..<20 where m.session?.screen == "question" { m.call("skip") }
-        case "win": Engine.math.debug("S.tests=S.tests||{};S.tests[UNITS[0].n]={lastRes:{}};testResults(UNITS[0],{pct:1,right:12,tot:12,passed:true,missed:[],fresh:[],rp:80})"); m.call("view")
+        case "win": m.start("practice", "twoStep"); Engine.math.debug("S.tests=S.tests||{};S.tests[UNITS[0].n]={lastRes:{}};testResults(UNITS[0],{pct:1,right:12,tot:12,passed:true,missed:[],fresh:[],rp:80})"); m.call("view")
         case "tier": m.celebration = Celebration(rank: "Gold V", img: "rk_3_V", unlocks: ["Butter theme", "Ocean accent"], tier: true)
         case "ln1", "ln2", "ln3", "ln4", "ln5", "ln6", "ln7", "ln8":      // line by line and the story coach, part way in
             let k = Int(shot.dropFirst(2)) ?? 1, id = [1: "bothSides", 2: "bothSides", 3: "bothSides", 4: "elim", 5: "elim"][k] ?? "sysWord"

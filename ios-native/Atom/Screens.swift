@@ -697,7 +697,7 @@ struct WeekCard: View {
 struct MonthCard: View {
     /// How tall the days and the week's bars are. The biggest that fits the screen wins.
     struct Size: Hashable { var grid: CGFloat; var bars: CGFloat }
-    static func fits(_ wide: Bool) -> [Size] { (wide ? [270, 220, 160, 110].map { Size(grid: $0 + 169, bars: $0) } : []) + small }
+    static func fits(_ wide: Bool) -> [Size] { (wide ? [270, 220, 160, 110].map { Size(grid: $0 + 152, bars: $0) } : []) + small }
     private static let small = [Size(grid: 205, bars: 74), Size(grid: 178, bars: 74), Size(grid: 160, bars: 60), Size(grid: 140, bars: 48), Size(grid: 126, bars: 40)]
     let days: [String: Int], full: Int, unit: String, grid: CGFloat
     @Environment(\.palette) private var palette
