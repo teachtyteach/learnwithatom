@@ -1,0 +1,27 @@
+Xcode 27.1
+Build version 27A9275
+SIM OK 06:09:34
+RELEASE exit 0  30M
+0
+2.3
+6
+No runtime specified, using 'iOS 27.2 (27.2 - 24B8117) - com.apple.CoreSimulator.SimRuntime.iOS-27-2'
+  16 slow math.home
+   8 slow read.wake
+   4 slow read.add
+   2 slow math.look
+   1 slow read.set
+   1 slow read.open
+   1 slow math.go
+shots iPhone 17 Pro 06:17:39 after 381 s
+TEST BUILD 142
+film 1798179884.88
+TEST exit 65
+/tmp/ui.txt:	Simulator device failed to install the application.
+/tmp/ui.txt:	TapTests-Runner encountered an error (Failed to install or launch the test runner. (Underlying Error: Simulator device failed to install the application. Missing bundle ID. (Underlying Error: Failed to get bundle ID from /tmp/ui-build/Build/Products/Debug-iphonesimulator/TapTests-Runner
+/tmp/ui.txt:    FunctionName = "+[IXPlaceholder _placeholderForBundle:client:withParent:installType:metadata:placeholderType:mayBeDeltaPackage:isFromSerializedPlaceholder:location:error:]";
+/tmp/ui.txt:    SimCallingSelector = "installApplication:withOptions:installationInfo:error:";
+/tmp/ui.txt:2026-12-25 06:25:35.584 xcodebuild[16289:52820] [MT] IDELaunchReport: a198b910ca7f1980:a198b910ca7f3f40:Launching TapTests Finished with error: Simulator device failed to install the application.
+/tmp/ui.txt:2026-12-25 06:25:35.585 xcodebuild[16289:52820] [MT] IDELaunchReport: a198b910ca7f1980:a198b910ca7f1980: Finished with error: Simulator device failed to install the application.
+/tmp/ui.txt:Failure Reason: Missing bundle ID.
+/tmp/ui.txt:Testing failed:

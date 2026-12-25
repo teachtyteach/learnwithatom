@@ -1,0 +1,51 @@
+1798179400.08 slow read.wake 13.8 ms
+1798179400.11 slow math.home 16.5 ms
+1798179400.14 slow math.home 14.4 ms
+1798179401.66 still 2530 ms
+1798179401.76 still 99 ms
+1798179411.08 slow read.wake 6.6 ms
+1798179411.08 slow math.look 6.1 ms
+1798179411.12 slow math.home 27.7 ms
+1798179411.14 slow math.home 7.1 ms
+1798179412.20 still 1754 ms
+1798179412.33 still 130 ms
+1798179419.44 still 384 ms
+1798179419.50 slow read.wake 8.9 ms
+1798179419.51 slow math.look 8.1 ms
+1798179419.53 slow math.home 19.1 ms
+1798179419.56 slow math.home 7.5 ms
+1798179419.58 slow math.go 8.6 ms
+1798179421.59 still 2034 ms
+1798179421.77 still 182 ms
+1798179429.32 slow read.wake 6.4 ms
+1798179429.35 slow math.home 18.6 ms
+1798179429.37 still 685 ms
+1798179429.38 slow math.home 6.8 ms
+1798179429.40 slow math.home 18.4 ms
+1798179430.66 still 1289 ms
+1798179430.76 still 99 ms
+1798179437.14 slow math.home 11.7 ms
+1798179437.16 still 482 ms
+1798179437.18 slow math.home 15.5 ms
+1798179438.59 still 1436 ms
+1798179438.69 still 100 ms
+1798179445.62 slow read.wake 12.8 ms
+1798179445.65 slow math.home 19.5 ms
+1798179445.67 still 552 ms
+1798179445.69 slow math.home 11.4 ms
+1798179445.70 slow math.home 16.7 ms
+1798179446.85 still 1178 ms
+1798179454.17 slow read.wake 8.7 ms
+1798179454.19 slow math.home 17.5 ms
+1798179454.21 still 408 ms
+1798179454.23 slow math.home 7.2 ms
+1798179454.28 slow read.wake 14.9 ms
+1798179455.16 slow read.add 21.0 ms
+1798179455.18 slow read.add 16.5 ms
+1798179455.26 slow read.add 75.0 ms
+1798179455.31 slow read.add 36.5 ms
+1798179455.33 slow read.wake 11.0 ms
+1798179455.33 slow read.set 8.7 ms
+1798179455.36 slow read.open 19.9 ms
+1798179455.54 still 1332 ms
+1798179456.55 still 1008 ms
