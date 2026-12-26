@@ -255,7 +255,7 @@ struct ArcadeScreen: View {
         let perfect = score == rounds.count
         return ZStack {
             VStack(spacing: 12) {
-                if model.prefs.simple { Image(systemName: "star.fill").font(.system(size: 70)).foregroundStyle(palette.flame) } else { FlightView().id(run).frame(width: 220, height: 220).accessibilityHidden(true) }
+                if model.prefs.simple { Image(systemName: "star.fill").font(.system(size: 70)).foregroundStyle(palette.flame) } else { FlightView(look: model.look).id(run).frame(width: 220, height: 220).accessibilityHidden(true) }
                 Text(perfect ? "Perfect!" : "You got \(score) of \(rounds.count)").font(.system(.largeTitle, design: .serif, weight: .bold))
                 Text(cheer(perfect)).foregroundStyle(palette.muted)
                 VStack(spacing: 10) { Button("Play again") { Task { await deal() } }.buttonStyle(PrimaryButton()); Button("Done") { dismiss() }.buttonStyle(QuietButton()) }.frame(maxWidth: 340).padding(.top, 10)
@@ -392,6 +392,7 @@ struct CalmScene: View {
 
 struct CalmScreen: View {
     let spot: FunInfo.Spot
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var start = Date()
     @State private var taps: [CalmTap] = []
@@ -400,6 +401,9 @@ struct CalmScreen: View {
         ZStack {
             CalmScene(kind: spot.id, taps: taps, start: start).ignoresSafeArea()
                 .onTapGesture(coordinateSpace: .global) { p in let now = Date().timeIntervalSince(start); taps = taps.filter { now - $0.t < 4 } + [CalmTap(x: p.x, y: p.y, t: now)]; withAnimation(.easeInOut(duration: 0.5)) { hint = false } }
+            if spot.id == "breathe", !model.prefs.simple {     // he fills up and lets it go with you
+                GeometryReader { g in let r = min(g.size.width, g.size.height); LiveAtom(look: model.look, part: .init(life: "still", enter: "arrive", taps: false), breathing: start).frame(width: r * 0.32, height: r * 0.36).position(x: g.size.width / 2, y: g.size.height / 2) }.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+            }
             if spot.id == "breathe" {
                 TimelineView(.periodic(from: start, by: 0.25)) { t in
                     Text(CalmScene.breath(t.date.timeIntervalSince(start)).1).font(.system(.title, design: .serif, weight: .semibold)).contentTransition(.opacity).animation(.easeInOut(duration: 0.5), value: CalmScene.breath(t.date.timeIntervalSince(start)).1)
@@ -458,7 +462,7 @@ struct WrappedScreen: View {
             if !s.big.isEmpty { Text(s.big).font(.system(size: s.big.count > 9 ? 52 : 82, weight: .bold, design: .serif)).lineLimit(3).minimumScaleFactor(0.4) }
             Text(s.sub).font(.title3).opacity(0.85)
             Spacer(minLength: 0)
-            AtomView(look: model.look, float: !model.prefs.simple).frame(height: min(190, size.height * 0.25))
+            AtomView(look: model.look, float: !model.prefs.simple, part: .init(enter: "arrive", mood: "happy", taps: false), beat: at).frame(height: min(180, size.height * 0.24))
             Text(at == 0 && count > 1 ? "Tap to keep going" : " ").font(.footnote.weight(.semibold)).opacity(0.7).padding(.top, 6)
         }
         .multilineTextAlignment(.center).frame(maxWidth: .infinity).allowsHitTesting(false)

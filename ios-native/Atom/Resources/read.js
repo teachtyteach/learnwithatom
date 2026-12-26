@@ -2072,7 +2072,6 @@ function atomSay(node) {
   let line = tapRun === 4 ? "Okay, okay, I'm here!" : tapRun === 6 ? "You really like tapping me." : atomLine();
   clearTimeout(jokeT);
   if (Array.isArray(line)) { toast(line[0]); jokeT = setTimeout(() => toast(line[1]), 2300); } else toast(line);
-  if (node && node.animate && !settings.motion) node.animate([{ transform: "translateY(0)" }, { transform: "translateY(-10px) rotate(-4deg)" }, { transform: "translateY(0)" }], { duration: 380, easing: "ease-out" });
 }
 document.addEventListener("click", e => {
   const m = e.target.closest && e.target.closest("img.mascot"); if (!m || isAdult() || m.closest(".xth")) return;
@@ -6120,7 +6119,7 @@ function openCalm(first) {
   cv.onpointerdown = q => { const r = cv.getBoundingClientRect(), k = W / Math.max(1, r.width); taps = taps.filter(t => e() - t.t < 4).concat({ x: (q.clientX - r.left) * k, y: (q.clientY - r.top) * k, t: e() }); if (cur !== "breathe") hint.textContent = ""; };
   (function tick() {
     if (!alive) return; const d = Math.min(2, devicePixelRatio || 1); if (cv.clientWidth !== W || cv.clientHeight !== H) { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; } g.setTransform(d, 0, 0, d, 0, 0); if (W) calmDraw(g, W, H, e(), cur, taps, false);
-    if (cur === "breathe") { const s = calmBreath(e())[1]; if (s !== said) { said = s; hint.textContent = s; if (hint.animate) hint.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500 }); } } raf = requestAnimationFrame(tick);
+    if (cur === "breathe") { const cb = calmBreath(e()), s = cb[1]; window.__calmB = cb[0]; if (s !== said) { said = s; hint.textContent = s; if (hint.animate) hint.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500 }); } } raf = requestAnimationFrame(tick);
   })();
   pick(cur); funStop = () => { alive = false; cancelAnimationFrame(raf); };
 }
@@ -6154,6 +6153,7 @@ function openWrapped() {
   load();
 }
 /*END-BREAK*/
+
 /* updates: compare this page's build with the newest one online */
 const BUILD = (document.querySelector('meta[name="atom-build"]') || {}).content || "";
 function swSettle(r, ms) { // wait for a new worker to finish installing
@@ -7388,16 +7388,10 @@ window.ATOM_SHARE_R={"sounds": [["m_classic", "Classic", null, "common"], ["m_so
     let met = false; try { met = dayW(todayKey(new Date())) >= goalTarget(); } catch (e) {}
     if (met || si.cur >= 3) return "excited"; if (Object.keys(stats.days || {}).length && si.cur === 0) return "sad"; return ""; };
   const s = document.createElement("style"); s.id = "atomMoodCss";
-  s.textContent = "@keyframes atomBob{50%{transform:translateY(-6px) rotate(-4deg)}}@keyframes atomZz{0%{opacity:0;transform:translate(0,4px)}50%{opacity:1}100%{opacity:0;transform:translate(8px,-10px)}}" +
-    "body[data-mood=excited] #library img.mascot{animation:atomBob 1.4s ease-in-out infinite}" +
-    "body[data-mood=sleepy] #library img.mascot{filter:saturate(.6) brightness(.9);transform:rotate(-8deg)}" +
-    "body[data-mood=sad] #library img.mascot{filter:grayscale(.6);transform:rotate(10deg) translateY(2px)}" +
-    ".atomzz{position:absolute;font:800 14px Georgia,serif;color:var(--muted);pointer-events:none;animation:atomZz 2.4s ease-in-out infinite}" +
-    "@media (prefers-reduced-motion:reduce){body[data-mood] #library img.mascot,.atomzz{animation:none!important}}";
+  s.textContent = "";   // his mood is acted out by atom-live.js
   document.head.append(s);
   function apply() { try { const m = settings.motion ? "" : mood(); document.body.dataset.mood = m;
       document.querySelectorAll("#library .atomzz").forEach(z => z.remove());
-      if (m === "sleepy") document.querySelectorAll("#library img.mascot").forEach(im => { if (!im.offsetParent) return; const p = im.parentElement; if (getComputedStyle(p).position === "static") p.style.position = "relative"; const z = el("span", "atomzz", "z"); z.style.left = (im.offsetLeft + im.offsetWidth * .7) + "px"; z.style.top = (im.offsetTop - 6) + "px"; p.append(z); });
       document.querySelectorAll("#library img.mascot").forEach(im => { im.title = m === "sleepy" ? "Atom is sleepy" : m === "excited" ? "Atom is excited!" : m === "sad" ? "Atom misses you" : ""; });
     } catch (e) {} }
   apply(); setInterval(apply, 60000);

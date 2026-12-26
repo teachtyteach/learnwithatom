@@ -3653,7 +3653,7 @@ function moodOf(){
   const dh=decorateHome;
   decorateHome=function(){
     dh();
-    const lg=app.querySelector('.logo');if(lg){const m=moodOf();if(m){lg.classList.add('mood-'+m);lg.title=m==='sleepy'?'Atom is sleepy':m==='excited'?'Atom is excited!':'Atom misses you'}if(m==='sleepy')lg.insertAdjacentHTML('beforeend','<span class="zz" aria-hidden="true">z</span>')}
+    const lg=app.querySelector('.logo');if(lg){const m=moodOf();if(m){lg.classList.add('mood-'+m);lg.title=m==='sleepy'?'Atom is sleepy':m==='excited'?'Atom is excited!':'Atom misses you'}}
     const h=new Date().getHours();if((h>=22||h<5)&&S.bedNudge!==today()&&!S.teacher){S.bedNudge=today();save();setTimeout(()=>toast("It's late. Get some sleep. Atom will be here tomorrow.",'up'),900)}
     if(!S.teacher&&S.tpause&&Date.now()-S.tpause<2*3600*1000){const hb=app.querySelector('.hbtns');if(hb)hb.insertAdjacentHTML('afterbegin','<button class="tchip" data-act="tresume">Back to teacher</button>')}
     // mystery box bar
@@ -4003,7 +4003,7 @@ home=function(){
   const seasonMini=s?(()=>{const stt=seasonStateOf(s),t=seasonTasks(s.id);return mini('',`--sc:${s.c1}`,`<i>${s.emoji}</i>`,s.short,stt==='soon'?'Starts soon':`${Math.min(t,SEASON_MAIN)}/${SEASON_MAIN}`,pbar(stt==='soon'?0:100*t/SEASON_MAIN,s.c1),`data-act="season" data-sid="${s.id}"`)})():'';
   const wk=weekNow();
   const nudge=totalSolved()>=15&&(!S.lastBackup||(Date.now()-new Date(S.lastBackup.replace(/-/g,'/')).getTime())>5*864e5||(new Date().getDay()===5&&S.lastBackup!==today()));
-  app.innerHTML=`<header class="ahead home"><h1 class="abrand">Atom Math<span>.</span></h1><span class="hright">${S.teacher?'<button class="tchip" data-act="teacher">Teacher</button>':''}${!S.teacher&&S.tpause&&Date.now()-S.tpause<2*3600*1000?'<button class="tchip" data-act="tresume">Back to teacher</button>':''}<button class="peek mood-${moodOf()||'ok'}" data-act="atomtalk" aria-label="Atom"><img src="${MASCOT}" alt="" width="40" height="38">${moodOf()==='sleepy'?'<span class="zz" aria-hidden="true">z</span>':''}</button></span></header>
+  app.innerHTML=`<header class="ahead home"><h1 class="abrand">Atom Math<span>.</span></h1><span class="hright">${S.teacher?'<button class="tchip" data-act="teacher">Teacher</button>':''}${!S.teacher&&S.tpause&&Date.now()-S.tpause<2*3600*1000?'<button class="tchip" data-act="tresume">Back to teacher</button>':''}<button class="peek mood-${moodOf()||'ok'}" data-act="atomtalk" aria-label="Atom"><img src="${MASCOT}" alt="" width="40" height="38"></button></span></header>
   <button class="arank" data-tab-go="stats" aria-label="Your rank. Open stats"><span class="ark"><span class="arkl">${M?emblemMaster(22):emblem(rp,22)}<span class="clab">RANK</span><b style="color:var(--r-${M?'champion':r.cls})">${M?'Master of 8th Grade':r.full}</b></span><span class="arkn">${nextTxt}</span></span>${pbar(M?100:pct)}</button>
   <div class="greetrow"><div><p class="greet">${greeting()}${S.name?', '+hwEsc(S.name):''}</p><p class="titleline">${hwEsc(ttl)} · ${rp.toLocaleString('en-US')} RP</p></div><div class="minis">
     ${mini(wd?'done':'',`--sc:#f08a24`,AI.flame,'Streak',wd?`${ds} day${ds===1?'':'s'} · done`:`${ds} day${ds===1?'':'s'}`,`<span class="pips">${[0,1,2].map(i=>`<i class="${wd?'on':''}"></i>`).join('')}</span>`,'data-act="warm"')}
@@ -7575,7 +7575,7 @@ body.rwopen .rw .rwpv{position:sticky;top:8px;z-index:5}
     const G=GROUPS[g];closeSheet();st.rwSheet=g;document.body.classList.add('rwopen');
     document.documentElement.classList.add('atomlock');const scr=document.createElement('div');scr.className='rwscrim';scr.addEventListener('click',e=>{e.stopPropagation();closeSheet()});app.appendChild(scr);
     const el=document.createElement('section');el.className='rwsheet';el.setAttribute('role','dialog');el.setAttribute('aria-label',G?G.name:'Collections');
-    el.innerHTML=`<div class="shd"><h2>${G?G.name:'Collections'}</h2><button class="shx" type="button" aria-label="Close">✕</button></div>${G?`<p class="shn">${S.teacher?'Teacher view: everything is open.':'Tap one to use it. Tap a locked one to try it on for 10 seconds.'}</p>`:''}<div class="shb"></div>`;
+    el.innerHTML=`<div class="shd"><h2>${G?G.name:'Collections'}</h2>${G&&G.name==='Atom'?'<span class="shat"></span>':''}<button class="shx" type="button" aria-label="Close">✕</button></div>${G?`<p class="shn">${S.teacher?'Teacher view: everything is open.':'Tap one to use it. Tap a locked one to try it on for 10 seconds.'}</p>`:''}<div class="shb"></div>`;
     app.appendChild(el);sheetEl=el;
     const body=el.querySelector('.shb');
     const fill=()=>{const y=body.scrollTop;body.innerHTML=G?G.cats.map(sectionHTML).join(''):collectHTML();body.scrollTop=y};
