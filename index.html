@@ -279,7 +279,7 @@
 .sheet .xcard .xrar[data-r=uncommon]{color:#46d17f}.sheet .xcard .xrar[data-r=rare]{color:#4aa3ff}.sheet .xcard .xrar[data-r=epic]{color:#b86bff}.sheet .xcard .xrar[data-r=legendary]{color:#ffbf45}.sheet .xcard .xrar[data-r=limited]{color:#ff5fa8}
 </style>
 <style id="lookCss"></style>
-<meta name="atom-build" content="8d53f8e248"><!--ATOM-GEAR--><script>/* Season pass gear, second take (Dec 2026). Drawn on Atom's head itself: 0,0 is the middle of his face, his head runs -37 to 37.
+<meta name="atom-build" content="d5bed71ba3"><!--ATOM-GEAR--><script>/* Season pass gear, second take (Dec 2026). Drawn on Atom's head itself: 0,0 is the middle of his face, his head runs -37 to 37.
    Eyes sit near (-16,0) and (16,0). Anything with opacity under .45 is a glow and gets no outline. */
 var NEWG = (function () {
   var lg = function (id, a, st) { return '<linearGradient id="' + id + '" ' + (a || 'x1="0" y1="0" x2="0" y2="1"') + '>' + st.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"' + (s[2] != null ? ' stop-opacity="' + s[2] + '"' : '') + '/>'; }).join('') + '</linearGradient>'; };
@@ -508,9 +508,9 @@ leave: [[0, { ey: -5, len: .35, y: 44, focus: 1, kick: { sq: -2 } }], [.24, { y:
   };
   /* what he gets up to by himself, and how often */
   var LIFE = {
-    home: [['left', 2], ['right', 2], ['down', 3], ['smile', 2.4], ['tilt', 2], ['up', 1.4], ['flutter', 1.2], ['hiccup', .7]],
+    home: [['left', 2], ['right', 2], ['down', 3], ['smile', 2.4], ['tilt', 2], ['up', 1.4], ['flutter', 1.2], ['hiccup', .7], ['wave', .5], ['flip', .25]],
     read: [['lines', 5], ['smile', 2], ['tilt', 1.4], ['left', 1], ['flutter', .8]],
-    dress: [['smile', 3], ['left', 2], ['right', 2], ['tilt', 2], ['flutter', 1.5]],
+    dress: [['smile', 3], ['left', 2], ['right', 2], ['tilt', 2], ['flutter', 1.5], ['proud', .8]],
     parked: [['right', 1.6], ['down', 1], ['smile', 2.5], ['tilt', 1.5]], still: []
   };
   var TAPS = ['boop', 'giggle', 'flip', 'wave'];
@@ -741,7 +741,9 @@ var AtomLive = (function () {
     var D = Math.min(2.5, window.devicePixelRatio || 1), key = [w, h, X, Y, D].join(); if (key === this.key) return; this.key = key;
     var f = !!this.o.flight, g = f ? 1 : this.o.grow || 1.12, H = h * g, W0 = Math.max(w, H * .77), pad = f ? (this.o.flight === 'sp' ? Math.round(w * .5) : 0) : Math.round(H * .28), dy = f ? 0 : (h - H) / 2 + (this.o.dy || 0) * h, sz = w + 'x' + h + 'x' + D;
     this.W = f ? w + pad * 2 : W0 + pad * 2; this.H = f ? h + pad * 2 : H + pad * 2; this.pad = pad; this.tall = H; this.w = w; this.D = D;
-    var st = this.cv.style, set = function (k, v) { st.setProperty(k, v, 'important'); }; set('position', 'absolute'); set('left', X + (w - this.W) / 2 + 'px'); set('top', Y + dy - pad + 'px'); set('width', this.W + 'px'); set('height', this.H + 'px'); set('margin', '0'); set('pointer-events', 'none'); set('max-width', 'none'); set('max-height', 'none'); set('z-index', this.o.z || '1'); set('transform', 'none'); set('animation', 'none'); set('filter', 'none');
+    /* he hangs over the edges of his picture. The box stays small and inside, and is scaled up from there: a page laid out in columns would otherwise move him to another column */
+    var st = this.cv.style, set = function (k, v) { st.setProperty(k, v, 'important'); }, Z = 8; set('position', 'absolute'); set('left', X + 'px'); set('top', Y + 'px'); set('width', this.W / Z + 'px'); set('height', this.H / Z + 'px'); set('transform-origin', '0 0'); set('transform', 'translate(' + (w - this.W) / 2 + 'px,' + (dy - pad) + 'px) scale(' + Z + ')');
+    set('margin', '0'); set('pointer-events', 'none'); set('max-width', 'none'); set('max-height', 'none'); set('min-width', '0'); set('min-height', '0'); set('z-index', this.o.z || '1'); set('animation', 'none'); set('filter', 'none'); set('scale', 'none'); set('translate', 'none');
     if (sz !== this.sz) { this.sz = sz; this.cv.width = Math.round(this.W * D); this.cv.height = Math.round(this.H * D); this.pics = null; this.dirty = true; }
   };
   /* how big one of his units is, in canvas dots. A tall hat makes him a little smaller, so it always fits */
@@ -808,7 +810,7 @@ var AtomLive = (function () {
     rules.forEach(function (r) { doc.querySelectorAll(r.sel).forEach(function (im) {
       if (im.__atl || r.not && im.closest(r.not)) return; var o = r.o, k = o.key, a = k && keep[k];
       if (a && !a.box.isConnected) { a.at(im); if (o.again && !a.stillOn) a.play(o.again); return; } if (a && a.box.offsetParent) return; if (a) a.stop();
-      var q = {}; for (var p in o) q[p] = o[p]; q.enter = o.first && !keep['did:' + k] ? o.first : o.enter; if (!im.offsetParent && !im.offsetWidth) { q.enter = o.enter; } keep['did:' + k] = 1; a = new Actor(im, q); if (k) keep[k] = a; if (o.then) a.A.then(o.then);
+      var q = {}; for (var p in o) q[p] = o[p]; q.enter = o.first && !keep['did:' + k] ? o.first : o.enter; keep['did:' + k] = 1; a = new Actor(im, q); if (k) keep[k] = a; if (o.then) a.A.then(o.then);
     }); });
   }
   function soon() { if (soon.q) return; soon.q = true; (window.atomSoon || queueMicrotask)(function () { soon.q = false; try { scan(); } catch (e) { console.error(e); } }); }
@@ -819,7 +821,7 @@ var AtomLive = (function () {
   /* the loading screen comes before everything else, so it remembers what he wore last time */
   function save() { var g = L.outfit && L.outfit(); if (!g) return; var id = [g.hatId, g.faceId, g.neckId, g.color].join(); if (id === save.id) return; save.id = id; var s = JSON.stringify(g); if (s.length < 90000) localStorage.setItem('atom:worn', s); else localStorage.removeItem('atom:worn'); }
   L.worn = function () { try { return JSON.parse(localStorage.getItem('atom:worn')) || noGear(); } catch (e) { return noGear(); } };
-  L.mount = mount; L.tint = tint; L.still = still; L.gt = GT; L.core = C; L.tick = one; L.keep = keep; return L;
+  L.mount = mount; L.paint = paint; L.box = GB; L.tint = tint; L.still = still; L.gt = GT; L.core = C; L.tick = one; L.keep = keep; return L;
 })();
 </script><!--/ATOM-LIVE-->
 <!--ATOM-WOW--><style>.awow{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;z-index:9980;overflow:hidden;background:#2B3879;color:#fff;--sd:min(100vw,60vh,540px);display:flex;flex-direction:column;align-items:center;justify-content:center;animation:awin .25s!important;transform:none!important}
@@ -1068,7 +1070,7 @@ window.atomSoon = function (f) { var S = window.atomSoon; if (!S.n) { S.n = 0; }
   L.wait=true;
   function end(){if(!s)return;var x=s;s=null;L.wait=false;x.classList.add('out');setTimeout(function(){if(a)a.stop();x.remove()},320);L.go()}
   // a slow device has waited long enough already
-  function go(){if(!s)return;if(performance.now()-t0>1900)return end();a=L.mount(s.querySelector('.tk'),{flight:'fy',gear:L.worn,tap:false,speed:1.15,onstage:function(n){if(n===1)setTimeout(end,230)}});if(!a)end();setTimeout(end,2600)}
+  function go(){if(!s)return;if(!s.isConnected||performance.now()-t0>1900)return end();a=L.mount(s.querySelector('.tk'),{flight:'fy',gear:L.worn,tap:false,speed:1.15,onstage:function(n){if(n===1)setTimeout(end,230)}});if(!a)end();setTimeout(end,2600)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(go)});else go();
   s.addEventListener('click',end)})();</script><!--/ATOM-LOAD-->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="gearDefs"></defs></svg>
