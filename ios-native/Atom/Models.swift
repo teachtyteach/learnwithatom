@@ -58,6 +58,9 @@ struct Look: Decodable, Equatable {
     var theme = "auto"; var hat = ""; var face = ""; var neck = ""; var color = "g_base_x"; var accent: [String] = []; var celeb = ""; var stamp = ""; var title = "Rookie"
     var sound = Sound(type: "triangle", mul: 1, len: 1, gap: 0, vol: 1)
     var name: [String]? = nil; var font: String? = nil; var pivot: String? = nil; var wfx: String? = nil; var win: [[Double]]? = nil     // Reading only
+    /// What Atom wore last time, for the loading screen, which comes before anything else is ready.
+    static var worn: Look { var l = Look(); if let w = UserDefaults.standard.stringArray(forKey: "worn"), w.count == 4 { l.hat = w[0]; l.face = w[1]; l.neck = w[2]; l.color = w[3] }; return l }
+    func remember() { UserDefaults.standard.set([hat, face, neck, color], forKey: "worn") }
 }
 struct RewardCat: Decodable, Identifiable, Hashable { var pic: String?; var id: String; var name: String; var sub: String; var have: Int; var of: Int; var using: String }
 struct RewardItem: Decodable, Identifiable, Hashable { var id: String; var name: String; var on: Bool; var use: Bool; var need: String; var have: Double; var of: Double; var img: String; var c: [String]; var group: String }

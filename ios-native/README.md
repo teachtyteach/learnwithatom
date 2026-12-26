@@ -1,12 +1,13 @@
 # Atom for iPhone and iPad (native app)
 
-Real SwiftUI screens. No web page. Version 2.3 has Atom Math and Atom Reading.
+Real SwiftUI screens. No web page. Version 2.4 has Atom Math and Atom Reading.
 
 - `Atom/*.swift`: the screens.
 - `Atom/Resources/site.js`: the website's own problem makers, ranks and rewards. Made by `engine/pull.py` from `math/index.html`. Do not edit by hand.
 - `Atom/Resources/shim.js` and `api.js`: let that code run with no web page, and answer the screens with plain data.
 - `Atom/Resources/Art`: gear, ranks, stamps and themes as pictures.
-- `Atom/Resources/Flight`: Atom's flight, played by `Takeoff.swift`. One set for loading and small wins, one in space for big wins.
+- `Atom/AtomLive.swift`: Atom himself. It draws what `Resources/Live/core.js` works out, 60 times a second. The website runs the same core.js, so he acts the same everywhere.
+- `Atom/Resources/Live`: his pieces, his colors and his gear, standing up. `live.json` says where each one goes.
 - `Atom/Resources/read.js` and `api_read.js`: the same for Atom Reading. Made by `engine/pull_read.py` from `read/index.html`.
 - `Atom/Resources/article.js`: finds the article on a web page. `Article.swift` shows topics and gets pages.
 - `engine/contract.js`: checks that every answer has all the parts the screens need. Run it after any change to api.js (`node contract.js <repo folder>`).

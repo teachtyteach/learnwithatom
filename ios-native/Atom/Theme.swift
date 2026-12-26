@@ -74,16 +74,6 @@ struct ArtImage: View {
     }
 }
 
-/// A slow, small bob. It is worked out from the clock and only ever moves him up and down, so nothing else on the screen can pull him along.
-struct Bob: ViewModifier {
-    var on: Bool
-    func body(content: Content) -> some View {
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: !on)) { t in
-            content.offset(y: on ? -4 * sin(t.date.timeIntervalSinceReferenceDate * 2 * .pi / 3.4) : 0)
-        }
-    }
-}
-
 struct ThemeBackground: View {
     @Environment(\.palette) private var palette
     var body: some View {
@@ -99,8 +89,9 @@ struct ThemeBackground: View {
 /// Atom, wearing whatever the student picked.
 struct AtomView: View {
     var look: Look
-    var float = false
-    @Environment(\.accessibilityReduceMotion) private var still
+    var float = false                       // alive (AtomLive.swift), or one quiet picture for small and crowded places
+    var part = AtomActor.Part()
+    var beat = 0
     @Environment(\.patient) private var patient
     @State private var dressed = false
     private var parts: [String] { [look.color, look.neck, look.face, look.hat].filter { !$0.isEmpty } }
@@ -115,7 +106,10 @@ struct AtomView: View {
         }
     }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if float { LiveAtom(look: look, part: part, beat: beat).aspectRatio(264 / 286, contentMode: .fit).accessibilityElement(children: .ignore).accessibilityLabel("Atom") } else { picture }
+    }
+    private var picture: some View {
         ZStack {
             ArtImage(name: look.color).clipShape(Trim(on: Art.hidesAntenna.contains(String(look.hat.dropFirst(6)))))
             if !look.neck.isEmpty { ArtImage(name: look.neck) }
@@ -123,7 +117,6 @@ struct AtomView: View {
             if !look.hat.isEmpty { ArtImage(name: look.hat) }
         }
         .aspectRatio(264 / 286, contentMode: .fit)
-        .modifier(Bob(on: float && !still))
         // in a long list he shows up once, with everything on, never bare first
         .opacity(!patient || dressed || parts.allSatisfy { Art.ready($0) != nil } ? 1 : 0).animation(.easeOut(duration: 0.15), value: dressed)
         .task(id: parts) { guard patient, !dressed else { return }; let all = parts; await Task.detached(priority: .userInitiated) { for n in all { _ = Art.image(n) } }.value; dressed = true }

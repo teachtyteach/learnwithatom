@@ -582,7 +582,7 @@ struct FinishedSheet: View {
     var body: some View {
         ZStack {
             VStack(spacing: 12) {
-                AtomView(look: model.look, float: true).frame(height: 116)
+                AtomView(look: model.look, float: true, part: .init(enter: "arrive", then: "proud", mood: "happy")).frame(height: 116)
                 Text("You finished it!").font(.system(.title, design: .serif, weight: .bold))
                 Text(f.title).foregroundStyle(palette.muted).multilineTextAlignment(.center).lineLimit(2)
                 HStack(spacing: 10) { num(f.words.formatted(), "words"); num("\(f.days)", f.days == 1 ? "day" : "days"); num("\(f.books)", f.books == 1 ? "book" : "books") }

@@ -88,8 +88,8 @@ final class AppModel: ObservableObject {
     }
 
     func refresh() {
-        look = engine.get(Look.self, "look") ?? Look()
-        prefs = Engine.math.get(Prefs.self, "settings") ?? Prefs()
+        look = engine.get(Look.self, "look") ?? Look(); look.remember()
+        prefs = Engine.math.get(Prefs.self, "settings") ?? Prefs(); Puppet.buzz = prefs.haptics
         if subject == "read" { reading = Engine.read.get(ReadHome.self, "home"); if let r = reading { news(r.toasts, r.celeb) } } else { home = Engine.math.get(HomeInfo.self, "home") }
         if subject == "math" || units.isEmpty { units = Engine.math.get([MathUnit].self, "units") ?? [] }
         sound.style = look.sound; sound.win = look.win ?? []; sound.on = prefs.sound

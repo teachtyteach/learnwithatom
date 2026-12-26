@@ -78,7 +78,7 @@ struct ReadHomeView: View {
             VStack(spacing: snug ? 4 : 10) {
                 if fill { Spacer(minLength: 0) }
                 HStack(spacing: fill ? 18 : 12) {
-                    if model.prefs.simple { ArtImage(name: h.img).frame(width: 60, height: 60) } else { AtomView(look: model.look, float: true).frame(width: fill ? 140 : snug ? 60 : 84, height: fill ? 146 : snug ? 64 : 90) }
+                    if model.prefs.simple { ArtImage(name: h.img).frame(width: 60, height: 60) } else { AtomView(look: model.look, float: true, part: .init(life: "read", enter: "arrive", mood: AtomActor.mood(h.streak))).frame(width: fill ? 140 : snug ? 60 : 84, height: fill ? 146 : snug ? 64 : 90) }
                     VStack(alignment: .leading, spacing: 2) {
                         hello(h).font(.system(fill ? .largeTitle : .title2, design: .serif, weight: .bold)).lineLimit(snug ? 1 : 2).minimumScaleFactor(0.7)
                         HStack(spacing: 5) { if !h.stamp.isEmpty { ArtImage(name: h.stamp).frame(width: 18, height: 18) }; Text(h.title.isEmpty ? "\(Int(h.words).formatted()) words read" : h.title).font(.subheadline).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.75) }
@@ -241,7 +241,7 @@ struct LibraryView: View {
             ScrollView {
                 VStack(spacing: tall ? 18 : 10) {
                     VStack(spacing: tall ? 10 : 4) {
-                        AtomView(look: model.look, float: true).frame(width: tall ? 130 : 78, height: tall ? 140 : 84)
+                        AtomView(look: model.look, float: true, part: .init(life: "read", enter: "arrive")).frame(width: tall ? 130 : 78, height: tall ? 140 : 84)
                         Text("What do you want to read?").font(.system(.title2, design: .serif, weight: .bold)).multilineTextAlignment(.center)
                     }
                     Card(padding: 0) {

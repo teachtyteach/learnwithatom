@@ -644,7 +644,7 @@ struct ResultScreen: View {
     }
     private func top(_ snug: Bool) -> some View {
         VStack(spacing: 9) {
-            if model.prefs.simple { EmptyView() } else if r.good, ["t10", "lesson", "gapdone"].contains(r.kind) { FlightView().frame(width: 190, height: 190).padding(.vertical, -14).accessibilityHidden(true) } else { AtomView(look: model.look, float: true).frame(height: snug ? 96 : 130).animation(.spring(duration: 0.6, bounce: 0.35)) { v in v.scaleEffect(shown ? 1 : 0.5) } }
+            if model.prefs.simple { EmptyView() } else if r.good, ["t10", "lesson", "gapdone"].contains(r.kind) { FlightView(look: model.look).frame(width: 190, height: 190).padding(.vertical, -14).accessibilityHidden(true) } else { AtomView(look: model.look, float: true, part: .init(enter: "arrive", then: r.good ? "proud" : "nod")).frame(height: snug ? 96 : 130) }
             if !r.big.isEmpty { Text(r.big).font(.system(size: 62, weight: .heavy, design: .rounded)).foregroundStyle(r.good ? palette.accent : palette.ink) }
             Text(r.title).font(.system(.title, design: .serif, weight: .bold)).multilineTextAlignment(.center)
             Text(r.text).foregroundStyle(palette.muted).multilineTextAlignment(.center)

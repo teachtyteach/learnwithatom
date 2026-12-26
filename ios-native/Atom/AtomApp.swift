@@ -87,7 +87,7 @@ struct WelcomeView: View {
             ThemeBackground()
             VStack(spacing: 16) {
                 Spacer(minLength: 0)
-                AtomView(look: model.look, float: true).frame(maxWidth: 190, maxHeight: 200)
+                AtomView(look: model.look, float: true, part: .init(enter: "arrive", then: "wave")).frame(maxWidth: 190, maxHeight: 200)
                 VStack(spacing: 8) {
                     Text("Hi, I’m Atom!").font(.system(.largeTitle, design: .serif, weight: .bold))
                     Text("Let’s get better at math and reading together.").font(.title3).fixedSize(horizontal: false, vertical: true).foregroundStyle(palette.muted).multilineTextAlignment(.center)

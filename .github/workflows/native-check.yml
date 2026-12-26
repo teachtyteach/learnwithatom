@@ -29,7 +29,7 @@ jobs:
           [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
           xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in home power wrong num stats r-reader; do
+          for K in v:welcome home r-home home+dress rewards r-new r-calm-breathe r-wrap v:tier v:t10r r-done; do
             [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
             V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
             A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac
@@ -42,15 +42,6 @@ jobs:
           DD0=$(xcrun simctl get_app_container "$U" com.teachtyteach.atom data); cp "$DD0/tmp/atom.txt" out/trace.txt; grep -v still out/trace.txt | cut -d" " -f2- | sed -E 's/ [0-9.]+ ms//' | sort | uniq -c | sort -rn | head -30 >> $L
           F=$(ls -t ~/Library/Logs/DiagnosticReports/Atom* 2>/dev/null | head -1); [ -n "$F" ] && head -c 6000 "$F" > out/crash.txt
           echo "shots $NAME $(date +%T) after $SECONDS s" >> $L; true
-      - name: Film
-        timeout-minutes: 24
-        continue-on-error: true
-        run: |
-          [ -f /tmp/built ] || exit 0; set +e; L=$PWD/out/log.txt; U=$(cat /tmp/udid)
-          (cd ios-native; perl -e 'alarm 420; exec @ARGV' xcodebuild build-for-testing -project Atom.xcodeproj -scheme TapTests -destination "id=$U" CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/ui-build > /tmp/ui0.txt 2>&1; echo "TEST BUILD $?" >> $L)
-          (xcrun simctl io "$U" recordVideo --codec h264 --force /tmp/motion.mp4 > /dev/null 2>&1 & echo $! > /tmp/rec.pid); sleep 1; python3 -c "import time;print('film %.2f'%time.time())" >> $L
-          (cd ios-native; perl -e 'alarm 700; exec @ARGV' xcodebuild test-without-building -project Atom.xcodeproj -scheme TapTests -only-testing:TapTests/TapTests/testExtras -destination "id=$U" -derivedDataPath /tmp/ui-build > /tmp/ui.txt 2>&1; echo "TEST exit $?" >> $L; grep -E "error:|failed|Failure" /tmp/ui.txt /tmp/ui0.txt | grep -v debugger | sort -u | head -12 | cut -c1-300 >> $L)
-          kill -INT $(cat /tmp/rec.pid); sleep 4; [ $(stat -f %z /tmp/motion.mp4) -lt 60000000 ] && cp /tmp/motion.mp4 out/; cat /tmp/ui/*.txt >> $L; cp /tmp/ui/*.jpg /tmp/ui/*.png out/ 2>/dev/null; true
       - name: Save results
         if: always()
         timeout-minutes: 8
@@ -78,7 +69,7 @@ jobs:
           [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
           xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in home power; do
+          for K in home r-home home+dress rewards; do
             [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
             V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
             A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac
@@ -98,7 +89,7 @@ jobs:
           [ -f /tmp/built ] || exit 0; set +e; L=$PWD/out/log.txt; U=$(cat /tmp/udid)
           (cd ios-native; perl -e 'alarm 420; exec @ARGV' xcodebuild build-for-testing -project Atom.xcodeproj -scheme TapTests -destination "id=$U" CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/ui-build > /tmp/ui0.txt 2>&1; echo "TEST BUILD $?" >> $L)
           (xcrun simctl io "$U" recordVideo --display=primary --codec h264 --force /tmp/motion.mp4 > /dev/null 2>&1 & echo $! > /tmp/rec.pid); sleep 1; python3 -c "import time;print('film %.2f'%time.time())" >> $L
-          (cd ios-native; perl -e 'alarm 700; exec @ARGV' xcodebuild test-without-building -project Atom.xcodeproj -scheme TapTests -only-testing:TapTests/MotionTests/testMotion -destination "id=$U" -derivedDataPath /tmp/ui-build > /tmp/ui.txt 2>&1; echo "TEST exit $?" >> $L; grep -E "error:|failed|Failure" /tmp/ui.txt /tmp/ui0.txt | grep -v debugger | sort -u | head -12 | cut -c1-300 >> $L)
+          (cd ios-native; perl -e 'alarm 700; exec @ARGV' xcodebuild test-without-building -project Atom.xcodeproj -scheme TapTests -only-testing:TapTests/AtomTests/testAtom -destination "id=$U" -derivedDataPath /tmp/ui-build > /tmp/ui.txt 2>&1; echo "TEST exit $?" >> $L; grep -E "error:|failed|Failure" /tmp/ui.txt /tmp/ui0.txt | grep -v debugger | sort -u | head -12 | cut -c1-300 >> $L)
           kill -INT $(cat /tmp/rec.pid); sleep 4; [ $(stat -f %z /tmp/motion.mp4) -lt 60000000 ] && cp /tmp/motion.mp4 out/; cat /tmp/ui/*.txt >> $L; cp /tmp/ui/*.jpg /tmp/ui/*.png out/ 2>/dev/null; true
       - name: Save results
         if: always()

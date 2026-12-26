@@ -64,7 +64,7 @@ struct HomeView: View {
             VStack(spacing: snug ? 4 : 10) {
                 if fill { Spacer(minLength: 0) }
                 HStack(spacing: fill ? 18 : 12) {
-                    if model.prefs.simple { ArtImage(name: h.img).frame(width: 64, height: 64) } else { AtomView(look: model.look, float: true).frame(width: snug || fill ? atom : 92, height: snug || fill ? atom + 4 : 98) }
+                    if model.prefs.simple { ArtImage(name: h.img).frame(width: 64, height: 64) } else { AtomView(look: model.look, float: true, part: .init(enter: "arrive", mood: AtomActor.mood(h.streak))).frame(width: snug || fill ? atom : 92, height: snug || fill ? atom + 4 : 98) }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(h.name.isEmpty ? h.hello : "\(h.hello), \(h.name)").font(.system(fill ? .largeTitle : .title2, design: .serif, weight: .bold)).lineLimit(snug ? 1 : 2).minimumScaleFactor(0.7)
                         HStack(spacing: 5) { if !h.stamp.isEmpty { ArtImage(name: h.stamp).frame(width: 18, height: 18) }; Text(h.title).font(.subheadline).foregroundStyle(palette.muted).lineLimit(1) }
@@ -338,7 +338,7 @@ struct RewardsView: View {
     /// Atom the way he looks right now, with the name, title and rank that go with him.
     private func stage(_ big: Bool) -> some View {
         HStack(spacing: big ? 18 : 12) {
-            AtomView(look: model.look, float: !model.prefs.simple).frame(width: big ? 140 : 58, height: big ? 152 : 62)
+            AtomView(look: model.look, float: !model.prefs.simple, part: .init(life: "dress", enter: "arrive")).frame(width: big ? 140 : 58, height: big ? 152 : 62)
             VStack(alignment: .leading, spacing: big ? 5 : 1) {
                 Text(model.prefs.name.isEmpty ? "Your Atom" : model.prefs.name + "’s Atom").font(.system(big ? .title2 : .headline, design: .serif, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
                 if big { Text(model.look.title).font(.subheadline).foregroundStyle(palette.muted).lineLimit(2) }
@@ -411,7 +411,7 @@ struct RewardListView: View {
         .environment(\.patient, true)
         .background { ThemeBackground().environment(\.patient, false) }.navigationTitle(cat.name).navigationBarTitleDisplayMode(.inline)
         .overlay { if burst > 0 { ConfettiView(emoji: model.look.celeb).id(burst).ignoresSafeArea() } }
-        .safeAreaInset(edge: .top) { if dress { AtomView(look: model.look, float: true).environment(\.patient, false).frame(height: 138).frame(maxWidth: .infinity).padding(.vertical, 6).background(.bar) } }
+        .safeAreaInset(edge: .top) { if dress { AtomView(look: model.look, float: true, part: .init(life: "dress", enter: "arrive")).environment(\.patient, false).frame(height: 138).frame(maxWidth: .infinity).padding(.vertical, 6).background(.bar) } }
         .onAppear { items = model.engine.get([RewardItem].self, "items", cat.id) ?? [] }
         .sheet(item: $locked) { i in LockedSheet(cat: cat.id, item: i).presentationDetents([.height(330)]).presentationDragIndicator(.visible).themed(palette).environmentObject(model) }
     }
