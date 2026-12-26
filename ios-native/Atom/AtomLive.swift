@@ -166,6 +166,7 @@ final class AtomActor: UIView {
         super.layoutSubviews()
         if let sky { CATransaction.begin(); CATransaction.setDisableActions(true); sky.bounds = CGRect(x: 0, y: 0, width: bounds.width * 3, height: bounds.height * 3); sky.position = CGPoint(x: bounds.midX, y: bounds.midY); sky.mask?.frame = sky.bounds; CATransaction.commit() }
         if still { draw(puppet.invokeMethod("pose", withArguments: [])) } else if shown { draw(puppet.objectForKeyedSubscript("out")) }
+        else if !part.flight.isEmpty { draw(puppet.invokeMethod("frame", withArguments: [0.0])) }      // the sky starts where his camera starts
     }
     /// The display link holds on to this, not to him, so he can go away.
     @MainActor private final class Beat: NSObject { weak var who: AtomActor?; init(_ w: AtomActor) { who = w }; @objc func tick(_ l: CADisplayLink) { if let who { who.tick(l) } else { l.invalidate() } } }
