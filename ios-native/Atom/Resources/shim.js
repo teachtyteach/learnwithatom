@@ -1,3 +1,4 @@
+if (typeof queueMicrotask === 'undefined') globalThis.queueMicrotask = function (f) { Promise.resolve().then(f); };
 /* A tiny stand-in for a browser page, so the website's own math, ranks and rewards code runs inside the iPhone app.
    Nothing here draws anything. The app's screens are native. */
 var window = globalThis, self = globalThis;

@@ -25,6 +25,8 @@ struct TakeoffView: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var name = false
     @State private var look = Look.worn
+    @State private var calm = false
+    @State private var waiting = false
     @State private var stage = 0        // 0 flying, 1 landed, 2 finished
 
     var body: some View {
@@ -55,8 +57,10 @@ struct TakeoffView: View {
         if Demo.keep { return }
         #endif
         guard ready else { return }
-        if stage >= 1 { landed() }
-        if stage >= 2 { DispatchQueue.main.async { Puppet.wait = false; done() } }
+        // building the first screen takes a moment. It waits until he has landed and is only looking at his check, so nothing stops halfway
+        if stage >= 1, !calm { if !waiting { waiting = true; DispatchQueue.main.asyncAfter(deadline: .now() + 0.34) { calm = true; next() } }; return }
+        if calm { landed() }
+        if stage >= 2, calm { DispatchQueue.main.async { Puppet.wait = false; done() } }
     }
 }
 

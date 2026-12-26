@@ -61,8 +61,12 @@ final class AtomActor: UIView {
     private var eyes = [CALayer(), CALayer()], lidCuts = [CAShapeLayer(), CAShapeLayer()]
     private let brush = CALayer(), stroke = CAShapeLayer(), corner = CAShapeLayer()
     private var sky: CALayer?
+    private let figure = CALayer()                                  // all of him. Hidden until he has been put together the first time
 
     init(_ part: Part, look: Look, still: Bool, sky wantsSky: Bool = false) {
+        #if DEBUG
+        let began = CACurrentMediaTime(); defer { Trace.add(String(format: "atom ready in %.1f ms", (CACurrentMediaTime() - began) * 1000)) }
+        #endif
         self.part = part; self.look = look; self.still = still
         var o: [String: Any] = ["life": part.life]
         if !still, !part.enter.isEmpty { o["enter"] = part.enter }
@@ -74,6 +78,7 @@ final class AtomActor: UIView {
             let s = CALayer(), fade = CAGradientLayer(); s.contents = image; s.contentsGravity = .resize; fade.startPoint = CGPoint(x: 0, y: 0.5); fade.endPoint = CGPoint(x: 1, y: 0.5)
             fade.colors = [UIColor.clear.cgColor, UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]; fade.locations = [0, 0.09, 0.91, 1]; s.mask = fade; layer.addSublayer(s); sky = s
         }
+        figure.opacity = 0; layer.addSublayer(figure)
         build(); dress()
         if !part.mood.isEmpty { felt = part.mood; puppet.invokeMethod("setMood", withArguments: [part.mood]) }
         if !part.then.isEmpty, !still { puppet.invokeMethod("then", withArguments: [part.then]) }
@@ -84,26 +89,26 @@ final class AtomActor: UIView {
     // MARK: putting him together
 
     private func shape(_ n: Int, fill: CGColor? = nil, line: CGColor? = nil) {
-        let l = CAShapeLayer(); l.fillColor = fill; l.strokeColor = line; l.lineCap = .round; l.lineJoin = .round; lines[n] = l; layer.addSublayer(l)
+        let l = CAShapeLayer(); l.fillColor = fill; l.strokeColor = line; l.lineCap = .round; l.lineJoin = .round; lines[n] = l; figure.addSublayer(l)
     }
     private func build() {
         let flying = !part.flight.isEmpty, space = part.flight == "sp"
         for n in Self.names { let l = CALayer(); l.anchorPoint = .zero; l.contentsGravity = .resize; l.minificationFilter = .trilinear; l.allowsEdgeAntialiasing = true; pics.append(Pic(layer: l, name: n)) }
         for l in [head2, nozzle2] { l.anchorPoint = .zero; l.contentsGravity = .resize; l.minificationFilter = .trilinear; l.isHidden = true }
-        if flying { layer.addSublayer(pics[0].layer); stroke.fillColor = nil; stroke.strokeColor = UIColor.black.cgColor; stroke.lineCap = .round; stroke.lineJoin = .round; corner.fillColor = UIColor.black.cgColor; brush.addSublayer(stroke); brush.addSublayer(corner) }
+        if flying { figure.addSublayer(pics[0].layer); stroke.fillColor = nil; stroke.strokeColor = UIColor.black.cgColor; stroke.lineCap = .round; stroke.lineJoin = .round; corner.fillColor = UIColor.black.cgColor; brush.addSublayer(stroke); brush.addSublayer(corner) }
         shape(0, fill: Self.hex(flying ? "#F2552E" : "#F9701E")); shape(1, fill: Self.hex(flying ? "#FCA526" : "#FDB02B")); shape(2, fill: Self.hex("#FFEDB0"))
         if flying {
             shape(3, fill: Self.hex("#F2552E"))
-            for c in ["#F2552E", "#FCA526", "#D93A58", "#A9B6CF", "#D6DEEE", "#8FA0BF"] { let l = CAShapeLayer(); l.fillColor = Self.hex(c); tint.append(l); layer.addSublayer(l) }
+            for c in ["#F2552E", "#FCA526", "#D93A58", "#A9B6CF", "#D6DEEE", "#8FA0BF"] { let l = CAShapeLayer(); l.fillColor = Self.hex(c); tint.append(l); figure.addSublayer(l) }
         }
-        for n in [1, 2, 4, 3] { layer.addSublayer(pics[n].layer) }
-        layer.addSublayer(nozzle2); layer.addSublayer(pics[5].layer); layer.addSublayer(head2); layer.addSublayer(pics[6].layer)
+        for n in [1, 2, 4, 3] { figure.addSublayer(pics[n].layer) }
+        figure.addSublayer(nozzle2); figure.addSublayer(pics[5].layer); figure.addSublayer(head2); figure.addSublayer(pics[6].layer)
         for i in 0..<2 {
-            eyes[i].addSublayer(pics[7 + i * 2].layer); eyes[i].addSublayer(pics[8 + i * 2].layer); layer.addSublayer(eyes[i])
+            eyes[i].addSublayer(pics[7 + i * 2].layer); eyes[i].addSublayer(pics[8 + i * 2].layer); figure.addSublayer(eyes[i])
             shape(8 + i, line: Self.ink); shape(10 + i, line: Self.ink)
         }
         shape(12, line: Self.ink); shape(13, fill: Self.ink, line: Self.ink); shape(14, fill: Self.hex("#F43F5E"))
-        for n in [11, 12, 13] { layer.addSublayer(pics[n].layer) }
+        for n in [11, 12, 13] { figure.addSublayer(pics[n].layer) }
         if flying { shape(15, line: Self.hex(space ? "#FFE6A3" : "#FB9A1E")) }
     }
 
@@ -216,7 +221,7 @@ final class AtomActor: UIView {
         }
         let world = CGAffineTransform(a: s, b: 0, c: 0, d: s, tx: x0, ty: y0)
         CATransaction.begin(); CATransaction.setDisableActions(true); defer { CATransaction.commit() }
-        layer.opacity = min(1, max(0, o[1]))
+        figure.opacity = min(1, max(0, o[1]))
 
         // pictures
         for n in pics.indices {

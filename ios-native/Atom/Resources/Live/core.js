@@ -87,9 +87,9 @@ leave: [[0, { ey: -5, len: .35, y: 44, focus: 1, kick: { sq: -2 } }], [.24, { y:
   };
   /* what he gets up to by himself, and how often */
   var LIFE = {
-    home: [['left', 2], ['right', 2], ['down', 3], ['smile', 2.4], ['tilt', 2], ['up', 1.4], ['flutter', 1.2], ['hiccup', .7]],
+    home: [['left', 2], ['right', 2], ['down', 3], ['smile', 2.4], ['tilt', 2], ['up', 1.4], ['flutter', 1.2], ['hiccup', .7], ['wave', .5], ['flip', .25]],
     read: [['lines', 5], ['smile', 2], ['tilt', 1.4], ['left', 1], ['flutter', .8]],
-    dress: [['smile', 3], ['left', 2], ['right', 2], ['tilt', 2], ['flutter', 1.5]],
+    dress: [['smile', 3], ['left', 2], ['right', 2], ['tilt', 2], ['flutter', 1.5], ['proud', .8]],
     parked: [['right', 1.6], ['down', 1], ['smile', 2.5], ['tilt', 1.5]], still: []
   };
   var TAPS = ['boop', 'giggle', 'flip', 'wave'];
