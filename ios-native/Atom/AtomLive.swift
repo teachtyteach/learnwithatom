@@ -115,7 +115,7 @@ private final class FingerWatcher: UIGestureRecognizer, UIGestureRecognizerDeleg
 final class AtomActor: UIView {
     struct Part { var life = "home", enter = "", then = "", mood = "", flight = "", taps = true, speed = 1.0, grow: CGFloat = 0, win: Win? = nil }
     /// A big win: the badge that slams in, the one it replaces, and how big a deal it is.
-    struct Win { var badge: UIImage?, old: UIImage?, big = 0 }
+    struct Win { var badge: UIImage? = nil, old: UIImage? = nil, big = 0 }
     var stage: ((Int) -> Void)?
     private let part: Part, puppet: JSValue, still: Bool
     private var look: Look, link: CADisplayLink?, last: CFTimeInterval = 0, said = 0, top: CGFloat = 0, topNow: CGFloat?, looking = false, breath: Double?, shown = false

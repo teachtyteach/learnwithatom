@@ -67,7 +67,7 @@ struct TakeoffView: View {
 /// A big win, full screen, in space: a new rank tier, a passed unit test, a finished book.
 /// He burns his check, it breaks up into sparks, the sparks rush into the badge, and the badge slams in. A tap jumps ahead.
 struct BigWin: View {
-    var kick: String, title: String, sub = "", mark = "", old = "", cover: UIImage?, count: Int?, prizes: [Prize] = [], big = 1, button = "Continue"
+    var kick: String, title: String, sub = "", mark = "", old = "", cover: UIImage? = nil, count: Int? = nil, prizes: [Prize] = [], big = 1, button = "Continue"
     var done: () -> Void
     @EnvironmentObject private var model: AppModel
     @State private var here = false
