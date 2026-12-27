@@ -103,40 +103,40 @@ leave: [[0, { ey: -5, len: .35, y: 44, focus: 1, kick: { sq: -2 } }], [.24, { y:
      s: the bits that fly off. k what they are, n how many a second, c colors, v speed, a how wide they spread, g falling, z size, t how long they last, w turning, y swaying */
   var FIRES = {
     /* Atom Math */
-    burner: { b: 'fire', c: ['#1D4ED8', '#38BDF8', '#E0F7FF'], e: '#312E81', s: { k: ['dot'], n: 7, c: ['#38BDF8', '#1D4ED8'], v: [150, 260], a: .35, z: [4, 8], t: [.4, .8] } },
-    ion: { b: 'jet', c: ['#0E7490', '#22D3EE', '#ECFEFF'], e: '#1E3A8A', l: 1.12, s: { k: ['ring'], n: 5.5, c: ['#22D3EE', '#0891B2'], v: [250, 270], a: 0, z: [13, 17], t: [.55, .65], grow: 1.9, flat: 1, x: 0 } },
+    burner: { b: 'fire', c: ['#1D4ED8', '#38BDF8', '#E0F7FF'], e: '#4F46E5', r: ['#4F46E5', '#2563EB', '#38BDF8', '#E0F7FF'], s: { k: ['dot'], n: 7, c: ['#38BDF8', '#1D4ED8'], v: [150, 260], a: .35, z: [4, 8], t: [.4, .8] } },
+    ion: { b: 'jet', c: ['#0E7490', '#22D3EE', '#ECFEFF'], e: '#2563EB', r: ['#2563EB', '#0891B2', '#22D3EE', '#ECFEFF'], l: 1.12, s: { k: ['ring'], n: 5.5, c: ['#22D3EE', '#0891B2'], v: [250, 270], a: 0, z: [13, 17], t: [.55, .65], grow: 1.9, flat: 1, x: 0 } },
     pixel: { b: 'pixel', c: ['#E11D48', '#FB923C', '#FDE047'], e: '#7C1D6F', s: { k: ['square'], n: 13, c: ['#E11D48', '#FB923C', '#FACC15'], v: [130, 260], a: .5, z: [6, 11], t: [.4, .9], step: 1 } },
-    slime: { b: 'goo', c: ['#15803D', '#4ADE80', '#DCFCE7'], e: '#14532D', s: { k: ['drop'], n: 6, c: ['#4ADE80', '#22A34A'], v: [40, 120], a: .3, g: 620, z: [9, 16], t: [.6, .9], up: 1 } },
+    slime: { b: 'goo', c: ['#15803D', '#4ADE80', '#DCFCE7'], e: '#16803C', r: ['#16803C', '#22A34A', '#4ADE80', '#DCFCE7'], s: { k: ['drop'], n: 6, c: ['#4ADE80', '#22A34A'], v: [40, 120], a: .3, g: 620, z: [9, 16], t: [.6, .9], up: 1 } },
     volt: { b: 'bolt', c: ['#D99A06', '#FDE047', '#FFFFFF'], e: '#6D28D9', l: 1.1, s: { k: ['bolt'], n: 8, c: ['#FACC15', '#A78BFA'], v: [170, 300], a: .85, z: [13, 20], t: [.22, .42], up: 1, step: 1 } },
-    plasma: { b: 'wisp', c: ['#A21CAF', '#E879F9', '#FDF4FF'], e: '#4C1D95', s: { k: ['dot', 'ring'], n: 11, c: ['#E879F9', '#22D3EE', '#A21CAF'], v: [110, 210], a: .4, z: [5, 11], t: [.6, 1.1], y: 26 } },
-    frost: { b: 'shard', c: ['#2563EB', '#93C5FD', '#F0F9FF'], e: '#1E3A8A', s: { k: ['snow'], n: 10, c: ['#93C5FD', '#60A5FA', '#BFDBFE'], v: [90, 190], a: .55, z: [10, 17], t: [.7, 1.2], w: 2.4, y: 14 } },
+    plasma: { b: 'wisp', c: ['#A21CAF', '#E879F9', '#FDF4FF'], e: '#7C3AED', r: ['#7C3AED', '#C026D3', '#E879F9', '#FDF4FF'], s: { k: ['dot', 'ring'], n: 11, c: ['#E879F9', '#22D3EE', '#A21CAF'], v: [110, 210], a: .4, z: [5, 11], t: [.6, 1.1], y: 26 } },
+    frost: { b: 'shard', c: ['#2563EB', '#93C5FD', '#F0F9FF'], e: '#3B82F6', r: ['#3B82F6', '#4F8DF7', '#93C5FD', '#F0F9FF'], s: { k: ['snow'], n: 10, c: ['#93C5FD', '#60A5FA', '#BFDBFE'], v: [90, 190], a: .55, z: [10, 17], t: [.7, 1.2], w: 2.4, y: 14 } },
     confetti: { b: 'puff', c: ['#F43F5E', '#FBBF24', '#FFF7ED'], e: '#7C3AED', s: { k: ['flake'], n: 27, c: ['#F43F5E', '#FBBF24', '#22C55E', '#3B82F6', '#A855F7'], v: [190, 380], a: .62, g: 190, z: [8, 13], t: [.6, 1], w: 9 } },
-    lava: { b: 'goo', c: ['#7F1D1D', '#EF4444', '#FDBA74'], e: '#3B0A0A', l: 1.08, s: { k: ['ember'], n: 10, c: ['#7F1D1D', '#F97316', '#DC2626'], v: [60, 200], a: .5, g: 420, z: [7, 14], t: [.6, 1], w: 5 } },
+    lava: { b: 'goo', c: ['#7F1D1D', '#EF4444', '#FDBA74'], e: '#B91C1C', r: ['#B91C1C', '#EF4444', '#FB923C', '#FED7AA'], l: 1.08, s: { k: ['ember'], n: 10, c: ['#7F1D1D', '#F97316', '#DC2626'], v: [60, 200], a: .5, g: 420, z: [7, 14], t: [.6, 1], w: 5 } },
     rainbow: { b: 'ribbon', c: ['#EF4444', '#FACC15', '#38BDF8'], e: '#7C3AED', turn: 'rainbow', l: 1.12, s: { k: ['star4'], n: 8, c: ['#F472B6', '#FACC15', '#38BDF8', '#4ADE80'], v: [110, 210], a: .4, z: [8, 14], t: [.6, 1], w: 2 } },
-    dark: { b: 'wisp', c: ['#2E1065', '#7C3AED', '#F0ABFC'], e: '#1E1B4B', l: 1.1, s: { k: ['star4'], n: 14, c: ['#C084FC', '#F0ABFC', '#7C3AED'], v: [150, 250], a: .5, z: [6, 14], t: [.6, 1.1], w: 1.5, suck: 1 } },
+    dark: { b: 'wisp', c: ['#2E1065', '#7C3AED', '#F0ABFC'], e: '#6D28D9', r: ['#6D28D9', '#8B5CF6', '#C084FC', '#FAE8FF'], l: 1.1, s: { k: ['star4'], n: 14, c: ['#C084FC', '#F0ABFC', '#7C3AED'], v: [150, 250], a: .5, z: [6, 14], t: [.6, 1.1], w: 1.5, suck: 1 } },
     nova: { b: 'fire', c: ['#F59E0B', '#FDE68A', '#FFFFFF'], e: '#DB2777', l: 1.2, w: 1.12, s: { k: ['star5', 'star4'], n: 17, c: ['#FBBF24', '#F472B6', '#F59E0B', '#A78BFA'], v: [170, 330], a: .6, z: [9, 17], t: [.6, 1.1], w: 4 } },
     /* season sets: they go with the wolf, mech, phantom and kraken hats */
-    bos1: { b: 'wisp', c: ['#0F3D3E', '#14B8A6', '#CCFBF1'], e: '#0F172A', s: { k: ['paw'], n: 5, c: ['#5EEAD4', '#2DD4BF'], v: [130, 210], a: .6, z: [13, 17], t: [.8, 1.1], w: 1 } },
+    bos1: { b: 'wisp', c: ['#0F3D3E', '#14B8A6', '#CCFBF1'], e: '#0F766E', r: ['#0F766E', '#14B8A6', '#5EEAD4', '#F0FDFA'], s: { k: ['paw'], n: 5, c: ['#5EEAD4', '#2DD4BF'], v: [130, 210], a: .6, z: [13, 17], t: [.8, 1.1], w: 1 } },
     bos2: { b: 'twin', c: ['#C2410C', '#FB923C', '#FFF7ED'], e: '#7F1D1D', l: 1.12, w: 1.16, s: { k: ['gear', 'square'], n: 8, c: ['#64748B', '#FB923C', '#94A3B8'], v: [150, 290], a: .6, g: 240, z: [7, 13], t: [.5, .9], w: 6 } },
-    bos3: { b: 'wisp', c: ['#4338CA', '#A5B4FC', '#EEF2FF'], e: '#1E1B4B', l: 1.08, s: { k: ['ghost'], n: 4, c: ['#A5B4FC', '#C7D2FE'], v: [80, 130], a: .55, z: [16, 22], t: [1, 1.4], y: 22, up: 1 } },
-    bos4: { b: 'goo', c: ['#065F46', '#10B981', '#A7F3D0'], e: '#052E2B', s: { k: ['bubble'], n: 13, c: ['#34D399', '#6EE7B7', '#22D3EE'], v: [70, 170], a: .6, z: [7, 17], t: [.8, 1.4], y: 16, up: 1 } },
+    bos3: { b: 'wisp', c: ['#4338CA', '#A5B4FC', '#EEF2FF'], e: '#6366F1', r: ['#6366F1', '#818CF8', '#A5B4FC', '#EEF2FF'], l: 1.08, s: { k: ['ghost'], n: 4, c: ['#A5B4FC', '#C7D2FE'], v: [80, 130], a: .55, z: [16, 22], t: [1, 1.4], y: 22, up: 1 } },
+    bos4: { b: 'goo', c: ['#065F46', '#10B981', '#A7F3D0'], e: '#0F766E', r: ['#0F766E', '#059669', '#34D399', '#D1FAE5'], s: { k: ['bubble'], n: 13, c: ['#34D399', '#6EE7B7', '#22D3EE'], v: [70, 170], a: .6, z: [7, 17], t: [.8, 1.4], y: 16, up: 1 } },
     /* Atom Reading */
     candle: { b: 'candle', c: ['#F59E0B', '#FDE68A', '#FFFFFF'], e: '#9A3412', s: { k: ['dot'], n: 4, c: ['#FBBF24', '#F59E0B'], v: [60, 110], a: .5, z: [4, 7], t: [.7, 1.2], y: 14 } },
-    ink: { b: 'wisp', c: ['#1E1B4B', '#4F46E5', '#C7D2FE'], e: '#0B1026', s: { k: ['drop', 'dot'], n: 10, c: ['#312E81', '#4F46E5'], v: [90, 220], a: .5, g: 380, z: [6, 14], t: [.5, .9], up: 1 } },
+    ink: { b: 'wisp', c: ['#1E1B4B', '#4F46E5', '#C7D2FE'], e: '#4338CA', r: ['#4338CA', '#6366F1', '#A5B4FC', '#EEF2FF'], s: { k: ['drop', 'dot'], n: 10, c: ['#312E81', '#4F46E5'], v: [90, 220], a: .5, g: 380, z: [6, 14], t: [.5, .9], up: 1 } },
     blossom: { b: 'puff', c: ['#DB2777', '#F9A8D4', '#FFF1F7'], e: '#831843', s: { k: ['petal'], n: 19, c: ['#F9A8D4', '#F472B6', '#FBCFE8'], v: [100, 210], a: .55, z: [10, 16], t: [.8, 1.4], w: 3.4, y: 26 } },
     fairy: { b: 'puff', c: ['#C026D3', '#F0ABFC', '#FFFBEB'], e: '#6D28D9', s: { k: ['star4', 'star4', 'dot'], n: 24, c: ['#FBBF24', '#F472B6', '#C084FC'], v: [90, 220], a: .6, z: [6, 15], t: [.6, 1.3], w: 1.4, y: 18, wink: 1 } },
-    ghost: { b: 'wisp', c: ['#0F766E', '#5EEAD4', '#F0FDFA'], e: '#134E4A', l: 1.06, s: { k: ['ghost', 'dot'], n: 6, c: ['#5EEAD4', '#99F6E4'], v: [80, 140], a: .55, z: [14, 20], t: [.9, 1.4], y: 24, up: 1 } },
-    magic: { b: 'wisp', c: ['#6D28D9', '#A78BFA', '#F5F3FF'], e: '#312E81', s: { k: ['star5', 'moon', 'star4'], n: 12, c: ['#FBBF24', '#A78BFA', '#F472B6'], v: [100, 210], a: .55, z: [8, 15], t: [.7, 1.2], w: 2.6, y: 12 } },
+    ghost: { b: 'wisp', c: ['#0F766E', '#5EEAD4', '#F0FDFA'], e: '#0F766E', r: ['#0F766E', '#0D9488', '#5EEAD4', '#F0FDFA'], l: 1.06, s: { k: ['ghost', 'dot'], n: 6, c: ['#5EEAD4', '#99F6E4'], v: [80, 140], a: .55, z: [14, 20], t: [.9, 1.4], y: 24, up: 1 } },
+    magic: { b: 'wisp', c: ['#6D28D9', '#A78BFA', '#F5F3FF'], e: '#7C3AED', r: ['#7C3AED', '#8B5CF6', '#C4B5FD', '#F5F3FF'], s: { k: ['star5', 'moon', 'star4'], n: 12, c: ['#FBBF24', '#A78BFA', '#F472B6'], v: [100, 210], a: .55, z: [8, 15], t: [.7, 1.2], w: 2.6, y: 12 } },
     letters: { b: 'fire', c: ['#C2410C', '#FB923C', '#FFF7ED'], e: '#7F1D1D', s: { k: ['la', 'lt', 'lo', 'lm'], n: 8, c: ['#2563EB', '#DC2626', '#0D9488', '#7C3AED'], v: [130, 230], a: .8, z: [12, 17], t: [.7, 1.2], w: .8, up: 1 } },
     leaves: { b: 'puff', c: ['#B45309', '#F59E0B', '#FEF3C7'], e: '#7C2D12', s: { k: ['leaf'], n: 16, c: ['#EA580C', '#CA8A04', '#B91C1C', '#65A30D'], v: [100, 220], a: .6, z: [12, 18], t: [.8, 1.4], w: 3, y: 24 } },
     music: { b: 'ribbon', c: ['#BE185D', '#8B5CF6', '#22D3EE'], e: '#4C1D95', s: { k: ['note', 'note2'], n: 8, c: ['#8B5CF6', '#DB2777', '#0891B2'], v: [100, 180], a: .6, z: [13, 18], t: [.8, 1.2], y: 14, up: 1 } },
     hearts: { b: 'puff', c: ['#E11D48', '#FB7185', '#FFE4E6'], e: '#881337', s: { k: ['heart'], n: 14, c: ['#FB7185', '#E11D48', '#F9A8D4'], v: [100, 220], a: .55, z: [9, 17], t: [.7, 1.2], y: 14, up: 1 } },
-    dragon: { b: 'fire', c: ['#7F1D1D', '#DC2626', '#FBBF24'], e: '#3B0764', l: 1.32, w: 1.22, s: { k: ['ember', 'dot'], n: 20, c: ['#DC2626', '#F97316', '#7F1D1D'], v: [190, 360], a: .5, z: [5, 12], t: [.5, 1], w: 5, y: 10 } },
-    aurora: { b: 'ribbon', c: ['#059669', '#22D3EE', '#A78BFA'], e: '#1E1B4B', turn: 'aurora', l: 1.15, s: { k: ['star4'], n: 6, c: ['#5EEAD4', '#A78BFA', '#FFFFFF'], v: [60, 130], a: .6, z: [6, 12], t: [.9, 1.5], wink: 1 } },
+    dragon: { b: 'fire', c: ['#7F1D1D', '#DC2626', '#FBBF24'], e: '#9333EA', r: ['#9333EA', '#DC2626', '#F97316', '#FBBF24'], l: 1.32, w: 1.22, s: { k: ['ember', 'dot'], n: 20, c: ['#DC2626', '#F97316', '#7F1D1D'], v: [190, 360], a: .5, z: [5, 12], t: [.5, 1], w: 5, y: 10 } },
+    aurora: { b: 'ribbon', c: ['#059669', '#22D3EE', '#A78BFA'], e: '#8B5CF6', r: ['#8B5CF6', '#10B981', '#22D3EE', '#DDD6FE'], turn: 'aurora', l: 1.15, s: { k: ['star4'], n: 6, c: ['#5EEAD4', '#A78BFA', '#FFFFFF'], v: [60, 130], a: .6, z: [6, 12], t: [.9, 1.5], wink: 1 } },
     /* season sets for Reading */
-    bor0: { b: 'puff', c: ['#4D7C0F', '#BEF264', '#FEFCE8'], e: '#1A2E05', s: { k: ['dot'], n: 14, c: ['#BEF264', '#FACC15', '#84CC16'], v: [50, 150], a: 1, z: [5, 10], t: [.9, 1.7], y: 34, wink: 1 } },
+    bor0: { b: 'puff', c: ['#4D7C0F', '#BEF264', '#FEFCE8'], e: '#4D7C0F', r: ['#4D7C0F', '#65A30D', '#BEF264', '#FEFCE8'], s: { k: ['dot'], n: 14, c: ['#BEF264', '#FACC15', '#84CC16'], v: [50, 150], a: 1, z: [5, 10], t: [.9, 1.7], y: 34, wink: 1 } },
     bor2: { b: 'shard', c: ['#7E22CE', '#C4B5FD', '#FFFFFF'], e: '#312E81', s: { k: ['snow', 'dot'], n: 16, c: ['#C4B5FD', '#93C5FD', '#A78BFA'], v: [60, 160], a: .9, z: [6, 15], t: [.8, 1.5], w: 1.6, y: 22 } },
-    bor1: { b: 'jet', c: ['#BE123C', '#FB7185', '#FFF1F2'], e: '#4C0519', l: 1.3, s: { k: ['star5', 'streak'], n: 14, c: ['#FB7185', '#FBBF24', '#F43F5E'], v: [240, 380], a: .22, z: [8, 15], t: [.4, .8], w: 3 } },
+    bor1: { b: 'jet', c: ['#BE123C', '#FB7185', '#FFF1F2'], e: '#9F1239', r: ['#9F1239', '#E11D48', '#FB7185', '#FFF1F2'], l: 1.3, s: { k: ['star5', 'streak'], n: 14, c: ['#FB7185', '#FBBF24', '#F43F5E'], v: [240, 380], a: .22, z: [8, 15], t: [.4, .8], w: 3 } },
     bor3: { b: 'fire', c: ['#EA580C', '#FACC15', '#FFFBEB'], e: '#9F1239', l: 1.1, w: 1.1, s: { k: ['petal', 'star4'], n: 15, c: ['#FACC15', '#FB923C', '#F59E0B'], v: [130, 260], a: .6, z: [10, 16], t: [.6, 1.1], w: 2 } }
   };
   var PLAIN = { b: 'fire', c: ['#F9701E', '#FDB02B', '#FFEDB0'], s: null };
@@ -422,6 +422,6 @@ leave: [[0, { ey: -5, len: .35, y: 44, focus: 1, kick: { sq: -2 } }], [.24, { y:
     var F = FIRES[id]; if (!F) return null; var c = F.c; if (F.turn === 'rainbow') { var h = t * 95; c = [hue(h, .9, .56), hue(h + 110, .9, .60), hue(h + 220, .9, .62)]; } else if (F.turn === 'aurora') { var q = 30 * sin(t * .8); c = [hue(158 + q, .85, .40), hue(192 + q, .85, .56), hue(262 + q, .8, .72)]; } return c.concat([c[0], c[1]], F.s ? F.s.c : []);
   }
   /* the check he burns: 4 colors, from where he started to where he landed */
-  function ramp(id) { var F = FIRES[id]; return F ? [F.e].concat(F.c) : null; }
+  function ramp(id) { var F = FIRES[id]; return F ? F.r || [F.e].concat(F.c) : null; }
   return { make: make, FIRES: FIRES, PLAIN: PLAIN, GLY: GLY, KIND: KIND, BITS: BITS, MB: MB, colors: colors, ramp: ramp, flames: flames, LS: LS, WS: WS, IMG: IMG, SHP: SHP, NI: NI, NS: NS, SLOT: SLOT, HEAD: HEAD, SIZE: SIZE, GAP: GAP, BOX: [-212, -442, 212, 118], acts: Object.keys(ACTS) };
 })();

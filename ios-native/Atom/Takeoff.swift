@@ -92,7 +92,7 @@ struct BigWin: View {
     }
 
     private func stage(_ side: CGFloat, _ all: CGSize) -> some View {
-        LiveAtom(look: model.look, part: .init(flight: "sp", taps: false, win: .init(badge: cover ?? Art.image(mark), old: Art.image(old), big: big)), sky: true, pan: pan ?? .zero, skips: skips) { n in
+        LiveAtom(look: model.look, part: .init(flight: "sp", taps: false, win: AtomActor.Win(badge: cover ?? Art.image(mark), old: Art.image(old), big: big)), sky: true, pan: pan ?? .zero, skips: skips) { n in
             if n >= 2, n < 5, !here, model.prefs.haptics { Haptic.play("key") }
             if n >= 5 { land() }
         }
