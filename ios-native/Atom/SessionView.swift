@@ -760,7 +760,7 @@ final class ConfettiBox: UIView {
     private func cells() -> [CAEmitterCell] {
         func cell(_ image: CGImage?, _ perSecond: Float, _ tint: UIColor?) -> CAEmitterCell {
             let c = CAEmitterCell(); c.contents = image; c.contentsScale = 3; c.birthRate = perSecond; if let tint { c.color = tint.cgColor }
-            c.lifetime = 4; c.lifetimeRange = 0.6; c.alphaSpeed = -0.22; c.emissionLongitude = .pi / 2; c.emissionRange = .pi / 7
+            c.lifetime = 4; c.lifetimeRange = 0.6; c.alphaSpeed = -0.22; c.emissionLongitude = .pi; c.emissionRange = .pi / 7      // for a line, this is straight down
             let tall = max(1, bounds.height / 800); c.velocity = 230 * tall; c.velocityRange = 110 * tall; c.yAcceleration = 130 * tall
             c.spinRange = 9; c.scaleRange = 0.3; return c
         }
