@@ -76,7 +76,7 @@ final class Reader: Identifiable {
         guard let b = (Engine.read.get([BookInfo].self, "books") ?? []).first(where: { $0.id == id }) else { return nil }
         let view = ImageRenderer(content: BookCover(b: b).frame(width: 240, height: 360).padding(6)); view.scale = 2; made = view.uiImage; return made
     }
-    private var made: UIImage?
+    @ObservationIgnored private var made: UIImage?
     var wpm: Int { state.wpm ?? 150 }
     var text: String { cur <= last ? words[cur...last].joined(separator: " ") : words[cur] }
     var chapter: ReaderState.Chapter? { chapters.last { $0.start <= spot } }
