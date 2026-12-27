@@ -147,6 +147,12 @@ struct WelcomeView: View {
             let steps = [1: 0, 2: 1, 3: 99, 4: 0, 5: 5, 6: 1, 7: 4, 8: 6][k] ?? 0
             for _ in 0..<steps where m.session?.done != true { demoLine(m) }
             if k == 2 { m.call("lnCheck", "[\"99\"]") }
+        case _ where shot.hasPrefix("st,"):      // st,topic,words in the question,steps to take,flags
+            let p = shot.split(separator: ",", omittingEmptySubsequences: false).map(String.init), word = p[2].replacingOccurrences(of: "_", with: " "), f = p.count > 4 ? p[4] : ""
+            Engine.math.debug("S.pref.lnOff=\(f.contains("off"));S.pref.esq=\(f.contains("es"))"); m.refresh()
+            for _ in 0..<400 { m.start("practice", p[1]); let ask = m.session?.q?.ask ?? ""; if word == "drag" ? m.session?.drag != nil : ask.contains(word) && !ask.contains("mistake") { break } }
+            for _ in 0..<(Int(p[3]) ?? 0) where m.session?.done != true { demoLine(m) }
+            if f.contains("miss"), let q = m.session?.q { m.call("choose", q.right == 0 ? 1 : 0) }
         case "graph": m.start("practice", "sysGraph"); for _ in 0..<40 where m.session?.q?.type != "pair" || m.session?.q?.vis.contains("<svg") != true { m.start("practice", "sysGraph") }
         case "choice": m.start("practice", "numSol")
         case "power": for _ in 0..<60 { m.start("practice", "sciMult"); if m.session?.q?.choices.first?.contains("<sup>") == true { break } }

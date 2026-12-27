@@ -131,7 +131,7 @@ var NAT = (function () {
     lnTap: function (n) { if (!st.done && LN.on) LN.tap(n); return view(); },
     lnFlip: function () { if (!st.done) { fb = null; LN.flip(); } return view(); },
     _ln: function () { if (LN.L.done) LN.finish(); else sfx(LN.L.mk === 'bad' ? 'bad' : 'tick'); return view(); },
-    choose: function (i) { if (st.done) return view(); fb = null; st.typed = null; if (st.mode === 'gap') return gapTake(st.p.choices[i] === st.p.a); if (st.mode === 'pre') { preAnswer({ dataset: { choice: String(i) } }); fresh(); } else grade(st.p.choices[i] === st.p.a, i); return view(); },
+    choose: function (i) { if (st.done) return view(); fb = null; st.typed = st.p && st.p.whys ? st.p.choices[i] : null; if (st.mode === 'gap') return gapTake(st.p.choices[i] === st.p.a); if (st.mode === 'pre') { preAnswer({ dataset: { choice: String(i) } }); fresh(); } else grade(st.p.choices[i] === st.p.a, i); return view(); },
     hint: function () { if (!st.done) { st.hintLevel++; fb = null; } return view(); },
     drag: function (t) { if (st.done || !st.p || st.p.type !== 'drag') return view(); fb = null; DG.check(JSON.parse(t)); return view(); },
     skip: function () { if (st.mode === 'gap') { if (!st.done) { st.done = true; out.sounds.push('tick'); gapMark(false, true); fresh(); } return view(); } if (st.mode === 'pre' && !st.done) { st.done = true; preMark(S.pre, st.p.topic, false, true); save(); preAsk(); fresh(); } return view(); },
