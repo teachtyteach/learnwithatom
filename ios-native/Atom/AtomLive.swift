@@ -274,6 +274,9 @@ final class AtomActor: UIView {
         #if DEBUG
         cost += CACurrentMediaTime() - began; frames += 1; if frames == 240 { Trace.add(String(format: "atom %.2f ms a frame", cost / 240 * 1000)); cost = 0; frames = 0 }
         #endif
+        #if DEBUG
+        let took = (CACurrentMediaTime() - began) * 1000; if took > 25 { Trace.add(String(format: "atom long frame %.0f ms", took)) }
+        #endif
         let now = Int((puppet.objectForKeyedSubscript("stage")?.toDouble() ?? 0) * (part.win == nil ? 1 : 2)); if now > said { said = now; stage?(now) }
     }
     #if DEBUG
@@ -358,7 +361,10 @@ final class AtomActor: UIView {
 
     /// How far it is from this view to the middle of the screen. He flies there, and the stage moves to its place when the badge lands.
     var pan = CGSize.zero
-    private let far = Flock(), near = Flock(), rays = CALayer(), oldBadge = CALayer(), badge = CALayer(), shine = CAGradientLayer(), shineBox = CALayer(), flash = CALayer()
+    private let far = Flock(), near = Flock(), rays = CALayer(), oldBadge = CALayer(), badge = CALayer(), shine = CAGradientLayer(), shineBox = CALayer(), flash = CALayer(), shade = CALayer()
+    private static let soft: CGImage? = UIGraphicsImageRenderer(size: CGSize(width: 128, height: 128), format: { let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false; return f }()).image { x in
+        if let d = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [0.5, 0].map { UIColor(red: 0.03, green: 0.05, blue: 0.18, alpha: $0).cgColor } as CFArray, locations: [0, 1]) { x.cgContext.drawRadialGradient(d, startCenter: CGPoint(x: 64, y: 64), startRadius: 0, endCenter: CGPoint(x: 64, y: 64), endRadius: 64, options: []) }
+    }.cgImage
     private static let beams: CGImage? = UIGraphicsImageRenderer(size: CGSize(width: 900, height: 900), format: { let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false; return f }()).image { x in
         let g = x.cgContext, m = CGPoint(x: 450, y: 450); g.setFillColor(UIColor(red: 1, green: 0.94, blue: 0.745, alpha: 0.30).cgColor)
         for i in 0..<16 { let a = Double(i) * .pi / 8; g.move(to: m); g.addArc(center: m, radius: 450, startAngle: a, endAngle: a + 0.122, clockwise: false); g.closePath() }; g.fillPath()
@@ -367,9 +373,21 @@ final class AtomActor: UIView {
     private func stageLayers() {
         guard let w = part.win else { return }
         rays.contents = Self.beams; rays.opacity = 0; oldBadge.contents = w.old?.cgImage; badge.contents = w.badge?.cgImage; flash.backgroundColor = UIColor.white.cgColor; flash.opacity = 0
-        for b in [oldBadge, badge] { b.contentsGravity = .resizeAspect; b.opacity = 0; b.minificationFilter = .trilinear; b.shadowOpacity = 0.4; b.shadowRadius = 8; b.shadowOffset = CGSize(width: 0, height: 7); b.shadowColor = UIColor(red: 0.03, green: 0.05, blue: 0.18, alpha: 1).cgColor }
+        for b in [oldBadge, badge] { b.contentsGravity = .resizeAspect; b.opacity = 0; b.minificationFilter = .trilinear }
+        shade.contents = Self.soft; shade.opacity = 0
         let cut = CALayer(); cut.contents = w.badge?.cgImage; cut.contentsGravity = .resizeAspect; shineBox.mask = cut; shine.colors = [UIColor.white.withAlphaComponent(0).cgColor, UIColor.white.withAlphaComponent(0.85).cgColor, UIColor.white.withAlphaComponent(0).cgColor]; shine.startPoint = CGPoint(x: 0.1, y: 0.4); shine.endPoint = CGPoint(x: 0.9, y: 0.6); shineBox.addSublayer(shine); badge.addSublayer(shineBox)
-        for l in [rays, far.host, oldBadge, figure, badge, near.host, flash] { root.addSublayer(l) }
+        warmSprites()
+        for l in [rays, far.host, shade, oldBadge, figure, badge, near.host, flash] { root.addSublayer(l) }
+    }
+    /// Every spark the show will need is drawn ahead, a few at a time, so nothing has to be drawn when the badge lands.
+    private func warmSprites() {
+        let c = Puppet.colors(look.fire)
+        var hues: [String] = ["#F9701E", "#FDB02B", "#FFE9A8", "#FBBF24"]; if c.count > 5 { hues = [c[0], c[1]]; hues.append(contentsOf: c[5...]) }
+        let names: [String] = look.fire.isEmpty ? ["star5", "star4", "flake", "dot"] : Puppet.js.evaluateScript("AtomCore.FIRES")?.objectForKeyedSubscript(look.fire)?.objectForKeyedSubscript("s")?.objectForKeyedSubscript("k")?.toArray() as? [String] ?? []
+        var jobs: [(String, String)] = [("shock", "#FFFFFF"), ("shock", hues[1]), ("glow", "#FFFFFF"), ("glow", hues[1]), ("streak", "#FFFFFF"), ("streak", "#FFE9A8"), ("dot", "#FFE9A8")]
+        for n in Set(names + ["star4", "dot"]) { for h in hues { jobs.append((n, h)) } }
+        func step(_ i: Int) { guard i < jobs.count else { return }; if let k = Puppet.kinds.firstIndex(of: jobs[i].0) { _ = Puppet.sprite(k, jobs[i].1, rim: false) }; DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { step(i + 1) } }
+        if !still { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { step(0) } }
     }
     private func perform(_ s: CGFloat, _ world: CGAffineTransform) {
         guard let ctx = Puppet.js.jsGlobalContextRef, let v = puppet.objectForKeyedSubscript("fx"), let raw = JSObjectGetTypedArrayBytesPtr(ctx, v.jsValueRef, nil) else { return }
@@ -379,6 +397,7 @@ final class AtomActor: UIView {
         for b in [oldBadge, badge] { b.bounds = CGRect(x: 0, y: 0, width: side, height: side) }
         badge.position = at; badge.opacity = f[5]; badge.setAffineTransform(CGAffineTransform(scaleX: max(0.001, CGFloat(f[4])), y: max(0.001, CGFloat(f[4]))))
         oldBadge.position = CGPoint(x: at.x + CGFloat(f[9]) * k, y: at.y); oldBadge.opacity = f[8]; oldBadge.setAffineTransform(CGAffineTransform(scaleX: max(0.001, CGFloat(f[7])), y: max(0.001, CGFloat(f[7]))))
+        shade.bounds = CGRect(x: 0, y: 0, width: side * 1.06, height: side); shade.position = CGPoint(x: at.x, y: at.y + side * 0.12); shade.opacity = max(f[5], f[8]); shade.setAffineTransform(CGAffineTransform(scaleX: max(0.001, CGFloat(max(f[4], f[5] > 0 ? 0 : f[7]))), y: max(0.001, CGFloat(max(f[4], f[5] > 0 ? 0 : f[7])))))
         shineBox.frame = badge.bounds; shineBox.mask?.frame = badge.bounds; shineBox.isHidden = f[6] < 0; shine.frame = CGRect(x: side * (CGFloat(max(0, f[6])) * 1.7 - 0.6), y: -side * 0.1, width: side * 0.5, height: side * 1.2)
         flash.frame = bounds.insetBy(dx: -1400, dy: -1400); flash.opacity = f[10] * 0.8
         let hues = fire.count < 6 ? ["#F9701E", "#FDB02B", "#FFEDB0"] : Array(fire[0..<3]) + fire[5...]

@@ -138,7 +138,7 @@ struct WelcomeView: View {
         case "gapq": m.start("gap", "subst")
         case "gap": m.start("gap", "subst"); for _ in 0..<20 where m.session?.screen == "question" { m.call("skip") }
         case "win": m.start("practice", "twoStep"); Engine.math.debug("LOCKER.fire.items.forEach(function(i){i[2]=null});LOCKER.hat.items[4][2]=null;S.look.fire='confetti';"); m.refresh(); Engine.math.debug("S.tests=S.tests||{};S.tests[UNITS[0].n]={lastRes:{}};testResults(UNITS[0],{pct:1,right:12,tot:12,passed:true,missed:[],fresh:['Atom boosters: Confetti cannon',LOCKER.hat.name+': '+LOCKER.hat.items[4][1]],rp:80})"); m.call("view")
-        case "tier": Engine.math.debug("S.rp=1500;S.peak=1500;S.look.fire='plasma';"); m.refresh(); Engine.math.debug("st.newUnlocks=unlocksBetween(10,15);showCeleb()"); m.start("practice", "twoStep")
+        case "tier", "tierA": if shot == "tierA" { Demo.open = "plain" }; Engine.math.debug("S.master=null;S.rp=1500;S.peak=1500;S.look.fire='plasma';"); m.refresh(); Engine.math.debug("st.newUnlocks=unlocksBetween(10,15);showCeleb()"); m.start("practice", "twoStep")
         case "master": Engine.math.debug("S.rp=5000;S.peak=5000;S.master=true;LOCKER.fire.items.forEach(function(i){i[2]=i[2]==='Master'?i[2]:null});S.look.fire='nova'"); m.refresh(); Engine.math.debug("showMaster()"); m.start("practice", "twoStep")
         case "fire", "fire2": Engine.math.debug("LOCKER.fire.items.forEach(function(i){i[2]=null});S.look.fire='\(shot == "fire" ? "volt" : "rainbow")'"); m.refresh(); Demo.open = "fire"; tab("rewards")
         case "ln1", "ln2", "ln3", "ln4", "ln5", "ln6", "ln7", "ln8":      // line by line and the story coach, part way in

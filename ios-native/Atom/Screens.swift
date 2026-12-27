@@ -412,7 +412,7 @@ struct RewardListView: View {
         .environment(\.patient, true)
         .background { ThemeBackground().environment(\.patient, false) }.navigationTitle(cat.name).navigationBarTitleDisplayMode(.inline)
         .overlay { if burst > 0 { ConfettiView(emoji: model.look.celeb).id(burst).ignoresSafeArea() } }
-        .safeAreaInset(edge: .top) { if dress { AtomView(look: model.look, float: true, part: .init(life: "dress", enter: "arrive")).environment(\.patient, false).frame(height: 138).frame(maxWidth: .infinity).padding(.vertical, 6).background(.bar) } }
+        .safeAreaInset(edge: .top) { if dress { AtomView(look: model.look, float: true, part: .init(life: "dress", enter: "arrive", grow: cat.id == "fire" ? 0.94 : 0)).environment(\.patient, false).frame(height: cat.id == "fire" ? 156 : 138).frame(maxWidth: .infinity).padding(.vertical, 6).background(.bar) } }
         .onAppear { items = model.engine.get([RewardItem].self, "items", cat.id) ?? [] }
         .sheet(item: $locked) { i in LockedSheet(cat: cat.id, item: i).presentationDetents([.height(330)]).presentationDragIndicator(.visible).themed(palette).environmentObject(model) }
     }

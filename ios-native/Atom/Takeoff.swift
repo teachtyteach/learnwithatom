@@ -75,6 +75,11 @@ struct BigWin: View {
     @State private var skips = 0
     @State private var on: [String: String] = [:]
     @State private var said = ""
+    #if DEBUG
+    static var plain: Bool { Demo.open == "plain" }
+    #else
+    static let plain = false
+    #endif
     private var cards: [Prize] { Array(prizes.prefix(prizes.count > 4 ? 3 : 4)) }
 
     var body: some View {
@@ -84,7 +89,7 @@ struct BigWin: View {
             ZStack {
                 Color(hex: "#2B3879")
                 if wide { HStack(spacing: 14) { stage(side, g.size); words(big).frame(maxWidth: big ? 520 : 420) }.padding(.horizontal, 10) } else { VStack(spacing: 0) { stage(side, g.size); words(big).padding(.top, -side * 0.07) } }
-                if here, !model.prefs.simple { ConfettiView(emoji: model.look.celeb) }
+                if here, !model.prefs.simple, !Self.plain { ConfettiView(emoji: model.look.celeb) }
             }
             .frame(width: g.size.width, height: g.size.height).coordinateSpace(.named("win")).clipped()
         }
@@ -100,7 +105,13 @@ struct BigWin: View {
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("win")) } action: { f in pan = CGSize(width: all.width / 2 - f.midX, height: all.height * 0.47 - f.midY) }
         .overlay { if let count, here { CountUp(to: count, size: side < 300 ? 22 : side < 460 ? 30 : 38).position(x: side * 0.465, y: side * 0.82) } }
     }
-    private func land() { guard !here else { return }; here = true; model.sound.play("rank"); if model.prefs.haptics { Haptic.play("rank") } }
+    private func land() {
+        guard !here else { return }
+        #if DEBUG
+        let t = CACurrentMediaTime(); defer { Trace.add(String(format: "land %.0f ms", (CACurrentMediaTime() - t) * 1000)) }
+        #endif
+        here = true; model.sound.play("rank"); if model.prefs.haptics { Haptic.play("rank") }
+    }
 
     /// Everything that comes in once the badge is there, one after the other.
     private func words(_ big: Bool) -> some View {
