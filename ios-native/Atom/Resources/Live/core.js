@@ -19,7 +19,7 @@ var AtomCore = (function () {
   var IMG = ['stroke', 'finl', 'finr', 'nozzle', 'ant', 'head', 'logo', 'eye0', 'iris0', 'eye1', 'iris1', 'neck', 'face', 'hat'], NI = IMG.length;
   var SHP = ['f1', 'f2', 'f3', 'bit', 'fleck', 'drag', 'clip0', 'clip1', 'lid0', 'lid1', 'arc0', 'arc1', 'line', 'mouth', 'tongue', 'tick', 'mask', 'mdot'], SLOT = 98, NS = SHP.length;
   /* clip and mask shapes cut other pictures. Some slots hold several small shapes, split by a point at 99999 */
-  var HEAD = 2 + NI * 7, SIZE = HEAD + NS * SLOT, GAP = 99999;
+  var HEAD = 2 + NI * 7, BITS = HEAD + NS * SLOT, MB = 44, SIZE = BITS + 1 + MB * 7, GAP = 99999;      // after the shapes: how many bits fly around, then what, color, x, y, size, turn, alpha for each
   var CM = -215, NECK = -106, HX = 1.5, HY = -237, EYE = [[-53.6, -243.7], [56.8, -243.7]], MOUTH = [1.2, -177.6], LOGO = [1.4, -323.7], FINL = [-116, -168], FINR = [119, -168], ANT = [2, -352];
 
   /* ---- Tyler's flight, written down 60 times a second ---- */
@@ -80,6 +80,10 @@ var AtomCore = (function () {
     neck: [[0, { ey: 6.5, pit: -13, drop: { nky: 90, v: -300 } }], [.2, { land: 'nky', kick: { sq: 1 } }], [.95, { ey: 0, blink: 1 }], [1.05, { arc: 1, grin: 1, pit: 7, finl: 12, finr: 12 }], [1.95, { arc: 0, finl: 0, finr: 0, blink: 1 }], [2.2, { grin: 0, pit: 2 }], [2.5, {}]],
     /* up into place, over a little, and settle */
     arrive: [[0, { set: { y: 210, sq: .16, alpha: 0, z: .3, len: 2.2, finl: -16, finr: -16, pit: 12 }, alpha: 1, y: 0, z: 1, len: 2, focus: .6, kick: { y: -1150 } }], [.2, { len: 1.3, focus: 0 }], [.36, { len: .45, finl: 16, finr: 16, kick: { sq: -1.2 } }], [.6, { len: 1, finl: 0, finr: 0, blink: 1 }], [.8, {}]],
+    /* a new booster: the old fire sputters out, he looks down, and the new one kicks in */
+    fire: [[0, { len: .5, ey: 5, pit: -9, y: 12 }], [.12, { len: .15 }], [.2, { len: .55 }], [.3, { len: .08, wide: .5, kick: { y: 60 } }], [.52, { ignite: 1, len: 2.7, wide: 1, o: 1, y: -20, ey: 0, pit: 3, finl: 20, finr: 20, kick: { y: -460, sq: 2.6 } }], [.98, { len: 1.25, wide: 0, o: 0, y: 0, finl: 0, finr: 0, ey: 5, pit: -8, grin: .6 }], [1.5, { ey: 0, pit: 6, arc: 1, grin: 1, len: 1 }], [2.4, { arc: 0, grin: .3, blink: 1, pit: 2 }], [2.8, {}]],
+    gasp: [[0, { wide: 1, o: 1, y: -34, len: 1.7, finl: 26, finr: 26, kick: { y: -300, sq: 1.6 } }], [.5, {}]],
+    cheer: [[0, { wide: 0, o: 0, arc: 1, grin: 1, y: 18, len: .6, finl: -8, finr: -8, kick: { sq: -1.8 } }], [.2, { spin: .66, y: -34, len: 2.4, kick: { y: -340, sq: 2.3 }, finl: 30, finr: 30 }], [.84, { y: 0, len: 1, kick: { sq: -1.6 } }], [.95, { finr: 72, roll: .08 }], [1.1, { finr: 34 }], [1.25, { finr: 74 }], [1.4, { finr: 34 }], [1.55, { finr: 70, finl: 8 }], [1.75, { finr: 8, roll: 0 }], [2.5, { arc: 0, blink: 1, grin: .5, finl: 0, finr: 0 }], [3.4, { grin: .2 }], [3.8, {}]],
     /* he drops, looks up, and he's gone */
 leave: [[0, { ey: -5, len: .35, y: 44, focus: 1, kick: { sq: -2 } }], [.24, { y: -300, z: .3, len: 2.4, focus: 0, finl: -16, finr: -16, kick: { y: -1100, sq: 2.6 } }], [.40, { alpha: 0 }], [.66, {}]],
     wake: [[0, { wide: .9, o: .5, pit: 6, len: 1.5, kick: { y: -120, ant: 5 } }], [.3, { wide: 0, o: 0, blink: 1 }], [.5, { roll: .1 }], [.6, { roll: -.1 }], [.7, { roll: .06 }], [.8, { roll: 0, len: 1 }], [1, { arc: 1, grin: .7 }], [1.8, { arc: 0, grin: 0, pit: 2, blink: 1 }], [2.2, {}]],
@@ -94,11 +98,98 @@ leave: [[0, { ey: -5, len: .35, y: 44, focus: 1, kick: { sq: -2 } }], [.24, { y:
   };
   var TAPS = ['boop', 'giggle', 'flip', 'wave'];
 
+  /* ---- boosters: what his fire is made of ----
+     b: the shape of the flame.  c: outside, middle, core.  e: the deep end of the check he burns.  l, w: longer, wider.
+     s: the bits that fly off. k what they are, n how many a second, c colors, v speed, a how wide they spread, g falling, z size, t how long they last, w turning, y swaying */
+  var FIRES = {
+    /* Atom Math */
+    burner: { b: 'fire', c: ['#1D4ED8', '#38BDF8', '#E0F7FF'], e: '#4F46E5', r: ['#4F46E5', '#2563EB', '#38BDF8', '#E0F7FF'], s: { k: ['dot'], n: 7, c: ['#38BDF8', '#1D4ED8'], v: [150, 260], a: .35, z: [4, 8], t: [.4, .8] } },
+    ion: { b: 'jet', c: ['#0E7490', '#22D3EE', '#ECFEFF'], e: '#2563EB', r: ['#2563EB', '#0891B2', '#22D3EE', '#ECFEFF'], l: 1.12, s: { k: ['ring'], n: 5.5, c: ['#22D3EE', '#0891B2'], v: [250, 270], a: 0, z: [13, 17], t: [.55, .65], grow: 1.9, flat: 1, x: 0 } },
+    pixel: { b: 'pixel', c: ['#E11D48', '#FB923C', '#FDE047'], e: '#7C1D6F', s: { k: ['square'], n: 13, c: ['#E11D48', '#FB923C', '#FACC15'], v: [130, 260], a: .5, z: [6, 11], t: [.4, .9], step: 1 } },
+    slime: { b: 'goo', c: ['#15803D', '#4ADE80', '#DCFCE7'], e: '#16803C', r: ['#16803C', '#22A34A', '#4ADE80', '#DCFCE7'], s: { k: ['drop'], n: 6, c: ['#4ADE80', '#22A34A'], v: [40, 120], a: .3, g: 620, z: [9, 16], t: [.6, .9], up: 1 } },
+    volt: { b: 'bolt', c: ['#D99A06', '#FDE047', '#FFFFFF'], e: '#6D28D9', l: 1.1, s: { k: ['bolt'], n: 8, c: ['#FACC15', '#A78BFA'], v: [170, 300], a: .85, z: [13, 20], t: [.22, .42], up: 1, step: 1 } },
+    plasma: { b: 'wisp', c: ['#A21CAF', '#E879F9', '#FDF4FF'], e: '#7C3AED', r: ['#7C3AED', '#C026D3', '#E879F9', '#FDF4FF'], s: { k: ['dot', 'ring'], n: 11, c: ['#E879F9', '#22D3EE', '#A21CAF'], v: [110, 210], a: .4, z: [5, 11], t: [.6, 1.1], y: 26 } },
+    frost: { b: 'shard', c: ['#2563EB', '#93C5FD', '#F0F9FF'], e: '#3B82F6', r: ['#3B82F6', '#4F8DF7', '#93C5FD', '#F0F9FF'], s: { k: ['snow'], n: 10, c: ['#93C5FD', '#60A5FA', '#BFDBFE'], v: [90, 190], a: .55, z: [10, 17], t: [.7, 1.2], w: 2.4, y: 14 } },
+    confetti: { b: 'puff', c: ['#F43F5E', '#FBBF24', '#FFF7ED'], e: '#7C3AED', s: { k: ['flake'], n: 27, c: ['#F43F5E', '#FBBF24', '#22C55E', '#3B82F6', '#A855F7'], v: [190, 380], a: .62, g: 190, z: [8, 13], t: [.6, 1], w: 9 } },
+    lava: { b: 'goo', c: ['#7F1D1D', '#EF4444', '#FDBA74'], e: '#B91C1C', r: ['#B91C1C', '#EF4444', '#FB923C', '#FED7AA'], l: 1.08, s: { k: ['ember'], n: 10, c: ['#7F1D1D', '#F97316', '#DC2626'], v: [60, 200], a: .5, g: 420, z: [7, 14], t: [.6, 1], w: 5 } },
+    rainbow: { b: 'ribbon', c: ['#EF4444', '#FACC15', '#38BDF8'], e: '#7C3AED', turn: 'rainbow', l: 1.12, s: { k: ['star4'], n: 8, c: ['#F472B6', '#FACC15', '#38BDF8', '#4ADE80'], v: [110, 210], a: .4, z: [8, 14], t: [.6, 1], w: 2 } },
+    dark: { b: 'wisp', c: ['#2E1065', '#7C3AED', '#F0ABFC'], e: '#6D28D9', r: ['#6D28D9', '#8B5CF6', '#C084FC', '#FAE8FF'], l: 1.1, s: { k: ['star4'], n: 14, c: ['#C084FC', '#F0ABFC', '#7C3AED'], v: [150, 250], a: .5, z: [6, 14], t: [.6, 1.1], w: 1.5, suck: 1 } },
+    nova: { b: 'fire', c: ['#F59E0B', '#FDE68A', '#FFFFFF'], e: '#DB2777', l: 1.2, w: 1.12, s: { k: ['star5', 'star4'], n: 17, c: ['#FBBF24', '#F472B6', '#F59E0B', '#A78BFA'], v: [170, 330], a: .6, z: [9, 17], t: [.6, 1.1], w: 4 } },
+    /* season sets: they go with the wolf, mech, phantom and kraken hats */
+    bos1: { b: 'wisp', c: ['#0F3D3E', '#14B8A6', '#CCFBF1'], e: '#0F766E', r: ['#0F766E', '#14B8A6', '#5EEAD4', '#F0FDFA'], s: { k: ['paw'], n: 5, c: ['#5EEAD4', '#2DD4BF'], v: [130, 210], a: .6, z: [13, 17], t: [.8, 1.1], w: 1 } },
+    bos2: { b: 'twin', c: ['#C2410C', '#FB923C', '#FFF7ED'], e: '#7F1D1D', l: 1.12, w: 1.16, s: { k: ['gear', 'square'], n: 8, c: ['#64748B', '#FB923C', '#94A3B8'], v: [150, 290], a: .6, g: 240, z: [7, 13], t: [.5, .9], w: 6 } },
+    bos3: { b: 'wisp', c: ['#4338CA', '#A5B4FC', '#EEF2FF'], e: '#6366F1', r: ['#6366F1', '#818CF8', '#A5B4FC', '#EEF2FF'], l: 1.08, s: { k: ['ghost'], n: 4, c: ['#A5B4FC', '#C7D2FE'], v: [80, 130], a: .55, z: [16, 22], t: [1, 1.4], y: 22, up: 1 } },
+    bos4: { b: 'goo', c: ['#065F46', '#10B981', '#A7F3D0'], e: '#0F766E', r: ['#0F766E', '#059669', '#34D399', '#D1FAE5'], s: { k: ['bubble'], n: 13, c: ['#34D399', '#6EE7B7', '#22D3EE'], v: [70, 170], a: .6, z: [7, 17], t: [.8, 1.4], y: 16, up: 1 } },
+    /* Atom Reading */
+    candle: { b: 'candle', c: ['#F59E0B', '#FDE68A', '#FFFFFF'], e: '#9A3412', s: { k: ['dot'], n: 4, c: ['#FBBF24', '#F59E0B'], v: [60, 110], a: .5, z: [4, 7], t: [.7, 1.2], y: 14 } },
+    ink: { b: 'wisp', c: ['#1E1B4B', '#4F46E5', '#C7D2FE'], e: '#4338CA', r: ['#4338CA', '#6366F1', '#A5B4FC', '#EEF2FF'], s: { k: ['drop', 'dot'], n: 10, c: ['#312E81', '#4F46E5'], v: [90, 220], a: .5, g: 380, z: [6, 14], t: [.5, .9], up: 1 } },
+    blossom: { b: 'puff', c: ['#DB2777', '#F9A8D4', '#FFF1F7'], e: '#831843', s: { k: ['petal'], n: 19, c: ['#F9A8D4', '#F472B6', '#FBCFE8'], v: [100, 210], a: .55, z: [10, 16], t: [.8, 1.4], w: 3.4, y: 26 } },
+    fairy: { b: 'puff', c: ['#C026D3', '#F0ABFC', '#FFFBEB'], e: '#6D28D9', s: { k: ['star4', 'star4', 'dot'], n: 24, c: ['#FBBF24', '#F472B6', '#C084FC'], v: [90, 220], a: .6, z: [6, 15], t: [.6, 1.3], w: 1.4, y: 18, wink: 1 } },
+    ghost: { b: 'wisp', c: ['#0F766E', '#5EEAD4', '#F0FDFA'], e: '#0F766E', r: ['#0F766E', '#0D9488', '#5EEAD4', '#F0FDFA'], l: 1.06, s: { k: ['ghost', 'dot'], n: 6, c: ['#5EEAD4', '#99F6E4'], v: [80, 140], a: .55, z: [14, 20], t: [.9, 1.4], y: 24, up: 1 } },
+    magic: { b: 'wisp', c: ['#6D28D9', '#A78BFA', '#F5F3FF'], e: '#7C3AED', r: ['#7C3AED', '#8B5CF6', '#C4B5FD', '#F5F3FF'], s: { k: ['star5', 'moon', 'star4'], n: 12, c: ['#FBBF24', '#A78BFA', '#F472B6'], v: [100, 210], a: .55, z: [8, 15], t: [.7, 1.2], w: 2.6, y: 12 } },
+    letters: { b: 'fire', c: ['#C2410C', '#FB923C', '#FFF7ED'], e: '#7F1D1D', s: { k: ['la', 'lt', 'lo', 'lm'], n: 8, c: ['#2563EB', '#DC2626', '#0D9488', '#7C3AED'], v: [130, 230], a: .8, z: [12, 17], t: [.7, 1.2], w: .8, up: 1 } },
+    leaves: { b: 'puff', c: ['#B45309', '#F59E0B', '#FEF3C7'], e: '#7C2D12', s: { k: ['leaf'], n: 16, c: ['#EA580C', '#CA8A04', '#B91C1C', '#65A30D'], v: [100, 220], a: .6, z: [12, 18], t: [.8, 1.4], w: 3, y: 24 } },
+    music: { b: 'ribbon', c: ['#BE185D', '#8B5CF6', '#22D3EE'], e: '#4C1D95', s: { k: ['note', 'note2'], n: 8, c: ['#8B5CF6', '#DB2777', '#0891B2'], v: [100, 180], a: .6, z: [13, 18], t: [.8, 1.2], y: 14, up: 1 } },
+    hearts: { b: 'puff', c: ['#E11D48', '#FB7185', '#FFE4E6'], e: '#881337', s: { k: ['heart'], n: 14, c: ['#FB7185', '#E11D48', '#F9A8D4'], v: [100, 220], a: .55, z: [9, 17], t: [.7, 1.2], y: 14, up: 1 } },
+    dragon: { b: 'fire', c: ['#7F1D1D', '#DC2626', '#FBBF24'], e: '#9333EA', r: ['#9333EA', '#DC2626', '#F97316', '#FBBF24'], l: 1.32, w: 1.22, s: { k: ['ember', 'dot'], n: 20, c: ['#DC2626', '#F97316', '#7F1D1D'], v: [190, 360], a: .5, z: [5, 12], t: [.5, 1], w: 5, y: 10 } },
+    aurora: { b: 'ribbon', c: ['#059669', '#22D3EE', '#A78BFA'], e: '#8B5CF6', r: ['#8B5CF6', '#10B981', '#22D3EE', '#DDD6FE'], turn: 'aurora', l: 1.15, s: { k: ['star4'], n: 6, c: ['#5EEAD4', '#A78BFA', '#FFFFFF'], v: [60, 130], a: .6, z: [6, 12], t: [.9, 1.5], wink: 1 } },
+    /* season sets for Reading */
+    bor0: { b: 'puff', c: ['#4D7C0F', '#BEF264', '#FEFCE8'], e: '#4D7C0F', r: ['#4D7C0F', '#65A30D', '#BEF264', '#FEFCE8'], s: { k: ['dot'], n: 14, c: ['#BEF264', '#FACC15', '#84CC16'], v: [50, 150], a: 1, z: [5, 10], t: [.9, 1.7], y: 34, wink: 1 } },
+    bor2: { b: 'shard', c: ['#7E22CE', '#C4B5FD', '#FFFFFF'], e: '#312E81', s: { k: ['snow', 'dot'], n: 16, c: ['#C4B5FD', '#93C5FD', '#A78BFA'], v: [60, 160], a: .9, z: [6, 15], t: [.8, 1.5], w: 1.6, y: 22 } },
+    bor1: { b: 'jet', c: ['#BE123C', '#FB7185', '#FFF1F2'], e: '#9F1239', r: ['#9F1239', '#E11D48', '#FB7185', '#FFF1F2'], l: 1.3, s: { k: ['star5', 'streak'], n: 14, c: ['#FB7185', '#FBBF24', '#F43F5E'], v: [240, 380], a: .22, z: [8, 15], t: [.4, .8], w: 3 } },
+    bor3: { b: 'fire', c: ['#EA580C', '#FACC15', '#FFFBEB'], e: '#9F1239', l: 1.1, w: 1.1, s: { k: ['petal', 'star4'], n: 15, c: ['#FACC15', '#FB923C', '#F59E0B'], v: [130, 260], a: .6, z: [10, 16], t: [.6, 1.1], w: 2 } }
+  };
+  var PLAIN = { b: 'fire', c: ['#F9701E', '#FDB02B', '#FFEDB0'], s: null };
+
+  /* ---- the little things that fly off, each about 1 unit big ---- */
+  var GLY = (function () {
+    var G = {}, ring = function (n, f) { var o = []; for (var i = 0; i < n; i++) { var a = i / n * 2 * PI; o.push(f(a, i)); } return o; }, circ = function (n, r, x, y) { return ring(n, function (a) { return [(x || 0) + cos(a) * r, (y || 0) + sin(a) * r]; }); }, star = function (n, r) { return ring(n * 2, function (a, i) { var q = i % 2 ? r : 1; return [sin(a) * q, -cos(a) * q]; }); }, hole = function (a, b) { return a.concat([[GAP, 0]], b.reverse()); };
+    G.dot = circ(14, .8); G.ring = hole(circ(18, 1), circ(18, .72)); G.bubble = hole(circ(18, 1), circ(18, .82)).concat([[GAP, 0]], [[-.55, -.1], [-.42, -.5], [-.08, -.62], [-.28, -.38], [-.38, -.08]]); G.square = [[-.8, -.8], [.8, -.8], [.8, .8], [-.8, .8]]; G.flake = [[-.95, -.5], [.95, -.5], [.95, .5], [-.95, .5]];
+    G.star4 = star(4, .3); G.star5 = star(5, .46); G.ember = [[-.9, -.1], [-.3, -.8], [.6, -.6], [.95, .15], [.2, .85], [-.6, .6]]; G.streak = [[0, -1.9], [.16, 0], [0, 1.9], [-.16, 0]];
+    G.drop = ring(18, function (a) { var y = -cos(a), w = sin(a) * (y < 0 ? 1 + y * .82 : 1); return [w * .66, y < 0 ? y * 1.25 : y * .8]; }); G.bolt = [[.25, -1.1], [-.6, .12], [-.08, .12], [-.28, 1.1], [.62, -.2], [.08, -.2]];
+    G.heart = ring(22, function (a) { var s = sin(a); return [s * s * s * 1, -(13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) / 16]; }); G.petal = ring(16, function (a) { var y = -cos(a); return [sin(a) * .52 * (1 - .25 * y), y < -.92 ? -.78 : y]; }); G.leaf = [[0, -1.1], [.38, -.62], [.62, -.1], [.5, .42], [.1, .78], [.08, 1.15], [-.08, 1.15], [-.1, .78], [-.5, .42], [-.62, -.1], [-.38, -.62]];
+    G.snow = ring(36, function (a, i) { var q = i % 6, r = [1, .52, .74, .2, .74, .52][q], d = [0, .16, .30, .5236, .7472, .8872][q] + floor(i / 6) * PI / 3; return [sin(d) * r, -cos(d) * r]; }); G.moon = ring(12, function (a, i) { var t = -2.2 + i / 11 * 4.4; return [-cos(t) * .95 + .15, sin(t) * .95]; }).concat(ring(9, function (a, i) { var t = 2 - i / 8 * 4; return [-cos(t) * .66 + .48, sin(t) * .74]; }));
+    G.gear = ring(32, function (a, i) { var r = i % 4 < 2 ? 1 : .74; return [cos(a) * r, sin(a) * r]; }).concat([[GAP, 0]], circ(10, .34).reverse()); G.ghost = ring(12, function (a, i) { var t = PI + i / 11 * PI; return [cos(t) * .72, -.25 + sin(t) * .78]; }).concat([[.72, .9], [.36, .62], [0, .92], [-.36, .62], [-.72, .9]], [[GAP, 0]], circ(8, .13, -.26, -.3).reverse(), [[GAP, 0]], circ(8, .13, .26, -.3).reverse());
+    G.note = ring(12, function (a) { return [-.3 + cos(a) * .42, .68 + sin(a) * .32]; }).concat([[GAP, 0]], [[-.04, .68], [-.04, -1], [.62, -.72], [.62, -.36], [.14, -.56], [.14, .68]]); G.note2 = circ(10, .3, -.55, .72).concat([[GAP, 0]], circ(10, .3, .55, .55), [[GAP, 0]], [[-.4, .72], [-.4, -.75], [.86, -.98], [.86, .55], [.68, .55], [.68, -.5], [-.22, -.32], [-.22, .72]]);
+    G.paw = circ(12, .5, 0, .35).concat([[GAP, 0]], circ(8, .23, -.66, -.12), [[GAP, 0]], circ(8, .24, -.25, -.55), [[GAP, 0]], circ(8, .24, .25, -.55), [[GAP, 0]], circ(8, .23, .66, -.12));
+    G.la = [[-.85, 1], [-.22, -1], [.22, -1], [.85, 1], [.45, 1], [.3, .5], [-.3, .5], [-.45, 1], [GAP, 0], [-.18, .14], [.18, .14], [0, -.5]]; G.lt = [[-.8, -1], [.8, -1], [.8, -.6], [.22, -.6], [.22, 1], [-.22, 1], [-.22, -.6], [-.8, -.6]]; G.lo = hole(ring(16, function (a) { return [cos(a) * .82, sin(a)]; }), ring(16, function (a) { return [cos(a) * .42, sin(a) * .6]; })); G.lm = [[-.95, 1], [-.95, -1], [-.5, -1], [0, .1], [.5, -1], [.95, -1], [.95, 1], [.56, 1], [.56, -.25], [.14, .7], [-.14, .7], [-.56, -.25], [-.56, 1]];
+    G.shock = hole(circ(40, 1), circ(40, .93)); G.glow = circ(20, 1); return G;
+  })(), KIND = Object.keys(GLY), KI = {}; KIND.forEach(function (k, i) { KI[k] = i; });
+
+  /* ---- the shapes of the flames. [how far down 0 to 1, how far out -1 to 1]. L: which layer, 0 outside, 1 middle, 2 core ---- */
+  var LS = [1, .74, .46], WS = [1, .78, .5];
+  function sides(n, f) { var a = [], b = []; for (var i = 0; i <= n; i++) { var d = i / n, q = f(d); a.push([d, q[0] - q[1]]); b.unshift([d, q[0] + q[1]]); } b.shift(); return a.concat(b); }
+  var BODY = {
+    fire: function (L, t) { var f = floor(t * 12 + .01); return FIRE[(L ? f * 5 + L * 2 : f) % 6]; },
+    jet: function (L, t) {
+      if (L === 2) { var o = []; for (var i = 0; i < 4; i++) { var c = .14 + i * .42 + .02 * sin(t * 50 + i), w = .50 - i * .07, h = .17 - i * .012; if (i) o.push([GAP, 0]); o.push([c - h, 0], [c, -w], [c + h, 0], [c, w]); } return o; }
+      return sides(15, function (d) { return [.03 * sin(d * 9 - t * 30) * d, Math.pow(max(0, 1 - Math.pow(d, 1.7)), .8) * (.80 - L * .06) * (1 + .11 * sin(d * 15 - t * 44) * (1 - d))]; });
+    },
+    twin: function (L, t) { var o = []; [-1, 1].forEach(function (q, j) { if (j) o.push([GAP, 0]); o = o.concat(sides(9, function (d) { return [q * (.55 - .1 * d) / (L ? WS[L] : 1) + .03 * sin(d * 9 - t * 34 + j) * d, Math.pow(max(0, 1 - Math.pow(d, 1.6)), .8) * .43 * (1 + .12 * sin(d * 13 - t * 46 + j * 2))]; })); }); return o; },
+    pixel: function (L, t) {
+      var n = [7, 5, 3][L], f = floor(t * 11 + .01), cell = .29 / WS[L], o = [], u = .105 / LS[L], ln = [.98, .66, .36][L] / LS[L];
+      for (var i = 0; i < n; i++) { var m = abs(i - (n - 1) / 2) / ((n + 1) / 2), h = max(u, Math.round((ln * (1 - m * .82) * (.72 + .5 * rnd(f * 7 + i * 3 + L * 31))) / u) * u), x = (i - n / 2) * cell; o.push([h, x], [h, x + cell]); }
+      return [[-.02, -n / 2 * cell]].concat(o, [[-.02, n / 2 * cell]]);
+    },
+    bolt: function (L, t) {
+      if (L === 2) return sides(8, function (d) { return [0, (1 - d) * .8 * (.8 + .3 * rnd(floor(t * 24)))]; }); var f = floor(t * 15 + .01), o = [], w0 = [.24, .15][L];
+      [-.62, 0, .62].forEach(function (x, j) { var len = ([.72, 1.08, .78][j] * (.78 + .4 * rnd(f * 3 + j))) / LS[L], a = [], b = []; for (var i = 0; i <= 4; i++) { var d = i / 4 * len, cx = (x * (1 + .5 * i / 4) + (i && i < 4 ? (i % 2 ? .34 : -.34) * (rnd(f + j * 5) < .5 ? 1 : -1) * (.7 + .5 * rnd(f * 5 + i + j * 9)) : 0)) / WS[L], w = w0 * (1 - i / 4.2) / WS[L]; a.push([d, cx - w]); b.unshift([d + .02, cx + w]); } if (j) o.push([GAP, 0]); o = o.concat(a, b); }); return o;
+    },
+    goo: function (L, t) {
+      var D = [[-.58, .24, .9, 0], [.02, .26, .62, 2.1], [.56, .23, .78, 4.2]], o = [[-.05, -.86]]; for (var i = 0; i <= 26; i++) { var x = -.9 + 1.8 * i / 26, y = .34 * Math.sqrt(max(0, 1 - x * x * 1.1)); D.forEach(function (d) { var q = (t * d[2] + d[3]) % (2 * PI), h = .62 + .32 * sin(q) + .08 * sin(q * 2.3), r = abs(x - d[0]) / d[1]; if (r < 1) y = max(y, h * Math.pow(1 - r * r * r, .5) + .05 * L); }); o.push([y, x * (1 - .1 * y)]); } o.push([-.05, .86]); return o;
+    },
+    wisp: function (L, t) { return sides(17, function (d) { var a = d * 5.2 - t * 8.5; return [(.36 * sin(a) + .12 * sin(a * 2.1 + 1)) * Math.pow(d, 1.2) * (1 + L * .12), Math.pow(max(0, 1 - d), .62) * (.86 + .15 * sin(d * 9 - t * 13 + L)) * (1 - .25 * exp(-d * 9))]; }); },
+    candle: function (L, t) { var s = .10 * sin(t * 2.1) + .05 * sin(t * 5.3); return sides(16, function (d) { return [s * d * d * 2.2, .74 * Math.pow(sin(PI * Math.pow(min(1, d * .93 + .07), .72)), .85) * (1 - .18 * d)]; }); },
+    ribbon: function (L, t) { var off = [-.60, 0, .60][L] / WS[L], w = .37 / WS[L], ln = [1, .92, 1.04][L] / LS[L]; return sides(14, function (d) { return [off * (1 + .32 * d) + .26 / WS[L] * sin(d * 5.4 - t * 7 + L * 1.1) * d, w * (d > .86 ? Math.sqrt(max(0, 1 - Math.pow((d - .86) / .14, 2))) : 1) * (1 + .1 * sin(d * 8 - t * 6))]; }).map(function (p) { return [p[0] * ln, p[1]]; }); },
+    shard: function (L, t) { var f = floor(t * 7 + .01), o = [[-.02, -.92]], n = [5, 4, 3][L]; for (var i = 0; i < n; i++) { var m = abs(i - (n - 1) / 2) / (n / 2), x = -.92 + 1.84 * (i + .5) / n, h = (1.02 - m * .62) * (.78 + .32 * rnd(f * 5 + i * 7 + L)); o.push([h * .55, x - .16], [h, x + (i - (n - 1) / 2) * .10], [h * .42, x + .17]); } o.push([-.02, .92]); return o; },
+    puff: function (L, t) { return sides(14, function (d) { return [.07 * sin(d * 6 - t * 11) * d, .80 * Math.pow(max(0, 1 - d * d), .55) * (.92 + .10 * sin(t * 17 + d * 5))]; }).map(function (p) { return [p[0] * .62, p[1]]; }); }
+  };
+  function flames(F, L, t) { return BODY[F.b](L, t); }
   /* o: life ('home','read','dress'), seed, enter (act to come in with), flight ('fy' or 'sp') */
   function make(o) {
     o = o || {}; var out = new Float32Array(SIZE), S = {}, seed = o.seed || floor(Math.random() * 9999), n = seed, k;
     for (k in K) { var w = 2 * PI * K[k][0]; S[k] = { x: 0, v: 0, k: w * w, c: 2 * K[k][1] * w }; } ['len', 'curve', 'alpha', 'z'].forEach(function (q) { S[q].x = 1; }); S.pit.x = 2;
-    var A = { life: o.life || 'home', mood: '', hat: !!o.hat, face: !!o.face, neck: !!o.neck, antenna: o.antenna !== false, busy: false, flying: !!o.flight, asleep: false, stage: 0 };
+    var A = { life: o.life || 'home', fire: o.fire || '', mood: '', hat: !!o.hat, face: !!o.face, neck: !!o.neck, antenna: o.antenna !== false, busy: false, flying: !!o.flight, asleep: false, stage: 0 };
     var T = {}, t = 0, act = null, at = 0, ai = 0, name = '', line = [], wait = o.enter ? .4 : 1.2, lastAct = '', blink = -1, nextBlink = 1.4 + rnd(n++) * 2, twice = false, spin = null, tw = 0, quiet = 0, tap = 0, breath = null, look = null, lookT = 0, jit = [0, 0], jitT = 0, prev = { vx: 0, vy: 0, h: 0 }, drops = {}, stretch = 1, ft = 0, flight = o.flight || '', parked = false;
     for (k in REST) T[k] = REST[k];
     function R() { return rnd(++n); }
@@ -113,7 +204,7 @@ leave: [[0, { ey: -5, len: .35, y: 44, focus: 1, kick: { sq: -2 } }], [.24, { y:
     function clean() { rest(); spin = null; for (var d in drops) if (!drops[d].done) { S[d].x = 0; S[d].v = 0; } drops = {}; }
     function cue(c) {
       for (var q in c) {
-        if (q === 'blink') { blink = 0; } else if (q === 'spin') spin = { t: 0, d: c.spin, s: R() < .5 && name === 'flip' && tap ? -1 : 1 };
+        if (q === 'blink') { blink = 0; } else if (q === 'ignite') { A.fire = A.next === undefined ? A.fire : A.next; bits.length = 0; } else if (q === 'spin') spin = { t: 0, d: c.spin, s: R() < .5 && name === 'flip' && tap ? -1 : 1 };
         else if (q === 'kick') for (var i in c.kick) S[i].v += c.kick[i]; else if (q === 'set') for (var j in c.set) { S[j].x = c.set[j]; S[j].v = 0; }
         else if (q === 'drop') { for (var d in c.drop) if (d !== 'v') { S[d].x = c.drop[d]; S[d].v = c.drop.v; drops[d] = { done: false }; } } else if (q === 'land') { S[c.land].x = 0; S[c.land].v *= -.25; drops[c.land] = { done: true }; }
         else T[q] = c[q];
@@ -126,7 +217,7 @@ leave: [[0, { ey: -5, len: .35, y: 44, focus: 1, kick: { sq: -2 } }], [.24, { y:
       else if (!A.asleep && !look) {
         wait -= dt; if (wait <= 0 && t > 1) {
           if (quiet > 50 && o.sleep !== false && !parked) { A.asleep = true; rest(); }
-          else { var L = LIFE[parked ? 'parked' : A.life] || [], sum = 0, i; if (A.mood === 'sad' || A.mood === 'sleepy') L = [['left', 1], ['right', 1]]; for (i = 0; i < L.length; i++) if (L[i][0] !== lastAct) sum += L[i][1]; var pick = R() * sum, q = quiet; for (i = 0; i < L.length; i++) if (L[i][0] !== lastAct) { pick -= L[i][1]; if (pick <= 0) { play(L[i][0]); break; } } quiet = q; if (!L.length) wait = 9; }
+          else { var L = LIFE[parked && !world ? 'parked' : A.life] || [], sum = 0, i; if (A.mood === 'sad' || A.mood === 'sleepy') L = [['left', 1], ['right', 1]]; for (i = 0; i < L.length; i++) if (L[i][0] !== lastAct) sum += L[i][1]; var pick = R() * sum, q = quiet; for (i = 0; i < L.length; i++) if (L[i][0] !== lastAct) { pick -= L[i][1]; if (pick <= 0) { play(L[i][0]); break; } } quiet = q; if (!L.length) wait = 9; }
         }
       }
       /* ---- blinks: never on a beat, sometimes twice ---- */
@@ -136,7 +227,7 @@ leave: [[0, { ey: -5, len: .35, y: 44, focus: 1, kick: { sq: -2 } }], [.24, { y:
       var tx = T.ex, ty = T.ey, tyaw = T.yaw, tpit = T.pit; if (look) { lookT += dt; tx = look[0] * 6.5; ty = look[1] * 6; if (lookT > .08) { tyaw = look[0] * 13; tpit = 2 - look[1] * 10; } if (!act) wait = max(wait, .8); }
       if (!A.asleep) { tx += jit[0]; ty += jit[1]; }
       /* ---- the air moves him; he works against it ---- */
-      var q = parked ? .16 : A.asleep ? .5 : 1, wx = q * (7.5 * sin(t * .83 + seed) + 5 * sin(t * 1.37 + seed * 2.1) + 2.5 * sin(t * 2.29 + seed)), wy = q * (6.5 * sin(t * 1.07 + seed * 1.7) + 5 * sin(t * 1.71 + seed) + 2.5 * sin(t * 2.63 + seed * .6));
+      var q = parked && !world ? .16 : A.asleep ? .5 : 1, wx = q * (7.5 * sin(t * .83 + seed) + 5 * sin(t * 1.37 + seed * 2.1) + 2.5 * sin(t * 2.29 + seed)), wy = q * (6.5 * sin(t * 1.07 + seed * 1.7) + 5 * sin(t * 1.71 + seed) + 2.5 * sin(t * 2.63 + seed * .6));
       if (breath !== null) { wx *= .2; wy *= .15; T.y = lerp(14, -26, breath); T.shut = 0; T.arc = 1; T.len = lerp(.55, 1.5, breath); }
       if (A.asleep) { var z = sin(t * 1.5); wy += 7 * z; stretch = 1 + .018 * z; } else stretch = breath !== null ? 1 + .045 * (breath - .5) : 1;
       var X = S.x, Y = S.y, ax = X.k * (T.x + wx * 3.2 - X.x) - X.c * X.v, ay = Y.k * (T.y + wy * 2.6 - Y.x) - Y.c * Y.v; X.v += ax * dt; X.x += X.v * dt; Y.v += ay * dt; Y.x += Y.v * dt;
@@ -152,7 +243,7 @@ leave: [[0, { ey: -5, len: .35, y: 44, focus: 1, kick: { sq: -2 } }], [.24, { y:
       go('ant', clamp(-hv * .055 - X.v * .0008, -.6, .6) + (A.asleep || A.mood === 'sad' ? .42 : A.mood === 'sleepy' ? .2 : 0));
       go('hat', clamp(-hv * .02, -.12, .12)); if (!drops.haty || drops.haty.done) go('haty', clamp(-Y.v * .035, -3, 9)); else S.haty.v += 5200 * dt, S.haty.x = min(0, S.haty.x + S.haty.v * dt);
       ['fcy', 'nky'].forEach(function (g) { if (!drops[g] || drops[g].done) go(g, 0); else { S[g].x += S[g].v * dt; if (g === 'fcy') S[g].v += 2600 * dt; else S[g].v -= 1200 * dt; } });
-      if (parked) { X.x *= .9; }
+      if (parked && !world) { X.x *= .9; }
     }
 
     /* ---- put the pieces together ---- */
@@ -192,13 +283,31 @@ leave: [[0, { ey: -5, len: .35, y: 44, focus: 1, kick: { sq: -2 } }], [.24, { y:
     }
     /* fire for when he hangs in the air: three of Tyler's drawings, one inside the other */
     function fire(m, len, w, lag, al) {
-      var f = floor(ft * 12 + .01), put = function (F, L, W2) { return via(m, F.map(function (p) { var d = p[0] * L; return [p[1] * W2 * (1 - .10 * clamp(d / 60, 0, 1)) + lag * Math.pow(clamp(d / 170, 0, 1.4), 1.5), d - 70]; })); };
-      if (al < .5 || len < 8) { shp(0, null); shp(1, null); shp(2, null); return; } shp(0, put(FIRE[f % 6], len, w)); shp(1, put(FIRE[(f * 5 + 2) % 6], len * .74, w * .78)); shp(2, put(FIRE[(f * 5 + 4) % 6], len * .46, w * .50));
+      var F = boost(), len2 = len * (F.l || 1), w2 = w * (F.w || 1), put = function (P, L, W2) { return via(m, P.map(function (p) { if (p[0] === GAP) return p; var d = p[0] * L; return [p[1] * W2 * (1 - .10 * clamp(d / 60, 0, 1)) + lag * Math.pow(clamp(d / 170, 0, 1.4), 1.5), d - 70]; })); };
+      if (al < .5 || len < 8) { shp(0, null); shp(1, null); shp(2, null); return; } for (var L = 0; L < 3; L++) shp(L, put(flames(F, L, ft), len2 * LS[L], w2 * WS[L]));
+      if (F.s) shed(F, m, len2, w2, lag, S.len.x);
     }
+    /* ---- the bits that fly off his booster. They stay where they are in the air, he moves on ---- */
+    var bits = [], owed = 0, lastFt = 0;
+    function boost() { return FIRES[A.fire] || PLAIN; }
+    function shed(F, m, len, w, lag, push) {
+      var s = F.s, sz = Math.sqrt(abs(m[0] * m[3] - m[1] * m[2])), dt = clamp(ft - lastFt, 0, .1); owed += dt * s.n * clamp(push, .15, 2.2); if (owed > 5) owed = 5;
+      while (owed >= 1) { owed--; if (bits.length >= MB) break; var d = len * (s.k[0] === 'ring' && s.flat ? .25 : .25 + .55 * R()), x = (R() - .5) * w * 1.1 * (s.x === undefined ? 1 : s.x), p = pt(m, x + lag * .3 * d / 170, d - 66), dir = Math.atan2(m[3], m[2]) + (R() - .5) * 2 * s.a, sp = lerp(s.v[0], s.v[1], R()) * sz * lerp(.8, 1.15, clamp(push - .5, 0, 1)); bit(F, s, p, dir, sp, sz, 1); }
+    }
+    function bit(F, s, p, dir, sp, sz, life) { var k = s.k[floor(R() * s.k.length)]; bits.push({ k: KI[k], c: floor(R() * s.c.length), x: p[0], y: p[1], vx: cos(dir) * sp, vy: sin(dir) * sp, r: s.up ? (R() - .5) * .5 : R() * 6.28, w: (s.w || 0) * (R() < .5 ? -1 : 1) * (.6 + .8 * R()), z: lerp(s.z[0], s.z[1], R()) * sz, t: 0, d: lerp(s.t[0], s.t[1], R()) * life, g: (s.g || 0) * sz, q: R() * 6.28, f: s }); }
+    function drift() {
+      var dt = clamp(ft - lastFt, 0, .1); lastFt = ft; var b = BITS, n2 = 0; out[b] = 0;
+      for (var i = bits.length - 1; i >= 0; i--) {
+        var p = bits[i], s = p.f; p.t += dt; if (p.t >= p.d) { bits.splice(i, 1); continue; } var dr = exp(-dt * 1.5); p.vx *= dr; p.vy = p.vy * dr + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.w * dt; var k = p.t / p.d, a = k < .12 ? k / .12 : k > .6 ? 1 - (k - .6) / .4 : 1, z = p.z * (s.grow ? lerp(.7, s.grow, k) : k < .15 ? .4 + 4 * k : 1 - .35 * smooth((k - .55) / .45)); if (s.wink) a *= .55 + .45 * sin(p.t * 17 + p.q); if (n2 >= MB) continue;
+        var j = b + 1 + n2 * 7; n2++; out[j] = p.k; out[j + 1] = p.c; out[j + 2] = p.x + (s.y ? sin(p.t * 4.6 + p.q) * s.y * .5 * min(1, k * 3) * p.z / s.z[1] : 0); out[j + 3] = p.y; out[j + 4] = z; out[j + 5] = s.step ? Math.round(p.r / .785) * .785 : p.r; out[j + 6] = clamp(a, 0, 1);
+      }
+      out[b] = n2;
+    }
+    var world = null, tiltW = 0;      // big wins: where on the page he hangs, and how he is turned
     function hover() {
       var r = S.r.x + (spin ? ease(spin.t / spin.d) * 2 * PI * spin.s : 0), sm = spin ? sin(PI * clamp(spin.t / spin.d, 0, 1)) : 0, base = mul(mv(S.x.x, S.y.x + CM - sm * 26), mul(mul(ro(r), sc(S.z.x, S.z.x)), mv(0, -CM))), st = stretch * (1 + S.sq.x) + sm * .05, sh = max(S.shut.x, blinkAt());
       var P = { gim: S.gim.x, alpha: clamp(S.alpha.x, 0, 1), finl: S.finl.x, finr: S.finr.x, ant: .5 * Math.tanh(S.ant.x / .5), yaw: S.yaw.x, pit: S.pit.x, ex: S.ex.x, ey: S.ey.x, wide: clamp(S.wide.x, -.2, 1.2), shut: sh, arc: S.arc.x, focus: S.focus.x, half: S.half.x, grin: S.grin.x, o: S.o.x, curve: S.curve.x, haty: S.haty.x, fcy: S.fcy.x, nky: S.nky.x, hat: S.hat.x, ha: seen('haty', 210), fa: seen('fcy', 130), na: seen('nky', 90) };
-      var Nz = body(base, S.roll.x, st, P, r + S.roll.x); fire(Nz, 150 * max(.05, S.len.x), 50 * clamp(.55 + .45 * S.len.x, .3, 1.12), S.lag.x, 1); none(3, 5); none(15, 17); img(0, null); out[0] = 0; out[1] = P.alpha;
+      if (world) { base = mul(world, base); r += tiltW; } var Nz = body(base, S.roll.x, st, P, r + S.roll.x); fire(Nz, 150 * max(.05, S.len.x), 50 * clamp(.55 + .45 * S.len.x, .3, 1.12), S.lag.x, 1); none(3, 5); none(15, 17); if (!world) { img(0, null); out[0] = 0; } out[1] = P.alpha;
     }
     function seen(k2, d) { var q = drops[k2]; return q && !q.done ? clamp(1.25 - abs(S[k2].x) / d, 0, 1) : 1; }
     function none(a, b) { for (var i = a; i <= b; i++) shp(i, null); }
@@ -225,8 +334,8 @@ leave: [[0, { ey: -5, len: .35, y: 44, focus: 1, kick: { sq: -2 } }], [.24, { y:
       /* fire in flight bends along the way he came */
       if (u < TL - .02) {
         var x0 = p[0] + cos(h) * 66 * z, y0 = p[1] + sin(h) * 66 * z, put = function (d, w) { var D = max(0, d - 46 * z), q2 = d < 46 * z ? [lerp(x0, p[0], d / (46 * z)), lerp(y0, p[1], d / (46 * z))] : back(D), a1 = back(max(0, D - 10)), b1 = back(D + 10), m = Math.atan2(a1[1] - b1[1], a1[0] - b1[0]), gg = h + Math.atan2(sin(m - h), cos(m - h)) * smooth((d - 20 * z) / (95 * z)) + PI / 2; return [q2[0] + cos(gg) * w, q2[1] + sin(gg) * w]; };
-        var up = smooth((s - SV - 60) / 170), LL = (160 + 250 * fast) * z * lerp(1, .8, up), W2 = 53 * z, lay = function (F, len, w) { return F.map(function (q3) { return put(q3[0] * len, q3[1] * w); }); };
-        shp(0, up < .98 ? lay(FIRE[n12 % 6], LL, W2) : null); shp(1, lay(FIRE[(n12 * 5 + 2) % 6], LL * .72, W2 * .80)); shp(2, lay(FIRE[(n12 * 5 + 4) % 6], LL * .45, W2 * .52)); A.gold = up > .5;
+        var up = smooth((s - SV - 60) / 170), LL = (160 + 250 * fast) * z * lerp(1, .8, up), W2 = 53 * z, B9 = boost(), lay = function (Lr) { var q9 = B9.b === 'candle' || B9.b === 'puff' ? FIRES.nova : B9, le = LL * [1, .72, .45][Lr] * min(1.15, B9.l || 1), wi = W2 * [1, .80, .52][Lr] * (B9.w || 1); return flames(q9, Lr, ft).map(function (q3) { return q3[0] === GAP ? q3 : put(max(0, q3[0]) * le, q3[1] * wi); }); };
+        shp(0, up < .98 ? lay(0) : null); shp(1, lay(1)); shp(2, lay(2)); A.gold = up > .5; if (B9.s && ft > lastFt) { owed += (ft - lastFt) * B9.s.n * 2.6; while (owed >= 1) { owed--; if (bits.length >= MB) break; var bk = back((60 + 150 * R()) * z), sd = (R() - .5) * 60 * z; bit(B9, B9.s, [bk[0] - sin(h) * sd, bk[1] + cos(h) * sd], h + PI + (R() - .5) * 1.6, (90 + 160 * R()) * z, z * 1.25, .9); } }
       } else { var m8 = floor(ft * 8 + .01), F8 = FIRE[(m8 * 5 + 1) % 6], L8 = 205 + [0, 16, -10, 22, 6][m8 % 5], ca = cos(FL.AR), sa = sin(FL.AR); A.gold = true; shp(0, null); shp(1, null); shp(2, F8.map(function (q3) { var a2 = 64 - q3[0] * L8, l2 = q3[1] * 24; return [FL.PIV[0] + a2 * ca - l2 * sa, FL.PIV[1] + a2 * sa + l2 * ca]; })); }
       shp(3, null);
       /* flecks of fire, and dry brush marks on the fastest drawings */
@@ -235,24 +344,84 @@ leave: [[0, { ey: -5, len: .35, y: 44, focus: 1, kick: { sq: -2 } }], [.24, { y:
       var D2 = []; if (u < TL - .1 && v[15] > 1250) { var kd = smooth((v[15] - 1250) / 900); [[-176, -2, 13], [-119, 120, 15], [-96, 118, 5], [104, 118, 6], [122, 122, 14], [178, -6, 12]].forEach(function (w, j2) { var r1 = rnd(n24 * 13 + j2 * 7); if (r1 < .22) return; var LD = (60 + 150 * r1) * kd * z * 1.5, jj = (rnd(n24 * 5 + j2) - .5) * 10, wd = w[2], pp = function (d3, o3) { var D3 = d3 - w[1] * z, q5 = D3 > 0 ? back(D3) : [p[0] - cos(h) * D3, p[1] - sin(h) * D3]; return [q5[0] - sin(h) * (w[0] + o3 + jj) * z, q5[1] + cos(h) * (w[0] + o3 + jj) * z]; }; if (D2.length) D2.push([GAP, 0]); D2.push(pp(-14 * z, -wd * .5), pp(LD * .45, -wd * .42), pp(LD, wd * .05), pp(LD * .62, wd * .12), pp(LD * .80, wd * .36), pp(-14 * z, wd * .5)); }); }
       shp(5, D2.length ? D2 : null);
       var tk = floor((u - TL + .005) * 24), TK = []; if (tk >= 0 && tk <= 4) { var r00 = [0, 10, 20, 30, 40][tk], LT = [26, 50, 44, 26, 12][tk]; [[-2.62, 206], [-2.12, 214], [.05, 172]].forEach(function (w) { var c3 = cos(w[0]), s3 = sin(w[0]); if (TK.length) TK.push([GAP, 0]); TK.push([722 + c3 * (w[1] + r00), 382 + s3 * (w[1] + r00)], [722 + c3 * (w[1] + r00 + LT), 382 + s3 * (w[1] + r00 + LT)]); }); } shp(15, TK.length ? TK : null);
-      body(base, bend, v[4] * (parked ? 1 + S.sq.x * live : 1), P, R1 + bend);
+      from = [base, R1, z, s, S0, SV, P0]; body(base, bend, v[4] * (parked ? 1 + S.sq.x * live : 1), P, R1 + bend);
       if (u > .95 && A.stage < 1) A.stage = 1; if (u > 1.5 && A.stage < 2) A.stage = 2; if (ft >= END && !parked) { parked = true; wait = 1.2; act = null; rest(); }
+    }
+
+    /* ===================== a big win =====================
+       He burns his check, lands on it and lets it go. The check breaks up into sparks that rush into the badge, and the badge slams in.
+       fx: 0,1 shake  2 light beams  3 beams turned  4 badge size  5 badge solid  6 shine across it (0 to 1)  7,8,9 the old badge: size, solid, shake  10 white flash  11 how much the check is gone  12 how far the stage is from its place (1 = middle of the screen).  Then the bits, like his booster's */
+    var SH = o.show ? { land: TL, burn: 1.62, jump: 1.56, slam: 2.52, c: [470, 610], at: [748, 262], z: .74 } : null, FXB = 13, MF = 190, fx = SH ? new Float32Array(FXB + 1 + MF * 7) : null, sparks = [], from = null, jump0 = null, did = {}, nextFw = 3.3, big = o.big || 0, rockets = [];
+    A.fx = fx; A.FXB = FXB; A.skipped = false;
+    function spark(k, c, x, y, vx, vy, z, d, x2) { if (sparks.length >= MF) return null; var p = { k: KI[k], c: c, x: x, y: y, vx: vx, vy: vy, z: z, z1: .5, d: d, t: 0, r: R() * 6.28, w: (R() - .5) * 7, g: 0, dr: 2.2, a: 1 }; if (x2) for (var i in x2) p[i] = x2[i]; sparks.push(p); return p; }
+    var MIX = ['star5', 'star4', 'flake', 'dot'];
+    function theirs() { var F = FIRES[A.fire]; return F && F.s ? F.s.k : MIX; }
+    /* colors in the fx list: 0 to 2 his booster, 3 on its bits, 20 white, 21 pale gold, 22 gold */
+    function hueOf(i) { var F = FIRES[A.fire], n2 = F && F.s ? F.s.c.length : 0; return n2 ? 3 + i % n2 : [0, 1, 21, 22][i % 4]; }
+    function boom(x, y, n2, v0, v1, z0, z1, d, x2) { var K9 = theirs(); for (var i = 0; i < n2; i++) { var a = (i + R() * .8) / n2 * 2 * PI, v = lerp(v0, v1, Math.sqrt(R())); spark(K9[floor(R() * K9.length)], hueOf(floor(R() * 9)), x, y, cos(a) * v, sin(a) * v, lerp(z0, z1, R()), d * (.6 + .7 * R()), Object.assign({ g: 230 }, x2)); } }
+    function rays(x, y, n2, v, z, d) { for (var i = 0; i < n2; i++) { var a = (i + .5 * R()) / n2 * 2 * PI, q2 = v * (.7 + .6 * R()); spark('streak', i % 3 ? 21 : 20, x + cos(a) * 60, y + sin(a) * 60, cos(a) * q2, sin(a) * q2, z * (.7 + .6 * R()), d, { r: a + PI / 2, w: 0, dr: 3.2, z1: .2 }); } }
+    function once(k, at2, f) { if (!did[k] && ft >= at2) { did[k] = 1; f(); } }
+    function jumpBase() {
+      var k = clamp((ft - SH.jump) / .98, 0, 1), e = k < .12 ? 0 : smooth((k - .12) / .88), dip = sin(PI * clamp(k / .16, 0, 1)) * 26; if (!jump0) { var B0 = from[0], c0 = pt(B0, 0, CM); jump0 = { x: c0[0], y: c0[1], r: from[1], z: from[2] }; S.sq.v -= 2; parked = true; act = null; rest(); }
+      /* one loop: he always goes where his nose points */
+      var J = jump0, r1 = -2 * PI, rr = lerp(J.r, r1, e), N = 30, X = 0, Y = 0, XE = 0, YE = 0, rad = 172; for (var i = 0; i < N; i++) { var a = lerp(J.r, r1, (i + .5) / N), ds = rad * (J.r - r1) / N, dx = sin(a) * ds, dy = -cos(a) * ds; XE += dx; YE += dy; var part = clamp(e * N - i, 0, 1); X += dx * part; Y += dy * part; }
+      var g = smooth(e), x = J.x + X + (SH.at[0] - J.x - XE) * g - sin(J.r) * dip, y = J.y + Y + (SH.at[1] - J.y - YE) * g + cos(J.r) * dip, z = lerp(J.z, SH.z, e); tiltW = k < 1 ? rr : 0; T.len = k > .1 && k < .9 ? 1.9 : T.len;
+      world = mul(mul(mul(mv(x, y), ro(k < 1 ? rr : 0)), sc(z, z)), mv(0, -CM)); if (k >= 1 && !did.there) { did.there = 1; T.len = 1; S.sq.v -= 1.6; S.y.v += 120; }
+    }
+    /* it burns from both ends toward its corner, like a fuse: [from here, to here, how much is gone] */
+    function ends() { if (!from) return [0, 0, 0]; var g = clamp((ft - SH.burn) / .56, 0, 1), a = from[4], b = from[3], m = lerp(a, b, .40); return [lerp(a - 40, m, g * g * (1.6 - .6 * g)), lerp(b - 40, m, g), g]; }
+    function show(dt) {
+      var C0 = SH.c, sl = ft - SH.slam, b, i, p;
+      once('land', SH.land, function () { spark('shock', 20, 722, 382, 0, 0, 90, .5, { z1: 5, w: 0 }); spark('shock', 1, 722, 382, 0, 0, 70, .62, { z1: 4.6, w: 0 }); boom(722, 382, 26 + big * 6, 260, 760, 9, 18, .9); rays(722, 382, 12, 1100, 26, .34); });
+      /* the check lets go, from the tail to the tip */
+      var E9 = ends(), gone = E9[2]; if (gone > 0 && gone < 1 && from) for (i = 0; i < 4; i++) { var p2 = pathAt(from[6], (i % 2 ? E9[0] : E9[1]) + (R() - .5) * 36), an = R() * 6.28, rr = R() * 50, K9 = theirs(); spark(i === 2 ? 'dot' : K9[floor(R() * K9.length)], hueOf(floor(R() * 9)), p2[0] + cos(an) * rr, p2[1] + sin(an) * rr, 0, 0, 9 + 9 * R(), .46 + .30 * R(), { home: 1, x0: p2[0] + cos(an) * rr, y0: p2[1] + sin(an) * rr, sw: (R() - .5) * 340 }); }
+      once('charge', SH.slam - .5, function () { spark('glow', 1, C0[0], C0[1], 0, 0, 20, .56, { z1: 9, a: .75, w: 0, hold: 1 }); }); once('look', SH.slam - .42, function () { A.look(-.75, .8); });
+      once('slam', SH.slam, function () {
+        spark('glow', 20, C0[0], C0[1], 0, 0, 330, .5, { z1: 2.3, a: 1, w: 0, back: 1 }); spark('glow', 20, C0[0], C0[1], 0, 0, 250, .2, { z1: 1.5, a: .9, w: 0 }); for (i = 0; i < 2 + (big > 1); i++) spark('shock', i % 2 ? 1 : 20, C0[0], C0[1], 0, 0, 110 - i * 18, .62 + i * .16, { z1: 6 - i * .7, w: 0 }); boom(C0[0], C0[1], 52 + big * 14, 320, 1050, 10, 21, 1.25); rays(C0[0], C0[1], 20, 1500, 34, .4); play('gasp', true); });
+      once('after', SH.slam + .5, function () { A.look(null); play('cheer', true); });
+      if (ft > SH.slam + .1 && A.stage < 3) A.stage = 3; if (ft >= SH.slam && A.stage < 2.5) A.stage = 2.5;
+      /* fireworks, far behind, now and then, for as long as it is open */
+      if (ft > nextFw) { nextFw = ft + (big > 1 ? .7 : 1.15) + R() * 1.1; rockets.push({ x: -220 + 1440 * R(), y: 1050, ty: -330 + 520 * R(), t: 0, d: .75 + .3 * R(), c: floor(R() * 6) }); }
+      for (i = rockets.length - 1; i >= 0; i--) { p = rockets[i]; p.t += dt; var k = clamp(p.t / p.d, 0, 1), yy = lerp(p.y, p.ty, 1 - (1 - k) * (1 - k)); if (R() < dt * 45) spark('dot', 21, p.x + (R() - .5) * 6, yy, 0, 40, 4, .35, { a: .5, back: 1 }); if (k >= 1) { rockets.splice(i, 1); var K8 = theirs(), hc = hueOf(p.c); for (var j = 0; j < 18; j++) { var a = j / 18 * 2 * PI + R() * .1, v = 250 + 60 * R(); spark(j % 2 ? 'star4' : K8[0], hc, p.x, p.ty, cos(a) * v, sin(a) * v, 9 + 5 * R(), 1.15 + .3 * R(), { g: 120, dr: 1.9, a: .72, tw: 1, back: 1 }); } spark('glow', hc, p.x, p.ty, 0, 0, 60, .4, { z1: 2.4, a: .35, w: 0, back: 1 }); } }
+      /* move everything */
+      var n2 = 0; for (i = sparks.length - 1; i >= 0; i--) {
+        p = sparks[i]; p.t += dt; if (p.t >= p.d) { sparks.splice(i, 1); continue; } k = p.t / p.d; var z = p.z * lerp(1, p.z1, 1 - (1 - k) * (1 - k)), a2 = p.a * (p.hold ? min(1, k * 3) : k < .55 ? 1 : 1 - (k - .55) / .45);
+        if (p.home) { var h = k * k * (1.6 - .6 * k), nx = C0[1] - p.y0, ny = p.x0 - C0[0], nl = Math.sqrt(nx * nx + ny * ny) || 1; p.x = lerp(p.x0, C0[0], h) + nx / nl * p.sw * sin(PI * h); p.y = lerp(p.y0, C0[1], h) + ny / nl * p.sw * sin(PI * h); z = p.z * lerp(1, .5, k); a2 = min(1, k * 8) * (k > .85 ? (1 - k) / .15 : 1); }
+        else { var dr = exp(-dt * p.dr); p.vx *= dr; p.vy = p.vy * dr + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; } p.r += p.w * dt; if (p.tw) a2 *= .6 + .4 * sin(p.t * 22 + i);
+        if (n2 < MF) { b = FXB + 1 + n2 * 7; n2++; fx[b] = p.k; fx[b + 1] = p.c + (p.back ? 32 : 0); fx[b + 2] = p.x; fx[b + 3] = p.y; fx[b + 4] = z; fx[b + 5] = p.r; fx[b + 6] = clamp(a2, 0, 1); }
+      } fx[FXB] = n2;
+      /* the numbers for the badge, the beams and the camera */
+      var q1 = ft - SH.land, hit = (q1 > 0 ? 13 * exp(-q1 * 8) * sin(q1 * 62) : 0) + (sl > 0 ? (22 + 5 * big) * exp(-sl * 7) * sin(sl * 66) : 0); fx[0] = hit * .6; fx[1] = hit; fx[2] = sl > 0 ? smooth(sl / .4) * (.55 + .06 * sin(ft * 1.7)) : 0; fx[3] = ft * .16;
+      fx[4] = sl < 0 ? 0 : sl < .13 ? lerp(2.9, .90, sl / .13) : 1 - .10 * exp(-(sl - .13) * 11) * cos((sl - .13) * 26); fx[5] = sl < 0 ? 0 : clamp(sl / .05, 0, 1); var sw = (sl - .55) % 3.4; fx[6] = sl > .55 && sw < .75 ? sw / .75 : -1;
+      var od = ft - (SH.burn + .24), ok2 = smooth(od / .3), sk = clamp((ft - SH.burn - .2) / .7, 0, 1); fx[7] = ok2 * (.72 + .08 * sk + (sk > 0 ? .02 * sin(ft * 60) * sk : 0)); fx[8] = sl < 0 ? ok2 * .95 : 0; fx[9] = sk * sk * 9 * sin(ft * 85); fx[10] = sl > 0 ? .85 * exp(-sl * 9) : 0; fx[11] = gone; fx[12] = 1 - smooth((ft - 1.72) / .8);
     }
 
     var acc = 0;
     A.out = out; A.size = SIZE;
     A.frame = function (dt) {      // dt in seconds. Works out the next picture of him
-      dt = clamp(dt, 0, .1); ft += dt; if (!flight || parked) { acc += dt; while (acc > 0) { step(1 / 240); acc -= 1 / 240; } } if (flight) fly(); else hover(); A.busy = !!act || (!!flight && !parked); return out;
+      dt = clamp(dt, 0, .1); ft += dt; if (!flight || parked) { acc += dt; while (acc > 0) { step(1 / 240); acc -= 1 / 240; } } if (SH && ft >= SH.jump && from) { if (!jump0 && ft < SH.jump + .2) fly(); if (!jump0) fly(); jumpBase(); hover(); var E8 = ends();
+        if (E8[2] < 1) { img(0, [1, 0, 0, 1, 0, 0], 1); var L9 = []; for (var i9 = 0; i9 <= 40; i9++) L9.push(pathAt(from[6], lerp(E8[0], E8[1], i9 / 40))); shp(16, L9); out[0] = 150 * (E8[2] < .8 ? 1 : max(.02, (1 - E8[2]) / .2)); none(17, 17); } else { img(0, null); out[0] = 0; none(16, 17); } }
+      else if (flight) fly(); else hover(); if (SH) show(dt); drift(); A.busy = !!act || (!!flight && !parked); return out;
     };
-    A.play = function (q) { play(q, true); }; A.then = function (q) { play(q); };
-    A.tap = function (x, y) { if (flight && !parked) return ''; if (A.asleep) { play('wake', true); return 'wake'; } if (A.mood === 'sad') { A.mood = ''; play('missed', true); return 'missed'; } var q = parked ? ['boop', 'giggle'][tap % 2] : TAPS[tap % TAPS.length]; tap++; play(q, true); S.r.v += clamp(x || 0, -1, 1) * -1.1; S.x.v += clamp(x || 0, -1, 1) * -60; return q; };
+    A.booster = function (id, quick) { id = FIRES[id] ? id : ''; A.next = id; if (quick || flight && !parked) { A.fire = id; bits.length = 0; } else if (id !== A.fire) play('fire', true); };
+    A.play = function (q) { if (A.next !== undefined && A.next !== A.fire && q !== 'fire') A.fire = A.next; play(q, true); }; A.then = function (q) { play(q); };
+    A.tap = function (x, y) { if (flight && !parked) return ''; if (A.asleep) { play('wake', true); return 'wake'; } if (A.mood === 'sad') { A.mood = ''; play('missed', true); return 'missed'; } var q = parked && !world ? ['boop', 'giggle'][tap % 2] : TAPS[tap % TAPS.length]; tap++; play(q, true); S.r.v += clamp(x || 0, -1, 1) * -1.1; S.x.v += clamp(x || 0, -1, 1) * -60; return q; };
     A.look = function (x, y) { if (x === undefined || x === null) { look = null; lookT = 0; return; } if (A.asleep) { A.asleep = false; rest(); play('wake', true); } quiet = 0; if (!look) lookT = 0; look = [clamp(x, -1, 1), clamp(y, -1, 1)]; };
     A.breathe = function (p) { if (p === null || p === undefined) { if (breath !== null) { breath = null; rest(); } return; } breath = clamp(p, 0, 1); act = null; };
     A.setMood = function (m) { m = m || ''; if (m === A.mood) return; A.mood = m; if (!act) rest(); };
+    /* a tap during the show jumps to the badge */
+    A.skip = function () { if (!SH || ft >= SH.slam - .05) return false; if (ft < SH.jump) { ft = END; fly(); } ft = SH.slam - .02; lastFt = ft; did.land = did.charge = did.look = 1; if (!jump0) jumpBase(); sparks.length = 0; A.skipped = true; return true; };
     A.camera = function () { if (flight !== 'sp') return [5, 20, 1000]; var q = table().cam, f = clamp(ft * 60, 0, 98), i = floor(f), g = f - i; return [0, 1, 2].map(function (c) { return lerp(q[c][i], q[c][i + 1], g); }); };
-    A.pose = function () { rest(); for (var q in REST) if (S[q]) { S[q].x = T[q]; S[q].v = 0; } if (flight) { ft = END; parked = true; fly(); A.stage = 2; } else hover(); return out; };     // one still picture, for people who turn motion off
+    A.pose = function () { rest(); for (var q in REST) if (S[q]) { S[q].x = T[q]; S[q].v = 0; } if (SH) { ft = END; fly(); jumpBase(); ft = SH.slam + 9; jumpBase(); parked = true; hover(); img(0, null); out[0] = 0; none(16, 17); fx[2] = .5; fx[4] = fx[5] = 1; fx[6] = -1; fx[12] = 0; fx[FXB] = 0; bits.length = 0; A.stage = 3; } else if (flight) { ft = END; parked = true; fly(); A.stage = 2; } else hover(); return out; };     // one still picture, for people who turn motion off
     rest(); for (k in REST) if (S[k] && !o.enter) S[k].x = T[k]; if (o.enter) play(o.enter, true);
     return A;
   }
-  return { make: make, IMG: IMG, SHP: SHP, NI: NI, NS: NS, SLOT: SLOT, HEAD: HEAD, SIZE: SIZE, GAP: GAP, BOX: [-212, -442, 212, 118], acts: Object.keys(ACTS) };
+  /* colors for the parts, in the order: outside, middle, core, two kinds of flecks, then the bits. Some boosters keep changing (t in seconds) */
+  function hue(h, s, l) { h = ((h % 360) + 360) % 360; var a = s * min(l, 1 - l), f = function (n) { var k = (n + h / 30) % 12, c = l - a * max(-1, min(k - 3, 9 - k, 1)); return ('0' + Math.round(c * 255).toString(16)).slice(-2); }; return '#' + f(0) + f(8) + f(4); }
+  function colors(id, t) {
+    var F = FIRES[id]; if (!F) return null; var c = F.c; if (F.turn === 'rainbow') { var h = t * 95; c = [hue(h, .9, .56), hue(h + 110, .9, .60), hue(h + 220, .9, .62)]; } else if (F.turn === 'aurora') { var q = 30 * sin(t * .8); c = [hue(158 + q, .85, .40), hue(192 + q, .85, .56), hue(262 + q, .8, .72)]; } return c.concat([c[0], c[1]], F.s ? F.s.c : []);
+  }
+  /* the check he burns: 4 colors, from where he started to where he landed */
+  function ramp(id) { var F = FIRES[id]; return F ? F.r || [F.e].concat(F.c) : null; }
+  return { make: make, FIRES: FIRES, PLAIN: PLAIN, GLY: GLY, KIND: KIND, BITS: BITS, MB: MB, colors: colors, ramp: ramp, flames: flames, LS: LS, WS: WS, IMG: IMG, SHP: SHP, NI: NI, NS: NS, SLOT: SLOT, HEAD: HEAD, SIZE: SIZE, GAP: GAP, BOX: [-212, -442, 212, 118], acts: Object.keys(ACTS) };
 })();

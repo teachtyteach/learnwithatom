@@ -639,7 +639,7 @@ struct ResultScreen: View {
         .padding(.horizontal, 20).padding(.bottom, 8).frame(maxWidth: 560)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { if r.good, !model.prefs.simple, r.kind != "test" { ConfettiView(emoji: model.look.celeb).ignoresSafeArea() } }
-        .overlay { if big, r.kind == "test", r.good, !model.prefs.simple { BigWin(kick: r.big == "100%" ? "Perfect score" : "Unit test passed", title: model.unit(r.unit)?.name ?? r.title, sub: "\(r.big) right", list: r.unlocks ?? [], button: "See my results") { big = false }.transition(.opacity) } }
+        .overlay { if big, r.kind == "test", r.good, !model.prefs.simple { BigWin(kick: r.big == "100%" ? "Perfect score" : "Unit test passed", title: model.unit(r.unit)?.name ?? r.title, sub: r.text.components(separatedBy: ". ").first ?? "", mark: r.big == "100%" ? "md_perfect" : "md_test", count: r.pct, prizes: r.prizes ?? [], big: r.big == "100%" ? 2 : 1, button: "See my results") { big = false }.transition(.opacity) } }
         .onAppear { shown = true }
     }
     private func top(_ snug: Bool) -> some View {
@@ -710,7 +710,7 @@ struct CelebrationView: View {
     @Environment(\.palette) private var palette
     @State private var on = false
     var body: some View {
-        if c.tier == true, !model.prefs.simple { BigWin(kick: "New rank", title: c.rank, sub: c.unlocks.isEmpty ? "" : "New in your locker", mark: c.img, list: c.unlocks) { model.celebration = nil }.transition(.opacity) } else { small }
+        if c.tier == true, !model.prefs.simple { BigWin(kick: c.rank.hasPrefix("Master") ? "100% on every unit test" : "New rank", title: c.rank.hasSuffix(" V") ? String(c.rank.dropLast(2)) : c.rank, sub: c.prizes?.isEmpty == false ? "New in your rewards" : "", mark: c.img, old: c.old ?? "", prizes: c.prizes ?? [], big: c.big ?? 1) { model.celebration = nil }.transition(.opacity) } else { small }
     }
     private var small: some View {
         ZStack {
@@ -729,24 +729,47 @@ struct CelebrationView: View {
     }
 }
 
+/// Confetti, or little pictures of the student's own rank-up effect. The graphics chip moves every piece by itself, so nothing else on the screen slows down.
 struct ConfettiView: View {
     var emoji: String
     @Environment(\.accessibilityReduceMotion) private var still
-    @State private var start = Date()
-    private struct Bit { let x = Double.random(in: 0...1), delay = Double.random(in: 0...0.9), speed = Double.random(in: 0.35...0.75), spin = Double.random(in: -5...5), sway = Double.random(in: -40...40), hue = Double.random(in: 0...1), size = Double.random(in: 7...12) }
-    @State private var bits = (0..<70).map { _ in Bit() }
-    var body: some View {
-        if !still {
-            TimelineView(.animation) { t in
-                Canvas { c, s in
-                    let now = t.date.timeIntervalSince(start); guard now < 4.5 else { return }
-                    for (k, b) in bits.enumerated() {
-                        let p = (now - b.delay) * b.speed; guard p > 0, p < 1.2 else { continue }
-                        var g = c; g.translateBy(x: b.x * s.width + sin(p * 5) * b.sway, y: p * (s.height + 60) - 30); g.rotate(by: .radians(p * b.spin * 2)); g.opacity = p > 0.85 ? max(0, (1.2 - p) / 0.35) : 1
-                        if !emoji.isEmpty, k % 3 == 0 { g.draw(Text(emoji).font(.system(size: 24)), at: .zero) } else { g.fill(Path(roundedRect: CGRect(x: -b.size / 2, y: -b.size / 3, width: b.size, height: b.size * 0.6), cornerRadius: 2), with: .color(Color(hue: b.hue, saturation: 0.75, brightness: 0.95))) }
-                    }
-                }
-            }.allowsHitTesting(false).accessibilityHidden(true)
+    var body: some View { if !still { Rain(emoji: emoji).allowsHitTesting(false).accessibilityHidden(true) } }
+    private struct Rain: UIViewRepresentable {
+        let emoji: String
+        func makeUIView(context: Context) -> ConfettiBox { ConfettiBox(emoji) }
+        func updateUIView(_ v: ConfettiBox, context: Context) {}
+    }
+}
+final class ConfettiBox: UIView {
+    override class var layerClass: AnyClass { CAEmitterLayer.self }
+    private var rain: CAEmitterLayer { layer as! CAEmitterLayer }
+    private let emoji: String
+    private var going = false
+    private static let paper: CGImage? = piece(CGSize(width: 11, height: 7)) { UIColor.white.setFill(); UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: 11, height: 7), cornerRadius: 2).fill() }
+    private static func piece(_ s: CGSize, _ draw: () -> Void) -> CGImage? { let f = UIGraphicsImageRendererFormat(); f.scale = 3; f.opaque = false; return UIGraphicsImageRenderer(size: s, format: f).image { _ in draw() }.cgImage }
+    init(_ emoji: String) { self.emoji = emoji; super.init(frame: .zero); isUserInteractionEnabled = false; backgroundColor = .clear }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        rain.emitterPosition = CGPoint(x: bounds.midX, y: -24); rain.emitterSize = CGSize(width: bounds.width, height: 1)
+        guard !going, bounds.width > 1 else { return }; going = true
+        rain.emitterShape = .line; rain.beginTime = CACurrentMediaTime(); rain.emitterCells = cells()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in self?.rain.birthRate = 0 }
+    }
+    private func cells() -> [CAEmitterCell] {
+        func cell(_ image: CGImage?, _ perSecond: Float, _ tint: UIColor?) -> CAEmitterCell {
+            let c = CAEmitterCell(); c.contents = image; c.contentsScale = 3; c.birthRate = perSecond; if let tint { c.color = tint.cgColor }
+            c.lifetime = 4; c.lifetimeRange = 0.6; c.alphaSpeed = -0.22; c.emissionLongitude = .pi; c.emissionRange = .pi / 7      // for a line, this is straight down
+            let tall = max(1, bounds.height / 800); c.velocity = 230 * tall; c.velocityRange = 110 * tall; c.yAcceleration = 130 * tall
+            c.spinRange = 9; c.scaleRange = 0.3; return c
         }
+        let few: Float = emoji.isEmpty ? 14 : 8
+        var all = ["#EF4444", "#F59E0B", "#22C55E", "#06B6D4", "#3B82F6", "#A855F7", "#EC4899"].map { cell(Self.paper, few, UIColor(Color(hex: $0))) }
+        if !emoji.isEmpty {
+            let words = NSAttributedString(string: emoji, attributes: [.font: UIFont.systemFont(ofSize: 24), .foregroundColor: UIColor(Color(hex: "#F59E0B"))]), size = words.size()
+            let c = cell(Self.piece(CGSize(width: ceil(size.width) + 2, height: ceil(size.height) + 2)) { words.draw(at: CGPoint(x: 1, y: 1)) }, 34, nil); c.spinRange = 3; all.append(c)
+        }
+        return all
     }
 }
