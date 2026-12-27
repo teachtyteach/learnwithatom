@@ -279,7 +279,7 @@
 .sheet .xcard .xrar[data-r=uncommon]{color:#46d17f}.sheet .xcard .xrar[data-r=rare]{color:#4aa3ff}.sheet .xcard .xrar[data-r=epic]{color:#b86bff}.sheet .xcard .xrar[data-r=legendary]{color:#ffbf45}.sheet .xcard .xrar[data-r=limited]{color:#ff5fa8}
 </style>
 <style id="lookCss"></style>
-<meta name="atom-build" content="7ed8ba37c7"><!--ATOM-GEAR--><script>/* Season pass gear, second take (Dec 2026). Drawn on Atom's head itself: 0,0 is the middle of his face, his head runs -37 to 37.
+<meta name="atom-build" content="1aaae9879f"><!--ATOM-GEAR--><script>/* Season pass gear, second take (Dec 2026). Drawn on Atom's head itself: 0,0 is the middle of his face, his head runs -37 to 37.
    Eyes sit near (-16,0) and (16,0). Anything with opacity under .45 is a glow and gets no outline. */
 var NEWG = (function () {
   var lg = function (id, a, st) { return '<linearGradient id="' + id + '" ' + (a || 'x1="0" y1="0" x2="0" y2="1"') + '>' + st.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"' + (s[2] != null ? ' stop-opacity="' + s[2] + '"' : '') + '/>'; }).join('') + '</linearGradient>'; };
@@ -1248,7 +1248,7 @@ window.AtomWow = (function () {
       sky.style.transform = 'translate(' + pc((END[0] + END[2] / 2 - c[0]) / c[2] - .5) + ',' + pc((END[1] + END[2] / 2 - c[1]) / c[2] - .5) + ') scale(' + END[2] / c[2] + ')';
       var F = act.A.fx; if (!F) return; if (!geo || ++t9 % 20 === 0) measure(); var k = geo.w / 1000, X = geo.px * F[12] + F[0] * k, Y = geo.py * F[12] + F[1] * k, D = geo.D;
       st.style.transform = 'translate(' + X.toFixed(2) + 'px,' + Y.toFixed(2) + 'px)'; ray.style.opacity = F[2]; ray.style.transform = 'translate(-50%,-50%) rotate(' + F[3] + 'rad)'; fl.style.opacity = F[10];
-      bd.style.opacity = F[5]; bd.style.transform = 'translate(-50%,-50%) scale(' + F[4] + ')'; if (bd.shine) bd.shine.style.webkitMaskPosition = '', bd.shine.style.setProperty('--x', F[6] < 0 ? '-60%' : F[6] * 220 - 60 + '%');
+      bd.style.opacity = F[5]; bd.style.transform = 'translate(-50%,-50%) scale(' + F[4] + ')'; if (bd.shine) bd.shine.style.opacity = F[6] < 0 ? 0 : 1, bd.shine.style.setProperty('--x', F[6] < 0 ? '-60%' : F[6] * 220 - 60 + '%');
       old.style.opacity = o.old ? F[8] : 0; old.style.transform = 'translate(-50%,-50%) translateX(' + F[9] * k + 'px) scale(' + F[7] + ')';
       LV.sparks(act, bk, fr, { s: geo.w * D / c[2], x: c[0], y: c[1], ox: (geo.l + X) * D, oy: (geo.t + Y) * D, bx: (geo.l + 60) * D, by: (geo.t + 60) * D });
     }

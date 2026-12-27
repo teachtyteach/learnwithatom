@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><script>try{document.documentElement.style.background=localStorage.getItem('atom:load:read').split('|')[0]}catch(e){}</script>
 <meta name="atom-app" content="1">
-<meta name="atom-build" content="atom-v222-kb6f828"><!-- keep the same as CACHE in sw.js -->
+<meta name="atom-build" content="atom-v223-kccebfc"><!-- keep the same as CACHE in sw.js -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atom</title>
 <meta name="description" content="Atom is a free speed reader. Words show up one at a time so your eyes stay still. No account, no ads, works offline. Made for STEM Launch.">
@@ -3263,7 +3263,7 @@ window.AtomWow = (function () {
       sky.style.transform = 'translate(' + pc((END[0] + END[2] / 2 - c[0]) / c[2] - .5) + ',' + pc((END[1] + END[2] / 2 - c[1]) / c[2] - .5) + ') scale(' + END[2] / c[2] + ')';
       var F = act.A.fx; if (!F) return; if (!geo || ++t9 % 20 === 0) measure(); var k = geo.w / 1000, X = geo.px * F[12] + F[0] * k, Y = geo.py * F[12] + F[1] * k, D = geo.D;
       st.style.transform = 'translate(' + X.toFixed(2) + 'px,' + Y.toFixed(2) + 'px)'; ray.style.opacity = F[2]; ray.style.transform = 'translate(-50%,-50%) rotate(' + F[3] + 'rad)'; fl.style.opacity = F[10];
-      bd.style.opacity = F[5]; bd.style.transform = 'translate(-50%,-50%) scale(' + F[4] + ')'; if (bd.shine) bd.shine.style.webkitMaskPosition = '', bd.shine.style.setProperty('--x', F[6] < 0 ? '-60%' : F[6] * 220 - 60 + '%');
+      bd.style.opacity = F[5]; bd.style.transform = 'translate(-50%,-50%) scale(' + F[4] + ')'; if (bd.shine) bd.shine.style.opacity = F[6] < 0 ? 0 : 1, bd.shine.style.setProperty('--x', F[6] < 0 ? '-60%' : F[6] * 220 - 60 + '%');
       old.style.opacity = o.old ? F[8] : 0; old.style.transform = 'translate(-50%,-50%) translateX(' + F[9] * k + 'px) scale(' + F[7] + ')';
       LV.sparks(act, bk, fr, { s: geo.w * D / c[2], x: c[0], y: c[1], ox: (geo.l + X) * D, oy: (geo.t + Y) * D, bx: (geo.l + 60) * D, by: (geo.t + 60) * D });
     }
