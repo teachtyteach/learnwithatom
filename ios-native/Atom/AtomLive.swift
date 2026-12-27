@@ -359,8 +359,9 @@ final class AtomActor: UIView {
 
     // MARK: a big win
 
-    /// How far it is from this view to the middle of the screen. He flies there, and the stage moves to its place when the badge lands.
-    var pan = CGSize.zero
+    #if DEBUG
+    private var told = false
+    #endif
     private let far = Flock(), near = Flock(), rays = CALayer(), oldBadge = CALayer(), badge = CALayer(), shine = CAGradientLayer(), shineBox = CALayer(), flash = CALayer(), shade = CALayer()
     private static let soft: CGImage? = UIGraphicsImageRenderer(size: CGSize(width: 128, height: 128), format: { let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = false; return f }()).image { x in
         if let d = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [0.5, 0].map { UIColor(red: 0.03, green: 0.05, blue: 0.18, alpha: $0).cgColor } as CFArray, locations: [0, 1]) { x.cgContext.drawRadialGradient(d, startCenter: CGPoint(x: 64, y: 64), startRadius: 0, endCenter: CGPoint(x: 64, y: 64), endRadius: 64, options: []) }
@@ -392,6 +393,9 @@ final class AtomActor: UIView {
     private func perform(_ s: CGFloat, _ world: CGAffineTransform) {
         guard let ctx = Puppet.js.jsGlobalContextRef, let v = puppet.objectForKeyedSubscript("fx"), let raw = JSObjectGetTypedArrayBytesPtr(ctx, v.jsValueRef, nil) else { return }
         let f = raw.assumingMemoryBound(to: Float.self), w = bounds.width, k = w / 1000, at = CGPoint(x: w * 0.465, y: w * 0.59), side = w * 0.46
+        // he flies in the middle of the screen, and the stage moves to its own place when the badge lands
+        var pan = CGSize.zero
+        if f[12] > 0.0005, let window { let c = convert(CGPoint(x: bounds.midX, y: bounds.midY), to: window); pan = CGSize(width: window.bounds.midX - c.x, height: window.bounds.height * 0.47 - c.y) }
         root.setAffineTransform(CGAffineTransform(translationX: CGFloat(f[0]) * k + pan.width * CGFloat(f[12]), y: CGFloat(f[1]) * k + pan.height * CGFloat(f[12])))
         rays.bounds = CGRect(x: 0, y: 0, width: w * 2.1, height: w * 2.1); rays.position = at; rays.opacity = f[2]; rays.setAffineTransform(CGAffineTransform(rotationAngle: CGFloat(f[3])))
         for b in [oldBadge, badge] { b.bounds = CGRect(x: 0, y: 0, width: side, height: side) }
@@ -400,6 +404,9 @@ final class AtomActor: UIView {
         shade.bounds = CGRect(x: 0, y: 0, width: side * 1.06, height: side); shade.position = CGPoint(x: at.x, y: at.y + side * 0.12); shade.opacity = max(f[5], f[8]); shade.setAffineTransform(CGAffineTransform(scaleX: max(0.001, CGFloat(max(f[4], f[5] > 0 ? 0 : f[7]))), y: max(0.001, CGFloat(max(f[4], f[5] > 0 ? 0 : f[7])))))
         shineBox.frame = badge.bounds; shineBox.mask?.frame = badge.bounds; shineBox.isHidden = f[6] < 0; shine.frame = CGRect(x: side * (CGFloat(max(0, f[6])) * 1.7 - 0.6), y: -side * 0.1, width: side * 0.5, height: side * 1.2)
         flash.frame = bounds.insetBy(dx: -1400, dy: -1400); flash.opacity = f[10] * 0.8
+        #if DEBUG
+        if !told { told = true; Trace.add("stage \(Int(bounds.width)) pan \(Int(pan.width)) \(Int(pan.height)) window \(Int(window?.bounds.width ?? 0)) \(Int(window?.bounds.height ?? 0))") }
+        #endif
         let hues = fire.count < 6 ? ["#F9701E", "#FDB02B", "#FFEDB0"] : Array(fire[0..<3]) + fire[5...]
         func hue(_ c: Int) -> String? { let c = c % 32; return c == 20 ? "#FFFFFF" : c == 21 ? "#FFE9A8" : c == 22 ? "#FBBF24" : c < hues.count ? hues[c] : hues[1] }
         far.draw(f + Puppet.fxHead, world, rim: false, only: { $0 >= 32 }, color: hue); near.draw(f + Puppet.fxHead, world, rim: false, only: { $0 < 32 }, color: hue)
@@ -432,7 +439,6 @@ struct LiveAtom: UIViewRepresentable {
     var part = AtomActor.Part()
     var sky = false
     var breathing: Date?
-    var pan = CGSize.zero
     var skips = 0               // a tap during a big win
     var beat = 0                // when this changes he does `again`
     var again = "nod"
@@ -440,7 +446,7 @@ struct LiveAtom: UIViewRepresentable {
     @Environment(\.accessibilityReduceMotion) private var still
     final class Memory { var beat = 0, skips = 0 }
     func makeCoordinator() -> Memory { Memory() }
-    func makeUIView(context: Context) -> AtomActor { let v = AtomActor(part, look: look, still: still, sky: sky); v.stage = stage; v.pan = pan; v.breathe(breathing); context.coordinator.beat = beat; return v }
-    func updateUIView(_ v: AtomActor, context: Context) { v.stage = stage; v.pan = pan; if context.coordinator.skips != skips { context.coordinator.skips = skips; v.skip() }; v.wear(look); v.feel(part.mood); v.breathe(breathing); if context.coordinator.beat != beat { context.coordinator.beat = beat; v.act(again) } }
+    func makeUIView(context: Context) -> AtomActor { let v = AtomActor(part, look: look, still: still, sky: sky); v.stage = stage; v.breathe(breathing); context.coordinator.beat = beat; return v }
+    func updateUIView(_ v: AtomActor, context: Context) { v.stage = stage; if context.coordinator.skips != skips { context.coordinator.skips = skips; v.skip() }; v.wear(look); v.feel(part.mood); v.breathe(breathing); if context.coordinator.beat != beat { context.coordinator.beat = beat; v.act(again) } }
     func sizeThatFits(_ p: ProposedViewSize, uiView: AtomActor, context: Context) -> CGSize? { p.replacingUnspecifiedDimensions(by: CGSize(width: 120, height: 130)) }
 }
