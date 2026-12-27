@@ -88,7 +88,7 @@ struct BigWin: View {
             let side = wide ? min(g.size.width * 0.5, g.size.height * 0.94, 640) : min(g.size.width, g.size.height * (few ? 0.58 : g.size.height < 640 ? 0.42 : 0.49), 620)
             ZStack {
                 Color(hex: "#2B3879")
-                if wide { HStack(spacing: 14) { stage(side, g.size); words(big).frame(maxWidth: big ? 520 : 420) }.padding(.horizontal, 10) } else { VStack(spacing: 0) { stage(side, g.size); words(big).padding(.top, -side * 0.07) } }
+                if wide { HStack(spacing: 14) { stage(side); words(big).frame(maxWidth: big ? 520 : 420) }.padding(.horizontal, 10) } else { VStack(spacing: 0) { stage(side); words(big).padding(.top, -side * 0.07) } }
                 if here, !model.prefs.simple, !Self.plain { ConfettiView(emoji: model.look.celeb) }
             }
             .frame(width: g.size.width, height: g.size.height).coordinateSpace(.named("win")).clipped()
@@ -96,13 +96,17 @@ struct BigWin: View {
         .ignoresSafeArea().foregroundStyle(.white).contentShape(Rectangle()).onTapGesture { if !here { skips += 1 } }.accessibilityAddTraits(.isModal)
     }
 
-    private func stage(_ side: CGFloat, _ all: CGSize) -> some View {
+    private func stage(_ side: CGFloat) -> some View {
         LiveAtom(look: model.look, part: .init(flight: "sp", taps: false, win: AtomActor.Win(badge: cover ?? Art.image(mark), old: Art.image(old), big: big)), sky: true, pan: pan ?? .zero, skips: skips) { n in
             if n >= 2, n < 5, !here, model.prefs.haptics { Haptic.play("key") }
             if n >= 5 { land() }
         }
         .frame(width: side, height: side).opacity(pan == nil ? 0 : 1).accessibilityHidden(true)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("win")) } action: { f in pan = CGSize(width: all.width / 2 - f.midX, height: all.height * 0.47 - f.midY) }
+        .onGeometryChange(for: CGSize.self) { p in
+            // the middle of the screen, seen from here. Both come from the same moment, so a screen that is still finding its size can't throw it off
+            guard let b = p.bounds(of: .named("win")) else { return .zero }
+            return CGSize(width: b.midX - p.size.width / 2, height: b.minY + b.height * 0.47 - p.size.height / 2)
+        } action: { pan = $0 }
         .overlay { if let count, here { CountUp(to: count, size: side < 300 ? 22 : side < 460 ? 30 : 38).position(x: side * 0.465, y: side * 0.82) } }
     }
     private func land() {
