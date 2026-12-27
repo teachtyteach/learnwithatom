@@ -2,17 +2,18 @@ import SwiftUI
 
 /// Line-by-line solving and the story coach. The engine (LN in the website's code) decides every step; this only draws it.
 struct LineInfo: Decodable, Equatable {
-    struct Pick: Decodable, Equatable { var h: String; var off: Bool }
+    struct Pick: Decodable, Equatable { var h: String; var off: Bool; var es: String? }
     struct Seg: Decodable, Equatable { var h: String?; var i: Int? }
     struct Box: Decodable, Equatable { var ok: Bool; var typed: String; var tag: String }
     struct StorySeg: Decodable, Equatable { var h: String; var n: Int; var on: Bool; var at: Bool }
     struct Row: Decodable, Equatable { var k: String; var v: String; var on: Bool }
-    struct Story: Decodable, Equatable { var segs: [StorySeg]; var rows: [Row] }
+    struct Story: Decodable, Equatable { var segs: [StorySeg]; var rows: [Row]; var es: String? }
     var kind: String; var done: Bool; var step: Int; var blocks: [String]; var prompt: String; var sub: String; var msg: String; var mk: String; var t: String
     var picks: [Pick]; var l: [Seg]; var r: [Seg]; var boxes: [Box]; var story: Story?
+    var promptES: String?; var subES: String?; var msgES: String?
 }
 
-/// The word problem, with every number tappable.
+/// The word problem, with every number tappable. A sentence can be lit up, and "Story" opens the whole thing again.
 struct StoryText: View {
     let segs: [LineInfo.StorySeg]; let size: CGFloat; let live: Bool
     @Environment(\.palette) private var palette
@@ -24,7 +25,8 @@ struct StoryText: View {
                 p.link = URL(string: "atomnum:\(s.n)"); p.font = .system(size: size, weight: .bold, design: .serif)
                 p.foregroundColor = s.at ? palette.onAccent : palette.ink
                 if s.at { p.backgroundColor = palette.accent } else if !s.on { p.backgroundColor = palette.accent.opacity(0.16) } else { p.underlineStyle = .single }
-            }
+                if s.n == 99 { p.font = .system(size: size - 3, weight: .semibold) }
+            } else if s.at, live { p.backgroundColor = palette.accent.opacity(0.17) }
             out += p
         }
         return out
@@ -57,6 +59,7 @@ struct StoryRows: View {
 struct LineStep: View {
     let ln: LineInfo; let vals: [String]; @Binding var at: Int; let snug: Bool
     @Environment(\.palette) private var palette
+    private var spanish: String { [ln.promptES, ln.subES].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ") }
     private func box(_ i: Int, _ size: CGFloat) -> some View {
         let b = ln.boxes[i], v = b.ok ? b.typed : (vals.indices.contains(i) ? vals[i] : ""), me = i == at && !b.ok
         return VStack(spacing: 2) {
@@ -85,9 +88,10 @@ struct LineStep: View {
             VStack(spacing: 2) {
                 Text(ln.prompt).font(snug ? .subheadline.weight(.bold) : .headline)
                 if !ln.sub.isEmpty, ln.msg.isEmpty || !snug { Text(ln.sub).font(.footnote).foregroundStyle(palette.muted) }
+                if !spanish.isEmpty { Text(spanish).font(.footnote).foregroundStyle(palette.muted) }
             }.multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             if !ln.msg.isEmpty {
-                RichView(ln.msg, size: 16, serif: false, center: true).padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity)
+                VStack(spacing: 2) { RichView(ln.msg, size: 16, serif: false, center: true); if let e = ln.msgES, !e.isEmpty { Text(e).font(.footnote).foregroundStyle(palette.muted).multilineTextAlignment(.center) } }.padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity)
                     .background((ln.mk == "bad" ? palette.bad : palette.accent).opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .transition(.scale(scale: 0.96).combined(with: .opacity))
             }
@@ -105,7 +109,7 @@ struct LinePicks: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: n), spacing: 8) {
             ForEach(Array(picks.enumerated()), id: \.offset) { k, p in
                 Button { tap(k) } label: {
-                    RichView(p.h, size: long ? 18 : 21, weight: .semibold, center: true).minimumScaleFactor(0.6).padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: snug ? 46 : 54)
+                    VStack(spacing: 1) { RichView(p.h, size: long ? 18 : 21, weight: .semibold, center: true).minimumScaleFactor(0.6); if let e = p.es, !e.isEmpty { RichView(e, size: 14, serif: false, center: true).foregroundStyle(palette.muted) } }.padding(.horizontal, 8).padding(.vertical, 4).frame(maxWidth: .infinity, minHeight: snug ? 46 : 54)
                         .background(palette.surface.opacity(0.96), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(palette.line, lineWidth: 1)).contentShape(Rectangle()).opacity(p.off ? 0.35 : 1)
                 }.buttonStyle(Press()).disabled(p.off)

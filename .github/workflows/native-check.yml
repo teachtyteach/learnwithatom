@@ -29,7 +29,7 @@ jobs:
           [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
           xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in v:win; do
+          for K in st,sysWrite,phone,0 st,sysWrite,phone,1 st,sysWrite,phone,2,es st,sysWrite,stand,9 st,sysWrite,garden,0,off st,sysMean,meters,0,miss st,graphStory,doing,0 st,graphStory,doing,0,miss st,graphStory,Which_graph,0 st,graphStory,cross_mean,0 st,graphStory,Which_line,0 st,graphStory,drag,0 st,sysWord,cards,2 st,sysWord,phone,4 st,sysWord,phone,7,es st,engMath,as_many,0,miss; do
             [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
             V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
             A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac
@@ -69,7 +69,7 @@ jobs:
           [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
           xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in v:win v:tier; do
+          for K in st,sysWrite,phone,0 st,sysWrite,phone,1 st,sysWrite,phone,2,es st,sysWrite,stand,9 st,sysWrite,garden,0,off st,sysMean,meters,0,miss st,graphStory,doing,0 st,graphStory,doing,0,miss st,graphStory,Which_graph,0 st,graphStory,cross_mean,0 st,graphStory,Which_line,0 st,graphStory,drag,0 st,sysWord,cards,2 st,sysWord,phone,4 st,sysWord,phone,7,es st,engMath,as_many,0,miss; do
             [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
             V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
             A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac

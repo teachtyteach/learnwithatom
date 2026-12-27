@@ -227,14 +227,14 @@ struct QuestionScreen: View {
                 HStack(alignment: .top, spacing: 10) {
                     VStack(alignment: .leading, spacing: 8) {
                         if let g = s.ln?.story { StoryText(segs: g.segs, size: snug ? 18 : 20, live: !done) } else { RichView(q.ask, size: fill ? 24 : snug ? 19 : 21, words: !game) }
-                        if !q.askES.isEmpty { RichView(q.askES, size: snug ? 15 : 17, serif: false).foregroundStyle(palette.muted) }
+                        if !askES.isEmpty { RichView(askES, size: snug ? 15 : 17, serif: false).foregroundStyle(palette.muted) }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     if !game {
                         Menu {
                             Button { model.speak(q.ask + ". " + q.eq + ". " + q.eq2) } label: { Label("Read it to me", systemImage: "speaker.wave.2") }
-                            if !q.askES.isEmpty { Button { model.speak(q.askES, spanish: true) } label: { Label("Escuchar en español", systemImage: "speaker.wave.2") } }
+                            if !askES.isEmpty { Button { model.speak(askES, spanish: true) } label: { Label("Escuchar en español", systemImage: "speaker.wave.2") } }
                             Button { model.set("spanish", !model.prefs.spanish); model.call("view") } label: { Label(model.prefs.spanish ? "Hide Spanish" : "Show Spanish", systemImage: "globe") }
-                            if !done, let k = s.lnKind, !k.isEmpty { Button { flip() } label: { Label(s.ln != nil ? "Just type the answer" : flipName, systemImage: s.ln != nil ? "number" : "list.number") } }
+                            if !done, let k = s.lnKind, !k.isEmpty { Button { flip() } label: { Label(s.ln != nil ? (s.lnKind == "build" ? "Just pick the answer" : "Just type the answer") : flipName, systemImage: s.ln != nil ? "number" : "list.number") } }
                             if !tests { Button { tools = true } label: { Label("Number line and graph", systemImage: "chart.xyaxis.line") } }
                             if s.mode == "practice" { Button { model.swap("lesson", q.topic) } label: { Label("Open the lesson", systemImage: "book") } }
                         } label: { Image(systemName: "ellipsis").font(.system(size: 16, weight: .bold)).frame(width: 36, height: 36).background(palette.ink.opacity(0.07), in: Circle()).contentShape(Circle()) }
@@ -313,7 +313,7 @@ struct QuestionScreen: View {
 
     @ViewBuilder private var extras: some View {
         if s.skip == true { Button(s.skipLabel ?? "Not learned yet") { move("skip") }.buttonStyle(QuietButton()) }
-        if s.ln == nil, !done, let k = s.lnKind, !k.isEmpty, (s.hint ?? "").isEmpty { Button(k == "story" ? "Coach me" : "Line by line") { flip() }.buttonStyle(QuietButton()) }
+        if s.ln == nil, !done, let k = s.lnKind, !k.isEmpty, (s.hint ?? "").isEmpty { Button(k == "story" ? "Coach me" : k == "build" ? "Step by step" : "Line by line") { flip() }.buttonStyle(QuietButton()) }
         else if s.canHint == true { Button(s.hintLabel ?? "Hint") { withAnimation(.snappy) { model.call("hint") } }.buttonStyle(QuietButton()) }
     }
 
@@ -350,7 +350,9 @@ struct QuestionScreen: View {
 
     // MARK: Line by line
 
-    private var flipName: String { s.lnKind == "story" ? "Coach me through it" : "Solve it line by line" }
+    private var flipName: String { s.lnKind == "story" ? "Coach me through it" : s.lnKind == "build" ? "Build it one sentence at a time" : "Solve it line by line" }
+    /// While the story is folded up, the Spanish folds up with it.
+    private var askES: String { if !done, let g = s.ln?.story { return g.es ?? "" }; return q.askES }
     private func flip() { withAnimation(.snappy) { model.call("lnFlip") } }
     private func hop(_ l: LineInfo) { let open = l.boxes.indices.filter { !l.boxes[$0].ok }; at = open.first { $0 > at } ?? open.first ?? 0 }
     private func checkLine() {
