@@ -1,6 +1,8 @@
 import Foundation
 
-struct Celebration: Decodable, Equatable { var rank: String; var img: String; var unlocks: [String]; var tier: Bool? = nil }
+struct Celebration: Decodable, Equatable { var rank: String; var img: String; var unlocks: [String]; var tier: Bool? = nil; var old: String? = nil; var big: Int? = nil; var prizes: [Prize]? = nil }
+/// Something just won, with its picture, so it can be put on right there.
+struct Prize: Decodable, Equatable, Identifiable { var cat: String; var id: String; var name: String; var img: String; var c: [String]; var key: String { cat + ":" + id } }
 
 struct Mission: Decodable, Identifiable { var id: String; var text: String; var have: Int; var of: Int; var done: Bool { have >= of } }
 
@@ -36,7 +38,7 @@ struct LessonInfo: Decodable { var id: String; var name: String; var unit: Strin
 
 struct ResultInfo: Decodable {
     struct Row: Decodable, Identifiable { var id: String; var name: String; var ok: Bool; var text: String }
-    var kind: String; var good: Bool; var big: String; var title: String; var text: String; var rp: Double?; var note: String?; var unlocks: [String]?
+    var kind: String; var good: Bool; var big: String; var title: String; var text: String; var rp: Double?; var note: String?; var unlocks: [String]?; var prizes: [Prize]?; var pct: Int?
     var rows: [Row]; var unit: Double; var topic: String; var again: String; var k: Int?; var a: Int?; var s: Int?; var streak: Int?; var path: [String]?; var solid: [String]?
 }
 
@@ -55,12 +57,12 @@ struct SessionView: Decodable {
 /// What Atom is wearing and how things look.
 struct Look: Decodable, Equatable {
     struct Sound: Decodable, Equatable { var type: String; var mul: Double; var len: Double; var gap: Double; var vol: Double }
-    var theme = "auto"; var hat = ""; var face = ""; var neck = ""; var color = "g_base_x"; var accent: [String] = []; var celeb = ""; var stamp = ""; var title = "Rookie"
+    var theme = "auto"; var hat = ""; var face = ""; var neck = ""; var fire = ""; var color = "g_base_x"; var accent: [String] = []; var celeb = ""; var stamp = ""; var title = "Rookie"
     var sound = Sound(type: "triangle", mul: 1, len: 1, gap: 0, vol: 1)
     var name: [String]? = nil; var font: String? = nil; var pivot: String? = nil; var wfx: String? = nil; var win: [[Double]]? = nil     // Reading only
     /// What Atom wore last time, for the loading screen, which comes before anything else is ready.
-    static var worn: Look { var l = Look(); if let w = UserDefaults.standard.stringArray(forKey: "worn"), w.count == 4 { l.hat = w[0]; l.face = w[1]; l.neck = w[2]; l.color = w[3] }; return l }
-    func remember() { UserDefaults.standard.set([hat, face, neck, color], forKey: "worn") }
+    static var worn: Look { var l = Look(); if let w = UserDefaults.standard.stringArray(forKey: "worn"), w.count >= 4 { l.hat = w[0]; l.face = w[1]; l.neck = w[2]; l.color = w[3]; if w.count > 4 { l.fire = w[4] } }; return l }
+    func remember() { UserDefaults.standard.set([hat, face, neck, color, fire], forKey: "worn") }
 }
 struct RewardCat: Decodable, Identifiable, Hashable { var pic: String?; var id: String; var name: String; var sub: String; var have: Int; var of: Int; var using: String }
 struct RewardItem: Decodable, Identifiable, Hashable { var id: String; var name: String; var on: Bool; var use: Bool; var need: String; var have: Double; var of: Double; var img: String; var c: [String]; var group: String }

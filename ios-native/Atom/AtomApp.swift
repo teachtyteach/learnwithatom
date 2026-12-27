@@ -137,8 +137,10 @@ struct WelcomeView: View {
         case "offer": Engine.math.debug("S.pref.lnOff=true;T('subst').recent=[false,false,false]"); m.start("practice", "subst"); for _ in 0..<30 where m.session?.q?.type != "pair" { m.start("practice", "subst") }; m.call("answer", "91", "92"); m.call("answer", "93", "94")
         case "gapq": m.start("gap", "subst")
         case "gap": m.start("gap", "subst"); for _ in 0..<20 where m.session?.screen == "question" { m.call("skip") }
-        case "win": m.start("practice", "twoStep"); Engine.math.debug("S.tests=S.tests||{};S.tests[UNITS[0].n]={lastRes:{}};testResults(UNITS[0],{pct:1,right:12,tot:12,passed:true,missed:[],fresh:[],rp:80})"); m.call("view")
-        case "tier": m.celebration = Celebration(rank: "Gold V", img: "rk_3_V", unlocks: ["Butter theme", "Ocean accent"], tier: true)
+        case "win": m.start("practice", "twoStep"); Engine.math.debug("LOCKER.fire.items.forEach(function(i){i[2]=null});LOCKER.hat.items[4][2]=null;S.look.fire='confetti';"); m.refresh(); Engine.math.debug("S.tests=S.tests||{};S.tests[UNITS[0].n]={lastRes:{}};testResults(UNITS[0],{pct:1,right:12,tot:12,passed:true,missed:[],fresh:['Atom boosters: Confetti cannon',LOCKER.hat.name+': '+LOCKER.hat.items[4][1]],rp:80})"); m.call("view")
+        case "tier": Engine.math.debug("S.rp=1500;S.peak=1500;S.look.fire='plasma';st.newUnlocks=unlocksBetween(10,15);showCeleb()"); m.refresh(); m.start("practice", "twoStep")
+        case "master": Engine.math.debug("S.rp=5000;S.peak=5000;S.master=true;LOCKER.fire.items.forEach(function(i){i[2]=i[2]==='Master'?i[2]:null});S.look.fire='nova';showMaster()"); m.refresh(); m.start("practice", "twoStep")
+        case "fire", "fire2": Engine.math.debug("LOCKER.fire.items.forEach(function(i){i[2]=null});S.look.fire='\(shot == "fire" ? "volt" : "rainbow")'"); m.refresh(); Demo.open = "fire"; tab("rewards")
         case "ln1", "ln2", "ln3", "ln4", "ln5", "ln6", "ln7", "ln8":      // line by line and the story coach, part way in
             let k = Int(shot.dropFirst(2)) ?? 1, id = [1: "bothSides", 2: "bothSides", 3: "bothSides", 4: "elim", 5: "elim"][k] ?? "sysWord"
             for _ in 0..<60 { m.start("practice", id); if m.session?.ln != nil, k < 6 || m.session?.q?.ask.contains("saves") == true { break } }
@@ -211,7 +213,8 @@ extension Demo {
                 if shot == "epubplay" { r.jump(r.start + 24); try? await Task.sleep(for: .seconds(2)); r.play() }
             case "playing": go("Wild"); try? await Task.sleep(for: .seconds(1)); m.reader?.play()
             case "recap": go("Wild"); m.reader?.recap = .init(chapter: "I: Into the Primitive", ask: "What problem is the main character facing?")
-            case "won": go("Window"); m.reader?.won = .init(title: "The Open Window", words: 1208, days: 1, books: 3, wpm: 200)
+            case "won": Engine.read.debug("NATR.debug(\"UNLOCK.fire.letters=0;settings.fire='letters';saveSettings()\")"); m.refresh(); go("Window"); m.reader?.won = .init(title: "The Open Window", words: 1208, days: 1, books: 3, wpm: 200)
+            case "tier": Engine.read.debug("NATR.debug(\"lvlCache=15;UNLOCK.fire.fairy=0;settings.fire='fairy';saveSettings();showCeremony({i:15,name:'Gold V'})\")"); Engine.read.raw("wake"); m.refresh()
             case "done": go("Window"); m.reader?.finished = .init(title: "The Open Window", words: 1208, days: 1, books: 3, wpm: 200)
             default: break
             }

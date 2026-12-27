@@ -70,6 +70,13 @@ final class Reader: Identifiable {
         cur = min(s.pos ?? 0, w.count - 1); spot = cur; last = group(cur); paused = cur > start
     }
 
+    /// The cover as a picture, for the big win at the end.
+    var cover: UIImage? {
+        if let made { return made }
+        guard let b = (Engine.read.get([BookInfo].self, "books") ?? []).first(where: { $0.id == id }) else { return nil }
+        let view = ImageRenderer(content: BookCover(b: b).frame(width: 240, height: 360).padding(6)); view.scale = 2; made = view.uiImage; return made
+    }
+    private var made: UIImage?
     var wpm: Int { state.wpm ?? 150 }
     var text: String { cur <= last ? words[cur...last].joined(separator: " ") : words[cur] }
     var chapter: ReaderState.Chapter? { chapters.last { $0.start <= spot } }
@@ -245,7 +252,7 @@ struct ReaderScreen: View {
             }
         }
         .overlay(alignment: .top) { ToastView(notes: model.notes, look: model.look, under: 58) }
-        .overlay { ZStack { if let c = model.celebration { CelebrationView(c: c).transition(.opacity) } else if let f = r.won { BigWin(kick: "You finished it", title: f.title, sub: f.books == 1 ? "Your first book. That’s a big one." : "That’s \(f.books) books now.", button: "See how it went") { r.finished = f; r.won = nil }.transition(.opacity) } }.animation(.easeOut(duration: 0.25), value: model.celebration).animation(.easeOut(duration: 0.25), value: r.won?.id) }
+        .overlay { ZStack { if let c = model.celebration { CelebrationView(c: c).transition(.opacity) } else if let f = r.won { BigWin(kick: "You finished it", title: f.title, sub: f.books == 1 ? "Your first book. That’s a big one." : "That’s \(f.books) books now.", cover: r.cover, big: f.books >= 10 ? 2 : 1, button: "See how it went") { r.finished = f; r.won = nil }.transition(.opacity) } }.animation(.easeOut(duration: 0.25), value: model.celebration).animation(.easeOut(duration: 0.25), value: r.won?.id) }
         .onChange(of: phase) { _, p in if p != .active { r.pause() } }
         .sheet(item: $sheet) { s in
             Group { switch s { case .contents: ContentsSheet(r: r); case .page: PageSheet(r: r); case .look: ReaderLook(r: r) } }.themed(palette).environmentObject(model)

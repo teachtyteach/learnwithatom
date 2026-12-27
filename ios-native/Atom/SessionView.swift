@@ -639,7 +639,7 @@ struct ResultScreen: View {
         .padding(.horizontal, 20).padding(.bottom, 8).frame(maxWidth: 560)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { if r.good, !model.prefs.simple, r.kind != "test" { ConfettiView(emoji: model.look.celeb).ignoresSafeArea() } }
-        .overlay { if big, r.kind == "test", r.good, !model.prefs.simple { BigWin(kick: r.big == "100%" ? "Perfect score" : "Unit test passed", title: model.unit(r.unit)?.name ?? r.title, sub: "\(r.big) right", list: r.unlocks ?? [], button: "See my results") { big = false }.transition(.opacity) } }
+        .overlay { if big, r.kind == "test", r.good, !model.prefs.simple { BigWin(kick: r.big == "100%" ? "Perfect score" : "Unit test passed", title: model.unit(r.unit)?.name ?? r.title, sub: r.text.components(separatedBy: ". ").first ?? "", mark: r.big == "100%" ? "md_perfect" : "md_test", count: r.pct, prizes: r.prizes ?? [], big: r.big == "100%" ? 2 : 1, button: "See my results") { big = false }.transition(.opacity) } }
         .onAppear { shown = true }
     }
     private func top(_ snug: Bool) -> some View {
@@ -710,7 +710,7 @@ struct CelebrationView: View {
     @Environment(\.palette) private var palette
     @State private var on = false
     var body: some View {
-        if c.tier == true, !model.prefs.simple { BigWin(kick: "New rank", title: c.rank, sub: c.unlocks.isEmpty ? "" : "New in your locker", mark: c.img, list: c.unlocks) { model.celebration = nil }.transition(.opacity) } else { small }
+        if c.tier == true, !model.prefs.simple { BigWin(kick: c.rank.hasPrefix("Master") ? "100% on every unit test" : "New rank", title: c.rank.hasSuffix(" V") ? String(c.rank.dropLast(2)) : c.rank, sub: c.prizes?.isEmpty == false ? "New in your rewards" : "", mark: c.img, old: c.old ?? "", prizes: c.prizes ?? [], big: c.big ?? 1) { model.celebration = nil }.transition(.opacity) } else { small }
     }
     private var small: some View {
         ZStack {

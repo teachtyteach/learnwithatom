@@ -373,6 +373,7 @@ struct CatPicture: View {
         case "hat": worn(look.hat.isEmpty ? pic : look.hat, "crown")
         case "face": worn(look.face.isEmpty ? pic : look.face, "eyeglasses")
         case "neck": worn(look.neck.isEmpty ? pic : look.neck, "tshirt")
+        case "fire": ArtImage(name: look.fire.isEmpty ? pic.isEmpty ? "bo_classic" : pic : "bo_" + look.fire).padding(2)
         case "atomc": AtomView(look: { var l = Look(); l.color = look.color; return l }())
         case "title": Text(look.title).font(.system(size: 13, weight: .bold, design: .serif)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6).padding(.horizontal, 3)
         case "nflair": let c = (look.name ?? []).map { Color(hex: $0) }; Text(name.isEmpty ? "Name" : name).font(.system(size: 17, weight: .bold, design: .serif)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(c.count > 1 ? AnyShapeStyle(LinearGradient(colors: c, startPoint: .leading, endPoint: .trailing)) : AnyShapeStyle(palette.ink)).padding(.horizontal, 4)
@@ -396,7 +397,7 @@ struct RewardListView: View {
     @State private var items: [RewardItem] = []
     @State private var locked: RewardItem?
     @State private var burst = 0
-    private var dress: Bool { ["hat", "face", "neck", "atomc"].contains(cat.id) }
+    private var dress: Bool { ["hat", "face", "neck", "fire", "atomc"].contains(cat.id) }
     private var sorted: [RewardItem] { items.filter(\.on) + items.filter { !$0.on }.sorted { p($0) > p($1) } }
     private func p(_ i: RewardItem) -> Double { i.of > 0 ? i.have / i.of : 0 }
 
@@ -459,6 +460,7 @@ struct RewardPicture: View {
             }
         case "hat", "face", "neck":
             if img.isEmpty { AtomView(look: Look()) } else { GeometryReader { g in zoom(g.size) } }
+        case "fire": ArtImage(name: img.isEmpty ? "bo_classic" : img).padding(4)
         case "atomc": AtomView(look: { var l = Look(); if !img.isEmpty { l.color = img }; return l }())
         case "stamp": if img.isEmpty { Image(systemName: "nosign").font(.title).foregroundStyle(palette.muted) } else { ArtImage(name: img).padding(8) }
         case "pivot": Text("\(Text("re"))\(Text("a").foregroundStyle(colors.first.map { Color(hex: $0) } ?? palette.accent))\(Text("d"))").font(.system(size: 30, weight: .semibold, design: .serif)).foregroundStyle(palette.ink)

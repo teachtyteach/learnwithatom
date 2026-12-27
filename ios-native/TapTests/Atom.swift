@@ -10,6 +10,15 @@ final class AtomTests: XCTestCase {
     }
     var n = 0
     func shoot(_ name: String, _ k: Int) { for i in 0..<k { let d = XCUIScreen.main.screenshot().image.jpegData(compressionQuality: 0.6); try? d?.write(to: URL(fileURLWithPath: String(format: "/tmp/ui/a%02d_%@_%02d.jpg", n, name, i))) }; n += 1; log("shot " + name) }
+    func testFire() {
+        continueAfterFailure = true
+        app.launchArguments = ["-shot", "fire"]; app.launch(); sleep(8); shoot("list", 2)
+        for n in ["Slime", "Supernova", "Confetti cannon", "Loose letters", "Rainbow"] { for _ in 0..<5 where !app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", n)).firstMatch.isHittable { app.swipeUp(velocity: .slow) }; if tap(n) { shoot(String(n.prefix(4)), 7); sleep(1) } }
+        app.terminate(); app.launchArguments = ["-shot", "tier"]; app.launch(); sleep(11); shoot("tier", 2)
+        if tap("Put on Plasma") { shoot("put", 5) }; if tap("Put on Matcha") { shoot("matcha", 2) }; if tap("Continue") { shoot("after", 3) }
+        app.terminate(); app.launchArguments = ["-shot", "tier"]; app.launch(); sleep(3); for i in 0..<8 { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap(); log("skip tap \(i)"); usleep(250000) }; shoot("skip", 2)
+        log("done")
+    }
     func testAtom() {
         continueAfterFailure = true
         app.launchArguments = ["-shot", "home", "-dress"]; app.launch(); sleep(7)
