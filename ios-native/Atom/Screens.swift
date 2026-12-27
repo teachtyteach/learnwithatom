@@ -301,7 +301,7 @@ struct RewardsView: View {
             .onAppear(perform: load).onChange(of: model.look) { _, _ in load() }
             .sheet(isPresented: $box) { BoxSheet().presentationDetents([.height(440)]).themed(palette).environmentObject(model) }
             #if DEBUG
-            .navigationDestination(item: $demo) { d in switch d { case "season": SeasonView(); case "badges": BadgesView(); case "themes": RewardListView(cat: RewardCat(id: "theme", name: "Themes", sub: "", have: 0, of: 0, using: "")); default: RewardListView(cat: RewardCat(id: "hat", name: "Hats", sub: "", have: 0, of: 0, using: "")) } }
+            .navigationDestination(item: $demo) { d in switch d { case "season": SeasonView(); case "badges": BadgesView(); case "fire": RewardListView(cat: RewardCat(id: "fire", name: "Boosters", sub: "", have: 0, of: 0, using: "")); case "themes": RewardListView(cat: RewardCat(id: "theme", name: "Themes", sub: "", have: 0, of: 0, using: "")); default: RewardListView(cat: RewardCat(id: "hat", name: "Hats", sub: "", have: 0, of: 0, using: "")) } }
             .onAppear { if !Demo.open.isEmpty { demo = Demo.open; Demo.open = "" } }
             #endif
         }
