@@ -366,11 +366,11 @@ struct UnitPage: View {
 
     var body: some View {
         GeometryReader { g in
-            let f = Fit(g.size), cols = f.wide ? (u.topics.count > 8 ? 5 : 4) : f.big ? 3 : 2, rows = (u.topics.count + cols - 1) / cols
+            let f = Fit(g.size), cols = f.wide ? (u.topics.count > 8 ? 5 : 4) : f.big && u.topics.count > 10 ? 3 : 2, rows = (u.topics.count + cols - 1) / cols
             let head: CGFloat = f.low ? 58 : f.big || f.wide ? 108 : 88, free = g.size.height - head - 78 - CGFloat(rows - 1) * 10, tall = free / CGFloat(max(1, rows))
             VStack(alignment: .leading, spacing: 0) {
                 top(f).frame(height: head, alignment: .top)
-                Group { if tall < 64 { ScrollView { grid(cols, 84).padding(.bottom, 6) }.scrollIndicators(.hidden).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous)) } else { grid(cols, min(f.wide || f.big ? 190 : 136, tall)) } }.placed("tops")
+                Group { if tall < 64 { ScrollView { grid(cols, 84).padding(.bottom, 6) }.scrollIndicators(.hidden).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous)) } else { grid(cols, min(f.big ? 250 : f.wide ? 190 : 136, tall)) } }.placed("tops")
                 Spacer(minLength: 10)
                 test
             }.frame(maxHeight: .infinity, alignment: .top)
@@ -386,20 +386,20 @@ struct UnitPage: View {
         }
     }
     private func grid(_ cols: Int, _ tall: CGFloat) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: cols), spacing: 10) { ForEach(u.topics) { t in tile(t, tall < 98).frame(height: tall) } }
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: cols), spacing: 10) { ForEach(u.topics) { t in tile(t, tall < 98, tall > 150).frame(height: tall) } }
     }
-    private func tile(_ t: Topic, _ low: Bool) -> some View {
+    private func tile(_ t: Topic, _ low: Bool, _ roomy: Bool) -> some View {
         let now = t.id == next && !t.flag, a: Color = t.flag || t.mastered ? palette.btnInk : now ? (palette.world == nil ? palette.bg : palette.night) : palette.ink
         let fill: Color = t.flag ? Tone.peach : t.mastered ? palette.btn : now ? palette.ink : palette.soft, b: Color = t.flag ? .white : t.mastered ? Color(hex: "#c0265c") : now ? palette.band : palette.world == nil ? palette.accent : Color(hex: "#8fe9ff")
         let ink = t.flag ? Tone.ink : a, long = low && t.name.count > 21
         return Button { model.start("practice", t.id) } label: {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .top) {
-                    TopicIcon(id: t.id, a: ink, b: b, width: long ? 34 : low ? 42 : 54); Spacer(minLength: 0)
+                    TopicIcon(id: t.id, a: ink, b: b, width: long ? 34 : low ? 42 : roomy ? 78 : 54); Spacer(minLength: 0)
                     if t.flag { Text("Review").font(.a(13, 800)) } else if t.mastered { Done(size: 22, tick: palette.btn, disk: palette.btnInk) } else if now { Image(systemName: "play.fill").font(.system(size: 11, weight: .black)).foregroundStyle(.white).offset(x: 1).frame(width: 27, height: 27).background(palette.band, in: Circle()) }
                 }
                 Spacer(minLength: 0)
-                Text(t.name).font(.a(long ? 13.5 : 15.5, 800)).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: long)
+                Text(t.name).font(.a(long ? 13.5 : roomy ? 19 : 15.5, 800)).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: long)
                 if !t.mastered, t.have > 0 { GeometryReader { g in ZStack(alignment: .leading) { Capsule().fill(ink.opacity(0.2)); Capsule().fill(ink).frame(width: max(5, g.size.width * CGFloat(t.have) / CGFloat(max(1, t.need)))) } }.frame(height: 5) }
             }.padding(.horizontal, 13).padding(.vertical, long ? 8 : 11).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).foregroundStyle(ink).background(fill, in: RoundedRectangle(cornerRadius: 20, style: .continuous)).contentShape(Rectangle())
         }.buttonStyle(TilePress()).contextMenu { Button { model.start("lesson", t.id) } label: { Label("Open the lesson", systemImage: "book") } }
@@ -461,7 +461,7 @@ struct GamesView: View {
                 Text(h.boss.beat ? "New boss Monday" : where_.map { $0 + " problems" } ?? "8 problems, 3 hearts").font(.a(16, 700))
             }
             .padding(.leading, 20).padding(.vertical, 14).padding(.trailing, f.wide ? 20 : 150).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: f.wide && !f.low ? .topLeading : .leading)
-            .background { RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Tone.coral).overlay(alignment: .bottomTrailing) { BossFace().frame(maxWidth: f.wide && !f.low ? 260 : 150, maxHeight: f.wide && !f.low ? 260 : 150).offset(x: -8, y: f.wide && !f.low ? 34 : 14) }.clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous)) }
+            .background { RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Tone.coral).overlay(alignment: .bottomTrailing) { BossFace().frame(maxWidth: f.wide && !f.low ? 260 : f.big ? 230 : 150, maxHeight: f.wide && !f.low ? 260 : f.big ? 230 : 150).offset(x: -8, y: f.wide && !f.low ? 34 : 14) }.clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous)) }
             .foregroundStyle(Color(hex: "#1c0508")).contentShape(Rectangle())
         }.buttonStyle(TilePress()).accessibilityElement(children: .ignore).accessibilityLabel("Boss of the week: \(h.boss.name)\(h.boss.beat ? ", beaten" : "")").accessibilityAddTraits(.isButton)
     }
@@ -546,7 +546,7 @@ struct LockerView: View {
         VStack(spacing: 0) {
             ViewThatFits(in: .horizontal) { chips(15.5, 15, 7); chips(14.5, 10.5, 5); chips(13, 7.5, 4); chips(11.5, 5, 3) }.frame(maxWidth: .infinity).padding(.vertical, 12)
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100, maximum: 170), spacing: 10)], spacing: 10) { ForEach(items.filter(\.on) + items.filter { !$0.on }.sorted { part($0) > part($1) }) { tile($0) } }.padding(.horizontal, 16).padding(.bottom, 16)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: f.big ? 140 : f.wide && !f.low ? 118 : 100, maximum: 190), spacing: 10)], spacing: 10) { ForEach(items.filter(\.on) + items.filter { !$0.on }.sorted { part($0) > part($1) }) { tile($0) } }.padding(.horizontal, 16).padding(.bottom, 16)
             }.id(cat).scrollIndicators(.hidden).environment(\.patient, true)
         }
         .background { UnevenRoundedRectangle(topLeadingRadius: 28, bottomLeadingRadius: side ? 28 : 0, topTrailingRadius: side ? 0 : 28, style: .continuous).fill(palette.night).ignoresSafeArea(edges: [.bottom, .horizontal]) }

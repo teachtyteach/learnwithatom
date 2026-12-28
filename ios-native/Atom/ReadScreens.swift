@@ -243,7 +243,7 @@ struct LibraryView: View {
                     ScrollView {
                         VStack(spacing: 14) {
                             if books.count > 3 { Picker("Show", selection: $show) { Text("All").tag("all"); Text("Reading").tag("reading"); Text("New").tag("new"); Text("Finished").tag("done") }.pickerStyle(.segmented) }
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 98, maximum: 150), spacing: 16)], alignment: .leading, spacing: 18) { ForEach(list) { b in tile(b) } }
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: UIDevice.current.userInterfaceIdiom == .pad ? 150 : 98, maximum: UIDevice.current.userInterfaceIdiom == .pad ? 210 : 150), spacing: 16)], alignment: .leading, spacing: 18) { ForEach(list) { b in tile(b) } }
                             if list.isEmpty { Text(find.isEmpty ? "Nothing here yet." : "No matches.").foregroundStyle(palette.muted).padding(.top, 30) }
                         }.padding(.vertical, 16).pageSides().frame(maxWidth: 1000).frame(maxWidth: .infinity)
                     }.scrollBounceBehavior(.basedOnSize)
