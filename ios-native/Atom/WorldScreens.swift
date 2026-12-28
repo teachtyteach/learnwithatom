@@ -519,7 +519,7 @@ struct LockerView: View {
                     Canvas { c, s in
                         let m = CGPoint(x: s.width / 2, y: s.height / 2 + 40), k = max(s.height - 80, 230) / 300, shades = palette.world.flatMap { Worlds.all[$0]?.sky ?? ($0 < 0 ? Worlds.page.sky : nil) }?.map { Color(hex: $0) } ?? [palette.bg, palette.surface, palette.soft, palette.hi, palette.hi]
                         for (r, n) in Self.rings { let q = r * k; c.fill(Path(ellipseIn: CGRect(x: m.x - q, y: m.y - q, width: q * 2, height: q * 2)), with: .color(shades[n])) }
-                    }.padding(.top, -170).padding(.horizontal, -40).allowsHitTesting(false)
+                    }.padding(.top, -170).padding(.horizontal, -140).allowsHitTesting(false)
                 }
                 Ellipse().fill(palette.night).frame(width: min(w * 0.62, 280), height: 34).position(x: w / 2, y: foot + 8)
                 Ellipse().fill(palette.band.opacity(0.85)).frame(width: min(w * 0.62, 280), height: 34).position(x: w / 2, y: foot)

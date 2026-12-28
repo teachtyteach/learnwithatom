@@ -7,17 +7,16 @@ import UserNotifications
 final class Notes: ObservableObject {
     struct Note: Equatable { var text: String; var more = 0 }
     @Published private(set) var now: Note?
-    private var line: [Note] = [], running: Task<Void, Never>?, hold = 0.0
+    private var line: [Note] = [], running: Task<Void, Never>?
 
-    /// Several at once become one note: the best one, and how many more. after: let his big moment play first.
-    func say(_ list: [String], after: Double = 0) {
+    /// Several at once become one note: the best one, and how many more.
+    func say(_ list: [String]) {
         guard let first = list.first else { return }
-        hold = after
         line.append(Note(text: first, more: list.count - 1)); if line.count > 2 { line.removeFirst(line.count - 2) }
         if running == nil { running = Task { await run() } }
     }
-    private func run() async {
-        if hold > 0 { try? await Task.sleep(for: .seconds(hold)); hold = 0; if Task.isCancelled { return } }
+    private func run(after: Double = 0) async {
+        if after > 0 { try? await Task.sleep(for: .seconds(after)) }
         while !line.isEmpty, !Task.isCancelled {
             let n = line.removeFirst(); withAnimation(.spring(duration: 0.35, bounce: 0.18)) { now = n }
             UIAccessibility.post(notification: .announcement, argument: n.text)
@@ -25,7 +24,13 @@ final class Notes: ObservableObject {
             if now == n { withAnimation(.easeOut(duration: 0.25)) { now = nil } }
             try? await Task.sleep(for: .seconds(0.3))
         }
-        running = nil
+        if !Task.isCancelled { running = nil }
+    }
+    /// His big moment plays first. Anything waiting to be said comes after it.
+    func wait(_ seconds: Double) {
+        guard now != nil || !line.isEmpty else { return }
+        running?.cancel(); if let n = now { line.insert(n, at: 0); now = nil }
+        running = Task { await run(after: seconds) }
     }
     func hide() { withAnimation(.easeOut(duration: 0.2)) { now = nil } }
     func clear() { running?.cancel(); running = nil; line = []; now = nil }
@@ -114,7 +119,7 @@ final class AppModel: ObservableObject {
         guard let v else { return }
         voice.hush()
         for s in v.sounds ?? [] { sound.play(s); if prefs.haptics { Haptic.play(s) } }
-        notes.say((v.toasts ?? []).compactMap(\.first), after: v.screen == "result" ? 3.4 : 0)
+        notes.say((v.toasts ?? []).compactMap(\.first)); if v.screen == "result" { notes.wait(3.4) }
         if let c = v.celeb { celebration = c }
         if v.screen == "none" { session = nil; refresh() } else { lastSession = v; session = v }
     }
