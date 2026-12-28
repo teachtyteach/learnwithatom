@@ -301,7 +301,7 @@ struct LibraryView: View {
     private func tile(_ b: BookInfo) -> some View {
         Button { model.open(b.id) } label: {
             VStack(alignment: .leading, spacing: 5) {
-                BookCover(b: b).overlay(alignment: .topTrailing) { if b.state == "done" { Image(systemName: "checkmark.circle.fill").font(.title3).symbolRenderingMode(.palette).foregroundStyle(.white, palette.good).padding(5) } }
+                BookCover(b: b).overlay(alignment: .bottomTrailing) { if b.state == "done" { Image(systemName: "checkmark.circle.fill").font(.title3).symbolRenderingMode(.palette).foregroundStyle(.white, palette.good).padding(5) } }
                 Text(b.title).font(.a(13, 700)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
                 Bar(value: Double(b.pct) / 100, color: palette.accent, height: 4)
             }.contentShape(Rectangle())

@@ -386,16 +386,16 @@ struct UnitPage: View {
         }
     }
     private func grid(_ cols: Int, _ tall: CGFloat) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: cols), spacing: 10) { ForEach(u.topics) { t in tile(t).frame(height: tall) } }
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: cols), spacing: 10) { ForEach(u.topics) { t in tile(t, tall < 98).frame(height: tall) } }
     }
-    private func tile(_ t: Topic) -> some View {
+    private func tile(_ t: Topic, _ low: Bool) -> some View {
         let now = t.id == next && !t.flag, a: Color = t.flag || t.mastered ? palette.btnInk : now ? (palette.world == nil ? palette.bg : palette.night) : palette.ink
         let fill: Color = t.flag ? Tone.peach : t.mastered ? palette.btn : now ? palette.ink : palette.soft, b: Color = t.flag ? .white : t.mastered ? Color(hex: "#c0265c") : now ? palette.band : palette.world == nil ? palette.accent : Color(hex: "#8fe9ff")
         let ink = t.flag ? Tone.ink : a
         return Button { model.start("practice", t.id) } label: {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .top) {
-                    TopicIcon(id: t.id, a: ink, b: b, width: 54); Spacer(minLength: 0)
+                    TopicIcon(id: t.id, a: ink, b: b, width: low ? 42 : 54); Spacer(minLength: 0)
                     if t.flag { Text("Review").font(.a(13, 800)) } else if t.mastered { Done(size: 22, tick: palette.btn, disk: palette.btnInk) } else if now { Image(systemName: "play.fill").font(.system(size: 11, weight: .black)).foregroundStyle(.white).offset(x: 1).frame(width: 27, height: 27).background(palette.band, in: Circle()) }
                 }
                 Spacer(minLength: 0)
@@ -513,13 +513,13 @@ struct LockerView: View {
     }
     private var stage: some View {
         GeometryReader { g in
-            let w = g.size.width, h = g.size.height, foot = h - 34, tall = min(h * 0.86, 330)
+            let w = g.size.width, h = g.size.height, foot = h - 34, tall = min(h * 0.86, h - 42, 330)
             ZStack {
                 if palette.world != nil || !palette.picture {
                     Canvas { c, s in
-                        let m = CGPoint(x: s.width / 2, y: s.height * 0.5), k = max(s.height, 230) / 300, shades = palette.world.flatMap { Worlds.all[$0]?.sky ?? ($0 < 0 ? Worlds.page.sky : nil) }?.map { Color(hex: $0) } ?? [palette.bg, palette.surface, palette.soft, palette.hi, palette.hi]
+                        let m = CGPoint(x: s.width / 2, y: s.height / 2 + 40), k = max(s.height - 80, 230) / 300, shades = palette.world.flatMap { Worlds.all[$0]?.sky ?? ($0 < 0 ? Worlds.page.sky : nil) }?.map { Color(hex: $0) } ?? [palette.bg, palette.surface, palette.soft, palette.hi, palette.hi]
                         for (r, n) in Self.rings { let q = r * k; c.fill(Path(ellipseIn: CGRect(x: m.x - q, y: m.y - q, width: q * 2, height: q * 2)), with: .color(shades[n])) }
-                    }.padding(.top, -90).padding(.horizontal, -40).allowsHitTesting(false)
+                    }.padding(.top, -170).padding(.horizontal, -40).allowsHitTesting(false)
                 }
                 Ellipse().fill(palette.night).frame(width: min(w * 0.62, 280), height: 34).position(x: w / 2, y: foot + 8)
                 Ellipse().fill(palette.band.opacity(0.85)).frame(width: min(w * 0.62, 280), height: 34).position(x: w / 2, y: foot)

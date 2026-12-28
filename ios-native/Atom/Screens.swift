@@ -21,7 +21,7 @@ struct MissionCard: View {
         let done = m.1 >= m.2
         return HStack(spacing: 10) {
             Image(systemName: done ? "checkmark.circle.fill" : "circle").foregroundStyle(done ? palette.good : palette.muted.opacity(0.6)).contentTransition(.symbolEffect(.replace))
-            Text(m.0).font(.a(15, 550)).lineLimit(1).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 4)
+            Text(m.0).font(.a(15, 550)).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true); Spacer(minLength: 4)
             Text(done ? "Done" : "\(m.1.formatted())/\(m.2.formatted())").font(.a(13, 550).monospacedDigit()).foregroundStyle(done ? palette.good : palette.muted).fixedSize()
         }.frame(maxHeight: fill ? .infinity : nil).accessibilityElement(children: .combine)
     }

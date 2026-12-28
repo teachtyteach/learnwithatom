@@ -1,7 +1,7 @@
 /* What the native reading screens talk to. Lives inside Atom Reading's own code, so ranks, goals, seasons and rewards are the website's. */
 globalThis.NATR = (function () {
   var out = { toasts: [], celeb: null }, books = [], opened = null;
-  var PHOTO = { stem: 1, season: 1 };
+  var PHOTO = { stem: 1, season: 1 }; if (__TN.auto) __TN.auto = "Worlds";
   toast = function (m) { out.toasts.push(String(m)); };
   toastQ = function (m) { m = String(m); if (/^Season reward|^Event reward|^New unlocks/.test(m) && /(bar|bars|bookmark|frame|cover|covers|bookplate|look|flair|ambience|card|backdrop|effect|icon)$/i.test(m)) return; if (/^Quest done/.test(m)) return; out.toasts.push(m); };
   toastLater = function (m) { toastQ(m); };

@@ -9074,7 +9074,7 @@ var WorldArt = (function () {
     if (n === 6) {
       rings(x, y); stars(G);
       L.push(['l', line([[x - 1.05 * S, y + .98 * S], [x - .4 * S, y + .374 * S]]), p.b, r1(lw * .9)], ['l', line([[x - .2 * S, y + .187 * S], [x + .95 * S, y - .887 * S]]), '#ffffff', r1(lw * .72), 1, [r1(S * .01), r1(S * .075)]]);
-      k = Math.min(1, (y - B.top) / (.9 * S)); L.push(['l', line([[x - 1.02 * S * k, y - .95 * S * k], [x + .92 * S, y + .857 * S]]), p.a, r1(lw)]); spot(x, y); hills(); at = [x - .47 * S, y + .44 * S, .52, 47];
+      k = Math.min(1, Math.max(.3, (y - B.top - lw * 2.5) / (.95 * S))); L.push(['l', line([[x - 1.02 * S * k, y - .95 * S * k], [x + .92 * S, y + .857 * S]]), p.a, r1(lw)]); spot(x, y); hills(); at = [x - .47 * S, y + .44 * S, .52, 47];
     } else if (n === 1) {
       var hy = G + S * .02, by = y + S * .2, u = S * .15; rings(x, hy, 1.04); stars(G);
       hills();

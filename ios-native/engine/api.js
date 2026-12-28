@@ -30,7 +30,7 @@ var NAT = (function () {
   var SKIP = /^(LS|Robots|DoNow|DNWeek|Own|Combo) ?/;
   function parts(req) { req = String(req); return req.indexOf('Either ') === 0 ? req.slice(7).split('|') : [req]; }
   function usable(cat, it) { if (cat === 'theme' && (it[3] === 'Photo' || it[0] === 'stem' || it[0] === 'season')) return false; if (!it[2]) return true; var p = parts(it[2]).filter(function (r) { return !SKIP.test(r); }); if (!p.length) return false; if (/^Secret /.test(p[0]) || isSecretItem(it)) return unlocked(it); return true; }
-  function label(it) { if (!it[2]) return ''; var r = parts(it[2]).filter(function (x) { return !SKIP.test(x); })[0]; try { return strip(reqLabel(r)).replace(/^\d+ (?=[A-Z])/, '').replace('Unlock it in Atom Reading', 'Earn it in Reading'); } catch (e) { return r; } }
+  function label(it) { if (!it[2]) return ''; var r = parts(it[2]).filter(function (x) { return !SKIP.test(x); })[0]; try { return strip(reqLabel(r)).replace(/^\d+ (?=[A-Z])/, '').replace('Unlock it in Atom Reading', 'Earn it in Reading').replace(/^Reach level (\d+) in a (.+) season$/, '$2 pass, level $1').replace('Triangles, Similarity & Congruence', 'Triangles'); } catch (e) { return r; } }
   var ART = { hat: 1, face: 1, neck: 1, atomc: 1, stamp: 1, fire: 1 };
   function bare(id) { return String(id).replace(/^[mr]_/, ''); }
   function item(cat, it) {

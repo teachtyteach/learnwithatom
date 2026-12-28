@@ -677,102 +677,6 @@ window.AtomMedal = (function () {
 window.atomSoon = function (f) { var S = window.atomSoon; if (!S.n) { S.n = 0; } if (S.n < 12) { S.n++; if (!S.t) { S.t = 1; requestAnimationFrame(function () { S.t = 0; S.n = 0; }); } queueMicrotask(f); } else requestAnimationFrame(f); };
 
 ;
-/* ===================== Book worlds (Dec 28 2026): in Atom Reading every book opens onto a place =====================
-   Made the same way as WorldArt in Math (same box, same shape list), so the website and the iPhone app draw the same picture.
-   PageArt.pick(id) says which place a book gets. Only add places at the end. */
-var PageArt = (function () {
-  'use strict';
-  var P = [
-    { name: 'Snow trail', band: '#2f5f9c', sky: ['#0e1d38', '#15294d', '#1d3b69', '#2b558c', '#4a7fbd', '#9ac5ee', '#eef7ff'], hill: ['#14284a', '#0a1428'], a: '#ffb45e', b: '#eef7ff' },
-    { name: 'Lighthouse', band: '#14838c', sky: ['#04232c', '#073541', '#0b4e5c', '#10717e', '#23a4a8', '#80dcd0', '#e6fbf1'], hill: ['#063741', '#02161b'], a: '#ff7a5c', b: '#ffffff' },
-    { name: 'City', band: '#7a33b5', sky: ['#1e0c3e', '#2f125b', '#481b80', '#6d2ba8', '#a34cd2', '#e68be1', '#ffdaed'], hill: ['#33135f', '#13062b'], a: '#ffd34d', b: '#ffffff' },
-    { name: 'Desert', band: '#d25a24', sky: ['#34100a', '#551a0f', '#842b14', '#bb471c', '#ee7a35', '#ffb56b', '#ffe9c7'], hill: ['#6b2311', '#220804'], a: '#ffd34d', b: '#ffffff' },
-    { name: 'Forest', band: '#2a8f43', sky: ['#07240f', '#0c3819', '#145326', '#1f7a38', '#46ab55', '#a6dd86', '#f0fbcf'], hill: ['#0d3d1b', '#041509'], a: '#ffb45e', b: '#ffffff' },
-    { name: 'Far planet', band: '#4a40b4', sky: ['#0c0b2e', '#14124b', '#201c6e', '#362f9b', '#6056d1', '#a8a0f6', '#edeaff'], hill: ['#1b185f', '#080720'], a: '#7df0d0', b: '#ffffff' },
-    { name: 'Castle', band: '#c23a74', sky: ['#2e0820', '#4a0d33', '#74144c', '#a8256a', '#e0508a', '#ff9cae', '#ffe3d6'], hill: ['#5a113e', '#1c0413'], a: '#ffd34d', b: '#ffffff' }
-  ];
-  var R = Math.round, r1 = function (v) { return R(v * 10) / 10; }, PI = Math.PI;
-  function poly(p) { var o = []; p.forEach(function (q, i) { o.push(i ? 'L' : 'M', r1(q[0]), r1(q[1])); }); o.push('Z'); return o; }
-  function line(p) { var o = []; p.forEach(function (q, i) { o.push(i ? 'L' : 'M', r1(q[0]), r1(q[1])); }); return o; }
-  function box4(x, y, w, h) { return poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]); }
-  function rnd(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
-  function pick(id) { var h = 7, s = String(id || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h % P.length; }
-
-  function scene(n, B) {
-    n = P[+n] ? +n : 0; var p = P[n], w = B.w, h = B.h, S = B.s, x = B.fx, y = B.fy, G = B.ground, L = [], at, g = rnd(19 + n * 31), i;
-    var F = function (path, c, o) { L.push(o == null ? ['f', path, c] : ['f', path, c, o]); }, D = function (path, c, lw, o, d) { L.push(['l', path, c, r1(lw), o == null ? 1 : o].concat(d ? [d] : [])); }, C = function (a, b, r, c, o) { L.push(o == null ? ['c', r1(a), r1(b), r1(r), c] : ['c', r1(a), r1(b), r1(r), c, o]); };
-    var rings = function (cx, cy, m) { [2.5, 1.86, 1.34, .92, .58, .31].forEach(function (f, j) { C(cx, cy, f * S * (m || 1), p.sky[j + 1]); }); };
-    var stars = function (lim) { var m = R(w * lim / 8000); for (var j = 0; j < m; j++) { var sx = g() * w, sy = g() * lim * .95, sr = [1, 1.4, 2][R(g() * 2)]; if (sx < B.tx && sy < B.top && sy > B.ty || Math.hypot(sx - x, sy - y) < S * .95) continue; C(sx, sy, sr, '#ffffff', .8); } };
-    var hills = function () { var a = S * .34, y1 = G, y2 = G + S * .15;
-      F(['M', 0, r1(y1 + a * .1), 'C', r1(w * .2), r1(y1 - a * .35), r1(w * .34), r1(y1 + a * .42), r1(w * .55), r1(y1 + a * .16), 'C', r1(w * .74), r1(y1 - a * .1), r1(w * .86), r1(y1 - a * .3), w, r1(y1 - a * .12), 'L', w, h, 'L', 0, h, 'Z'], p.hill[0]);
-      F(['M', 0, r1(y2 + a * .1), 'C', r1(w * .22), r1(y2 - a * .28), r1(w * .36), r1(y2 + a * .22), r1(w * .58), r1(y2 - a * .02), 'C', r1(w * .76), r1(y2 - a * .2), r1(w * .88), r1(y2 + a * .05), w, r1(y2 - a * .16), 'L', w, h, 'L', 0, h, 'Z'], p.hill[1]); };
-    var pine = function (cx, by, t, c) { for (var j = 0; j < 3; j++) { var q = t * (.5 - j * .12), top = by - t * (.42 + j * .29); F(poly([[cx - q * .62, by - t * (.12 + j * .25)], [cx, top - t * .06], [cx + q * .62, by - t * (.12 + j * .25)]]), c); } F(box4(cx - t * .035, by - t * .14, t * .07, t * .16), c); };
-    var peak = function (cx, by, t, c, cap) { var a = t * .78; F(poly([[cx - a, by], [cx, by - t], [cx + a, by]]), c); if (cap) F(poly([[cx - a * .3, by - t * .7], [cx, by - t], [cx + a * .3, by - t * .7], [cx + a * .13, by - t * .62], [cx, by - t * .72], [cx - a * .14, by - t * .6]]), cap); };
-    var low = G + S * .06, u;
-
-    if (n === 0) {
-      rings(x, y); stars(G);
-      peak(x - S * .98, low, S * .74, p.sky[2], p.sky[5]); peak(x + S * .78, low, S * .92, p.sky[2], p.sky[5]); peak(x - S * .22, low, S * .56, p.sky[3], p.b);
-      F(box4(0, low, w, h - low), p.hill[0]); for (i = -7; i <= 9; i++) pine(x + i * S * .235 + (g() - .5) * S * .07, low + S * .05, S * (.2 + g() * .1), p.hill[0]);
-      hills(); u = S * .25; var cx = x + S * .5, cy = G + S * .1;
-      F(box4(cx - u * .62, cy - u * .62, u * 1.24, u * .72), p.hill[1]); F(poly([[cx - u * .82, cy - u * .58], [cx, cy - u * 1.18], [cx + u * .82, cy - u * .58]]), p.b); F(box4(cx + u * .3, cy - u * 1.16, u * .17, u * .4), p.hill[1]); F(box4(cx - u * .4, cy - u * .42, u * .3, u * .3), p.a); F(box4(cx + u * .08, cy - u * .42, u * .26, u * .5), p.a, .35);
-      pine(x - S * .62, G + S * .2, S * .42, p.hill[1]); pine(x - S * .86, G + S * .16, S * .3, p.hill[1]);
-      at = [x - S * .12, y + S * .06, .5, 34];
-    } else if (n === 1) {
-      rings(x, y); stars(y + S * .4); var W0 = G - S * .16;
-      F(box4(0, W0, w, h - W0), p.sky[2]); for (i = 0; i < 13; i++) { var wy = W0 + S * (.05 + g() * .3), wx = g() * w, ww = S * (.12 + g() * .3); D(line([[wx, wy], [wx + ww, wy]]), i % 3 ? p.sky[3] : p.sky[4], S * .018); }
-      u = S * .3; var lx = x - S * .78, ly = W0 + S * .1; F(['M', r1(lx - u * 1.5), r1(ly + u * .3), 'Q', r1(lx - u * .9), r1(ly - u * .5), r1(lx), r1(ly - u * .42), 'Q', r1(lx + u), r1(ly - u * .4), r1(lx + u * 1.6), r1(ly + u * .3), 'Z'], p.hill[0]);
-      F(poly([[lx, ly - u * 2.55], [lx + S * 2.4, ly - u * 3.6], [lx + S * 2.4, ly - u * 1.3]]), '#fff6c8', .3);
-      F(poly([[lx - u * .3, ly - u * .35], [lx - u * .19, ly - u * 2.3], [lx + u * .19, ly - u * 2.3], [lx + u * .3, ly - u * .35]]), '#ffffff'); [.75, 1.4].forEach(function (k) { var a = .3 - k * .054, b = .3 - (k + .32) * .054; F(poly([[lx - u * a, ly - u * (.35 + k)], [lx - u * b, ly - u * (.67 + k)], [lx + u * b, ly - u * (.67 + k)], [lx + u * a, ly - u * (.35 + k)]]), p.a); });
-      F(box4(lx - u * .27, ly - u * 2.36, u * .54, u * .1), p.hill[1]); F(box4(lx - u * .15, ly - u * 2.72, u * .3, u * .37), '#ffe27a'); F(poly([[lx - u * .26, ly - u * 2.7], [lx, ly - u * 3.02], [lx + u * .26, ly - u * 2.7]]), p.a);
-      var bx = x + S * .52, b0 = W0 + S * .16; F(poly([[bx - u * .5, b0], [bx + u * .5, b0], [bx + u * .32, b0 + u * .24], [bx - u * .34, b0 + u * .24]]), p.a); F(poly([[bx - u * .02, b0 - u * .1], [bx - u * .02, b0 - u * 1.15], [bx + u * .5, b0 - u * .1]]), '#ffffff'); F(poly([[bx - u * .1, b0 - u * .1], [bx - u * .1, b0 - u * .95], [bx - u * .44, b0 - u * .1]]), p.sky[5]);
-      hills(); at = [x + S * .02, y + S * .02, .5, 40];
-    } else if (n === 2) {
-      rings(x, y); stars(G);
-      var row = function (by, c, hi, wide, lit, seed) { var q = rnd(seed), px = -S * .1; while (px < w + S * .1) { var bw = S * wide * (.7 + q() * .7), bh = S * hi * (.45 + q() * .6), d = Math.abs(px + bw / 2 - x) / S; if (d < .55) bh *= .55 + d * .5; F(box4(px, by - bh, bw + 1, bh + S * .4), c); if (q() > .6) F(box4(px + bw * .46, by - bh - S * .12, bw * .07, S * .13), c); if (q() > .72) F(poly([[px + bw * .12, by - bh], [px + bw * .5, by - bh - S * .1], [px + bw * .88, by - bh]]), c);
-          if (lit) for (var a = 0; a < 4; a++) for (var b = 0; b < 8; b++) { if (q() > .42) continue; var wx = px + bw * (.16 + a * .2), wy = by - bh + S * (.05 + b * .072); if (wy < by - S * .03) F(box4(wx, wy, bw * .1, S * .032), p.a, .92); } px += bw; } };
-      row(low, p.sky[2], 1.05, .24, 0, 5); row(low + S * .03, p.hill[0], .72, .27, 1, 23); hills();
-      at = [x - S * .04, y - S * .02, .5, 38];
-    } else if (n === 3) {
-      rings(x, y); stars(y);
-      var mesa = function (cx, by, a, t, c) { F(poly([[cx - a, by], [cx - a * .74, by - t * .7], [cx - a * .6, by - t], [cx + a * .52, by - t], [cx + a * .68, by - t * .66], [cx + a, by]]), c); };
-      mesa(x - S * .95, low, S * .5, S * .62, p.sky[2]); mesa(x + S * .92, low, S * .62, S * .46, p.sky[2]); mesa(x + S * .3, low, S * .22, S * .4, p.sky[3]); D(line([[x - S * 1.3, low - S * .3], [x - S * .62, low - S * .3]]), p.sky[3], S * .03); D(line([[x + S * .42, low - S * .22], [x + S * 1.4, low - S * .22]]), p.sky[3], S * .025);
-      F(['M', 0, r1(low - S * .04), 'Q', r1(x - S * .5), r1(low - S * .2), r1(x + S * .1), r1(low), 'Q', r1(x + S * .8), r1(low + S * .1), w, r1(low - S * .06), 'L', w, h, 'L', 0, h, 'Z'], p.sky[3]);
-      hills(); var cac = function (kx, by, t, c) { D(line([[kx, by], [kx, by - t]]), c, t * .2); D(['M', r1(kx), r1(by - t * .34), 'Q', r1(kx - t * .34), r1(by - t * .34), r1(kx - t * .34), r1(by - t * .7)], c, t * .15); D(['M', r1(kx), r1(by - t * .22), 'Q', r1(kx + t * .32), r1(by - t * .22), r1(kx + t * .32), r1(by - t * .56)], c, t * .15); };
-      cac(x + S * .58, G + S * .16, S * .46, p.hill[1]); cac(x - S * .7, G + S * .12, S * .3, p.hill[1]); at = [x - S * .1, y + S * .02, .5, 40];
-    } else if (n === 4) {
-      rings(x, y); stars(y);
-      F(box4(0, low - S * .02, w, h - low), p.sky[2]); for (i = -9; i <= 9; i++) pine(x + i * S * .21 + (g() - .5) * S * .1, low, S * (.42 + g() * .22), p.sky[2]); F(box4(0, low + S * .05, w, h - low), p.hill[0]); for (i = -8; i <= 8; i++) if (Math.abs(i) > 1) pine(x + i * S * .27 + (g() - .5) * S * .1, low + S * .07, S * (.5 + g() * .24), p.hill[0]);
-      hills(); u = S * .34; var tx = x + S * .04, ty = G + S * .15; F(poly([[tx - u * .85, ty], [tx, ty - u * .98], [tx + u * .85, ty]]), p.a); F(poly([[tx - u * .3, ty], [tx, ty - u * .72], [tx + u * .3, ty]]), '#fff0b8'); D(line([[tx - u * .1, ty - u * 1.1], [tx, ty - u * .96], [tx + u * .1, ty - u * 1.1]]), p.hill[1], u * .07);
-      pine(x - S * .74, G + S * .22, S * .78, p.hill[1]); pine(x + S * .8, G + S * .2, S * .68, p.hill[1]); at = [x + S * .02, y - S * .06, .48, 30];
-    } else if (n === 5) {
-      stars(G); [2.5, 1.86, 1.34].forEach(function (f, j) { C(x, y, f * S, p.sky[j + 1]); }); C(x, y, S * .56, p.sky[4]); F(['M', r1(x - S * .54), r1(y - S * .14), 'Q', r1(x), r1(y - S * .02), r1(x + S * .54), r1(y - S * .14), 'Q', r1(x + S * .57), r1(y), r1(x + S * .5), r1(y + S * .24), 'Q', r1(x), r1(y + S * .38), r1(x - S * .5), r1(y + S * .24), 'Q', r1(x - S * .57), r1(y), r1(x - S * .54), r1(y - S * .14), 'Z'], p.sky[5]);
-      C(x - S * .2, y - S * .34, S * .07, p.sky[5]); C(x + S * .2, y + S * .42, S * .05, p.sky[5]); D(['M', r1(x - S * .52), r1(y + S * .2), 'C', r1(x - S * 1.2), r1(y + S * .5), r1(x - S * .6), r1(y + S * .56), r1(x + S * .1), r1(y + S * .22), 'C', r1(x + S * .9), r1(y - S * .16), r1(x + S * 1.2), r1(y - S * .52), r1(x + S * .5), r1(y - S * .3)], p.b, S * .05);
-      var mx = x - S * .86, my = y - S * .5, mr = S * .11; if (!(mx - mr < B.tx && my - mr < B.top)) C(mx, my, mr, p.a); C(x + S * .92, y + S * .5, S * .15, p.sky[5]); C(x + S * .88, y + S * .46, S * .035, p.sky[4]); hills();
-      [[-.7, .08, .12], [.2, .16, .16], [.72, .06, .09]].forEach(function (c) { var a = c[2] * S, ex = x + c[0] * S, ey = G + c[1] * S, k = .5523, b = a * .3; F(['M', r1(ex - a), r1(ey), 'C', r1(ex - a), r1(ey - b * k), r1(ex - a * k), r1(ey - b), r1(ex), r1(ey - b), 'C', r1(ex + a * k), r1(ey - b), r1(ex + a), r1(ey - b * k), r1(ex + a), r1(ey), 'C', r1(ex + a), r1(ey + b * k), r1(ex + a * k), r1(ey + b), r1(ex), r1(ey + b), 'C', r1(ex - a * k), r1(ey + b), r1(ex - a), r1(ey + b * k), r1(ex - a), r1(ey), 'Z'], p.sky[2]); });
-      at = [x - S * .52, y + S * .72, .48, 52];
-    } else {
-      rings(x, y); stars(y);
-      var kx = x + S * .16, ky = low - S * .06; F(['M', r1(kx - S * 1.5), r1(low + S * .2), 'C', r1(kx - S * .8), r1(low + S * .1), r1(kx - S * .7), r1(ky - S * .02), r1(kx - S * .34), r1(ky), 'L', r1(kx + S * .42), r1(ky), 'C', r1(kx + S * .8), r1(ky + S * .02), r1(kx + S * .9), r1(low + S * .1), r1(kx + S * 1.6), r1(low + S * .2), 'Z'], p.sky[2]);
-      var tower = function (dx, a, t, c) { var q = kx + dx * S; a *= S; t *= S; F(box4(q - a, ky - t, a * 2, t + S * .04), c); F(poly([[q - a * 1.4, ky - t], [q, ky - t - a * 2.7], [q + a * 1.4, ky - t]]), p.a); D(line([[q, ky - t - a * 2.6], [q, ky - t - a * 3.6]]), p.hill[1], S * .012); F(poly([[q, ky - t - a * 3.6], [q + a * 1.1, ky - t - a * 3.25], [q, ky - t - a * 2.95]]), p.b); F(box4(q - a * .26, ky - t * .72, a * .52, a * .8), '#ffe27a'); };
-      F(box4(kx - S * .3, ky - S * .3, S * .68, S * .34), p.hill[0]); for (i = 0; i < 6; i++) F(box4(kx - S * .3 + i * S * .122, ky - S * .36, S * .066, S * .07), p.hill[0]);
-      tower(-.32, .085, .46, p.hill[0]); tower(.4, .085, .42, p.hill[0]); tower(.04, .11, .62, p.hill[1]); F(['M', r1(kx - S * .03), r1(ky + S * .03), 'L', r1(kx - S * .03), r1(ky - S * .08), 'Q', r1(kx + S * .04), r1(ky - S * .18), r1(kx + S * .11), r1(ky - S * .08), 'L', r1(kx + S * .11), r1(ky + S * .03), 'Z'], '#ffe27a');
-      hills(); pine(x - S * .8, G + S * .16, S * .4, p.hill[1]); at = [x - S * .5, y + S * .1, .48, 40];
-    }
-    return { base: p.sky[0], list: L, atom: { x: r1(at[0]), y: r1(at[1]), size: r1(at[2] * S), rot: at[3], front: true } };
-  }
-  function dd(p) { return p.join(' '); }
-  function svg(list, w, h) {
-    return '<svg aria-hidden="true" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" stroke-linecap="round" stroke-linejoin="round">' + list.map(function (s) {
-      if (s[0] === 'c') return '<circle cx="' + s[1] + '" cy="' + s[2] + '" r="' + s[3] + '" fill="' + s[4] + '"' + (s[5] != null ? ' opacity="' + s[5] + '"' : '') + '/>';
-      if (s[0] === 'f') return '<path d="' + dd(s[1]) + '" fill="' + s[2] + '"' + (s[3] != null ? ' opacity="' + s[3] + '"' : '') + '/>';
-      return '<path d="' + dd(s[1]) + '" fill="none" stroke="' + s[2] + '" stroke-width="' + s[3] + '"' + (s[4] != null ? ' opacity="' + s[4] + '"' : '') + (s[5] ? ' stroke-dasharray="' + s[5].join(' ') + '"' : '') + '/>';
-    }).join('') + '</svg>';
-  }
-  return { P: P, scene: scene, pick: pick, svg: svg };
-})();
-
-;
 
 (() => {
 "use strict";
@@ -4647,7 +4551,10 @@ async function openClass() {
 $("#pgGo").onclick = pgSearch; $("#pgQ").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); pgSearch(); } }); $("#pgQ").addEventListener("input", () => { if (!$("#pgQ").value.trim()) pgReset(); });
 $("#classBtn").onclick = openClass; $("#classCard").onclick = openClass; $("#classCard2").onclick = openClass; $("#classBtn2").onclick = openClass;
 
-const WHATS_VER = "2026-12-23"/*ATOM-SHARED:V*/+".atom5"/*/ATOM-SHARED:V*/, WHATS = [
+const WHATS_VER = "2026-12-23"/*ATOM-SHARED:V*/+".atom6"/*/ATOM-SHARED:V*/, WHATS = [
+  ["Every book is a world", "Atom Reading has a whole new look. Each book opens onto its own place, with one big button to keep reading."],
+  ["Your own locker", "Try on boosters, hats, glasses and scenes, and see them on Atom right away. Everything else is under All rewards."],
+  ["Tap the flame", "Your goal, missions, season and mystery box are all in one spot now."],
   ["Atom opens faster", "Atom now starts up much quicker, most of all on Chromebooks."],
   ["PDFs work again", "Adding a PDF opens it like it should."],
   ["Easier to read", "Clearer text on bright themes, a tidier chapter list, and your recent books fit on Chromebook screens."],
@@ -6283,155 +6190,7 @@ function openWrapped() {
 }
 /*END-BREAK*/
 
-/*PAGES*/
-/* ===================== Book worlds on the Reading website (Dec 28 2026) =====================
-   The same look as Atom Math (WORLDS.md). Every book opens onto a place (PageArt). Home, Locker and Me are new screens.
-   Books is the old library. The old Rewards and Stats screens are behind "All rewards" and "More stats". Lives inside Reading's own code. */
-(function () {
-  if (!window.PageArt) return; const A = PageArt, R = document.documentElement, $1 = (s, r) => (r || document).querySelector(s), esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  R.classList.add("wpages");
-  const hx = c => { c = c.replace("#", ""); if (c.length < 6) c = c.replace(/(.)/g, "$1$1"); return [0, 2, 4].map(i => parseInt(c.substr(i, 2), 16)); }, mix = (a, b, k) => { a = hx(a); b = hx(b); return "#" + a.map((v, i) => ("0" + Math.round(v + (b[i] - v) * k).toString(16)).slice(-2)).join(""); };
-  const isWorld = () => settings.theme === "auto", first = () => lib.length ? libSorted()[0] : null;
-  const now = () => { let m = null; if (document.body.dataset.screen === "reader" && bookId) m = lib.find(x => x.id === bookId); m = m || first(); return m ? A.pick(m.title) : 0; };
 
-  /* ---------- colors ---------- */
-  const PROPS = ["--bg", "--surface", "--ink", "--muted", "--line", "--btn", "--btn-ink", "--focus", "--w-night", "--w-soft", "--w-hi", "--w-band"], dark = () => { const m = getComputedStyle(R).getPropertyValue("--bg").trim(); if (!/^#/.test(m)) return true; const c = hx(m); return c[0] * .3 + c[1] * .59 + c[2] * .11 < 120; };
-  function tokens() {
-    const w = isWorld(), n = now(), p = A.P[n], set = (k, v) => R.style.setProperty(k, v); R.dataset.world = w ? "b" + n : "off";
-    if (!w) { PROPS.forEach(k => R.style.removeProperty(k)); if (R.dataset.theme === "world") delete R.dataset.theme; const d = dark(); R.classList.toggle("w-dark", d); if (!ACCENTS[settings.accent]) R.style.removeProperty("--accent"); else set("--focus", R.style.getPropertyValue("--accent")); return; }
-    R.classList.add("w-dark"); R.dataset.theme = "world"; R.style.colorScheme = "dark";
-    set("--bg", p.sky[0]); set("--surface", p.sky[1]); set("--ink", "#ffffff"); set("--muted", mix(p.sky[5], "#ffffff", .62)); set("--line", p.sky[2]); set("--btn", "#ff9a4d"); set("--btn-ink", p.hill[1]);
-    const a = ACCENTS[settings.accent]; set("--accent", a ? a[1] : "#ff9a4d"); set("--focus", a ? a[1] : "#ff9a4d"); set("--w-night", p.hill[1]); set("--w-soft", p.sky[2]); set("--w-hi", p.sky[3]); set("--w-band", p.band);
-    const m = $1('meta[name="theme-color"]'); if (m) m.content = p.sky[0];
-  }
-  const t0 = applyTheme; applyTheme = function () { R.style.colorScheme = ""; t0.apply(this, arguments); try { tokens(); } catch (e) { console.error(e); } setTimeout(tokens, 40); };
-
-  /* ---------- pictures ---------- */
-  const back = document.createElement("div"); back.id = "wback"; back.setAttribute("aria-hidden", "true"); document.body.insertBefore(back, document.body.firstChild);
-  const photo = () => { if (isWorld()) return null; try { for (const q of [getComputedStyle(R, "::before"), getComputedStyle(document.body), getComputedStyle(document.body, "::before"), getComputedStyle(R)]) { const i = q.backgroundImage, k = i.search(/url\(/); if (k >= 0 && /cover/.test(q.backgroundSize)) return { image: i.slice(k), pos: q.backgroundPosition.split(/,\s*/).pop() }; } } catch (e) {} return null; };
-  function pal(n) { if (isWorld()) return null; const c = getComputedStyle(R), g = k => c.getPropertyValue(k).trim(), bg = g("--bg"), ac = g("--accent"), ink = g("--ink"); if (![bg, ac, ink].every(x => /^#[0-9a-f]{3,6}$/i.test(x))) return null; const d = dark(), P = A.P[n]; return { name: P.name, band: ac, sky: [0, .06, .13, .22, .36, .55, .78].map(k => mix(bg, ac, k)), hill: [mix(bg, d ? "#000000" : ac, d ? .25 : .3), mix(bg, d ? "#000000" : ink, d ? .5 : .08)], a: mix(ac, d ? "#ffffff" : "#000000", .25), b: d ? "#ffffff" : ink, light: !d }; }
-  function draw(n, B) { const q = pal(n), old = A.P[n]; let s; if (q) A.P[n] = q; try { s = A.scene(n, B); } finally { A.P[n] = old; } if (q && q.light) s.list = s.list.filter(x => !(x[0] === "c" && x[3] <= 2)); s.photo = photo(); return s; }
-  const rail = () => { const r = getComputedStyle(R); return R.classList.contains("as-rail") ? [parseFloat(r.getPropertyValue("--rl")) || 0, parseFloat(r.getPropertyValue("--rr")) || 0] : [0, 0]; }, mixa = (c, a) => "rgba(" + hx(c).join(",") + "," + a + ")";
-  function setBack(s, W, H, gr) {
-    back.className = "full"; back.style.backgroundImage = "none"; if (!s.photo) { back.style.background = s.base; back.innerHTML = A.svg(s.list, W, H); return; }
-    const bg = getComputedStyle(R).getPropertyValue("--bg").trim(), g = Math.round(100 * gr / H); back.innerHTML = ""; back.style.background = bg; back.style.backgroundImage = `linear-gradient(${mixa(bg, .55)},${mixa(bg, .05)} 26%,${mixa(bg, 0)} ${Math.max(30, g - 22)}%,${mixa(bg, .86)} ${Math.min(96, g + 6)}%,${bg}),${s.photo.image}`; back.style.backgroundSize = "auto,cover"; back.style.backgroundPosition = "0 0," + (s.photo.pos || "center"); back.style.backgroundRepeat = "no-repeat";
-  }
-  function plain() { back.className = "plain"; back.style.backgroundImage = "none"; if (!isWorld() || document.body.dataset.screen === "reader") { back.style.background = "none"; back.innerHTML = ""; return; } const p = A.P[now()].sky, w = innerWidth, h = innerHeight, k = Math.min(1.5, Math.max(1, w / 700)), x = w * .95, y = 60; back.style.background = p[0]; back.innerHTML = A.svg([["c", x, y, 330 * k, mix(p[0], p[1], .5)], ["c", x, y, 236 * k, p[1]], ["c", x, y, 150 * k, mix(p[1], p[2], .6)]], w, h); }
-  const hasCover = m => !!(m && m.cover);
-  /* a book without a picture gets its place on the front */
-  const c0 = coverEl; coverEl = function (m, still) {
-    const d = c0.apply(this, arguments); if (hasCover(m)) return d; const n = A.pick(m.title), s = A.scene(n, { w: 120, h: 180, top: 0, ground: 152, tx: 0, ty: 0, fx: 67, fy: 98, s: 80 }), i = document.createElement("span"); i.className = "wcov"; i.style.background = s.base;
-    i.innerHTML = A.svg(s.list, 120, 180).replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" ') + `<i style="background:linear-gradient(${mixa(s.base, .88)},${mixa(s.base, 0)} 62%)"></i>`; d.classList.add("wc"); d.prepend(i); return d;
-  };
-
-  /* ---------- tabs ---------- */
-  const TI = { library: '<path d="M3 12 13 3l10 9v10a2 2 0 0 1-2 2h-5v-7h-6v7H5a2 2 0 0 1-2-2z" fill="currentColor"/>', shelf: '<path d="M3 4h5v19H3zM10 4h5v19h-5zM17 5.200l4.800-1.300 3.800 18-4.800 1.300z" fill="currentColor"/>', rewards: '<path d="M13 2a4 4 0 0 1 4 4h4l3 6-4 2v10H6V14l-4-2 3-6h4a4 4 0 0 1 4-4z" fill="currentColor"/>', math: '<path d="M4 7h8M8 3v8M15.500 7H23M5 16l6 6M11 16l-6 6M15.500 17H23M15.500 21.500H23" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round"/>' };
-  const bar = $1("#tabbar"); bar.innerHTML = [["library", "Home"], ["shelf", "Books"], ["rewards", "Locker"], ["math", "Math"]].map(t => `<button type="button" data-go="${t[0]}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26">${TI[t[0]]}</svg><span>${t[1]}</span></button>`).join("");
-  const go = g => {
-    shut(); const x = $1("#xgDlg"); if (x && x.open) x.close(); if (g === "math") { location.href = "/math/"; return; } R.classList.remove("wall");
-    if (g === "shelf") openShelf(); else if (g === "rewards") { if (document.body.dataset.screen !== "rewards") openRewards(); else locker(); } else { renderLibrary(); show("library"); }
-  };
-  bar.querySelectorAll("button").forEach(b => { b.onclick = () => go(b.dataset.go); });
-  const sync = () => { const s = document.body.dataset.screen; bar.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.go === (s === "stats" ? "library" : s))); };
-
-  /* ---------- a sheet that rises from the bottom, solid ---------- */
-  let sheet = null;
-  function shut() { if (sheet) { sheet.forEach(e => e.remove()); sheet = null; } }
-  function openSheet(title, html, wire) {
-    shut(); const s = document.createElement("section"), sc = document.createElement("div"); s.className = "wsheet"; s.setAttribute("role", "dialog"); s.setAttribute("aria-label", title); sc.className = "wscrim";
-    s.innerHTML = `<div class="wsh"><h2>${title}</h2><button type="button" class="wx" aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"/></svg></button></div><div class="wsb">${html}</div>`;
-    document.body.append(sc, s); sheet = [s, sc]; sc.onclick = shut; $1(".wx", s).onclick = shut; if (wire) wire(s); $1(".wx", s).focus({ preventScroll: true }); return s;
-  }
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && sheet) shut(); });
-  const act = (s, m) => s.querySelectorAll("[data-p]").forEach(b => { b.onclick = () => { const f = m[b.dataset.p]; if (!f) return; shut(); f(b); }; });
-
-  /* ---------- home ---------- */
-  const FL = '<svg aria-hidden="true" width="20" height="24" viewBox="0 0 20 24"><path d="M10 1c1 5 8 7 8 14a8 8 0 0 1-16 0c0-4 2-6 3-8 1 2 2 3 3 3 1-3 0-6 2-9z" fill="#ff8a2b"/><path d="M10 12c1 2 4 3 4 6a4 4 0 0 1-8 0c0-3 3-4 4-6z" fill="#ffe08a"/></svg>', GO = '<svg class="wgo" aria-hidden="true" width="50" height="50" viewBox="0 0 50 50"><circle cx="25" cy="25" r="25" fill="var(--btn-ink)"/><path d="M20 15.500 35 25 20 34.500z" fill="var(--btn)"/></svg>', BK = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26"><path d="M16 4 7 13l9 9" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg>', CH = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 26 26"><path d="M9 4l9 9-9 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const ART = { books: '<path d="M3 4h7v24H3zM12.500 4h7v24h-7zM22 5.500l6.600-1.800L33.800 27l-6.600 1.800z" fill="currentColor"/>', news: '<path d="M3 5h24v22H6a3 3 0 0 1-3-3z" fill="currentColor"/><path d="M29 11h3v13a3 3 0 0 1-3 3z" fill="currentColor"/><path d="M8 11h14M8 16.500h14M8 22h8" stroke="var(--tc)" stroke-width="2.600" stroke-linecap="round"/>', game: '<path d="M10 7h14c6 0 8 6 8 13 0 5-5 7-8 3l-2-3H12l-2 3c-3 4-8 2-8-3C2 13 4 7 10 7z" fill="currentColor"/><path d="M11 11v6M8 14h6" stroke="var(--tc)" stroke-width="2.600" stroke-linecap="round"/><circle cx="24" cy="14" r="2.200" fill="var(--tc)"/>', plus: '<path d="M17 4v24M5 16h24" stroke="currentColor" stroke-width="5.500" stroke-linecap="round"/>' };
-  const ico = k => `<svg aria-hidden="true" width="36" height="32" viewBox="0 0 36 32">${ART[k]}</svg>`, img = () => `<img class="wpA" src="${typeof MASCOT_URL === "string" && MASCOT_URL || "atom-rocket.png"}" alt="" width="100" height="95">`;
-  const own = (sec, cls) => { const s = $1("#" + sec); let w = $1(":scope>.wown", s); if (!w) { w = document.createElement("div"); s.append(w); } w.className = "wown " + cls; return w; };
-  const missions = () => { try { return isAdult() || isPlain() ? [] : questDay().ids; } catch (e) { return []; } };
-  const left = m => { const p = bookPct(m); return !p.left ? "Finished" : p.pos ? `${p.pct}%. ${fmtMin(Math.max(1, Math.round(p.left / wpm)))} left.` : `About ${fmtMin(Math.max(1, Math.round(p.left / wpm)))}.`; };
-  function homeW() {
-    const w = own("library", "whome wread"), m = first(), r = rankInfo(metrics().w), si = streakInfo(), q = missions(), open = q.length ? q.filter(id => !questDay().done[id]).length : 0, d = dayW(todayKey()), g = goalTarget(), done = d >= g, p = Math.min(1, d / Math.max(1, g)), bx = !isAdult() && !isPlain() && boxState().n > 0, web = $1("#webBtn"), hasWeb = web && !web.hidden, kid = !isAdult() && !isReader();
-    const ring = `<svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="5"/>${p > 0 ? `<circle cx="13" cy="13" r="10" fill="none" stroke="${done ? "#7ff0b0" : "var(--btn)"}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(62.8 * p).toFixed(1)} 70" transform="rotate(-90 13 13)"/>` : ""}</svg>`;
-    const tile = (k, c, a, n) => `<button type="button" class="wtile" style="--tc:${c}" data-p="${k}"><span class="wta">${ico(a)}</span><b>${n}</b></button>`, long = m && m.title.length > 20;
-    w.innerHTML = `<div class="wtop"><button type="button" class="wrank" data-p="me" aria-label="${esc(r.name)}. Open my stats">${kid ? emblem(r.i, 50) : ""}<span><b>${kid ? esc(r.name) : "My stats"}</b><i class="wbar"><i style="width:${Math.max(4, r.pct)}%"></i></i></span></button><span class="wtr"><button type="button" class="wday" data-p="today" aria-label="${si.cur} day streak. Open today">${FL}<span>${si.cur} day${si.cur === 1 ? "" : "s"}</span>${open && !settings.motion ? `<em aria-label="${open} missions left">${open}</em>` : ""}</button></span></div>
-      <div class="wttl${long ? " long" : ""}"><h1>${m ? esc(m.title) : "Pick a story"}</h1><span>${m ? esc(m.author || left(m)) : "Every book opens onto its own world."}</span></div><div class="wsky"><span class="wA" aria-hidden="true">${img()}</span></div>
-      <div class="wdeck">${bx ? `<button type="button" class="wstrip gold" data-p="box"><span>Mystery box: open it</span>${CH}</button>` : `<button type="button" class="wstrip" data-p="today">${ring}<span>${done ? `Goal done. ${fmt(d)} words` : `${fmt(d)} of ${fmt(g)} words today`}</span></button>`}
-      <button type="button" class="wmain" data-p="read"><span><b>${!m ? "Find a book" : m.done && !bookPct(m).left ? "Read it again" : bookPct(m).pos ? "Keep reading" : "Start reading"}</b><span class="wsub">${m ? left(m) : "Free stories, ready to go"}</span></span>${GO}</button>
-      <div class="wtiles">${tile("class", "#fff6d8", "books", "Stories")}${hasWeb ? tile("web", "#6fe3ff", "news", "Articles") : tile("add", "#6fe3ff", "plus", "Add a book")}${isPlain() ? tile("add", "#ffd34d", "plus", "Add a book") : tile("break", "#ffd34d", "game", "Break room")}</div></div>`;
-    act(w, { me: () => { renderStats(); show("stats"); }, today, box: () => $1("#boxTile").click(), read: () => m ? openBook(m.id) : openClass(), class: openClass, web: () => web.click(), add: adding, break: () => $1("#breakBtn").click() }); layHome();
-  }
-  function fit(el, max, min, room) { let s = max; const set = () => el.style.setProperty("font-size", s + "px", "important"); el.style.setProperty("width", "max-content", "important"); set(); while (s > min && el.offsetWidth > room) { s -= 2; set(); } }
-  function layHome() {
-    const w = $1("#library>.whome"); if (!w || document.body.dataset.screen !== "library") return; const W = innerWidth, H = innerHeight, rl = rail(), wide = W >= 900 && W > H || W > H && H < 480, h1 = $1("h1", w), t = $1(".wttl", w), room = wide ? W * .5 : W - rl[0] - rl[1] - 44, big = H < 480 ? 34 : wide ? 74 : H < 620 ? 34 : W >= 700 ? 70 : 46;
-    h1.style.setProperty("white-space", "nowrap", "important"); fit(h1, big, Math.round(big * .72), room); if (h1.offsetWidth > room) { h1.style.setProperty("white-space", "normal", "important"); h1.style.setProperty("width", "auto", "important"); h1.style.maxWidth = room + "px"; h1.classList.add("two"); }
-    const tb = t.getBoundingClientRect(), dk = $1(".wdeck", w).getBoundingClientRect(), top = tb.bottom + 4, gr = dk.top - (wide ? 34 : 14), ww = W - rl[0] - rl[1], rm = Math.max(60, gr - top), n = now();
-    const B = wide ? { w: W, h: H, top, ground: gr, tx: W * .55, ty: 0, fx: rl[0] + (W - rl[0]) * .68, fy: gr * .5, s: Math.min(W * .36, gr * .72) } : { ph: true, w: W, h: H, top, ground: gr, tx: tb.right + 10, ty: tb.top, fx: rl[0] + ww * .6, fy: top + rm * .42, s: Math.max(100, Math.min(ww * .66, rm * .86)) };
-    const s = draw(n, B); setBack(s, W, H, gr); const a = s.atom, z = Math.max(74, a.size), x = Math.max(z * .5, Math.min(W - rl[1] - z * .5, a.x)), sp = $1(".wstrip", w).getBoundingClientRect(), y = Math.max(z * .6, Math.min(gr, x - z * .55 < sp.right ? sp.top - z * .5 : gr, a.y));
-    $1(".wA", w).style.cssText = `width:${z}px;height:${z * .95}px;left:${x - z / 2}px;top:${y - z * .5}px;transform:rotate(${a.rot}deg)${settings.motion && 0 || isPlain() ? ";visibility:hidden" : ""}`;
-  }
-  const r0 = renderLibrary; renderLibrary = function () { r0.apply(this, arguments); try { if (isWorld()) tokens(); homeW(); } catch (e) { console.error(e); } };
-
-  /* ---------- today ---------- */
-  function today() {
-    const q = missions(), D = questDay && q.length ? questDay() : null, d = dayW(todayKey()), g = goalTarget(), se = seasonNow(), sr = seasonRank(seasonWords(se)), ev = activeEvent(), b = boxState(), si = streakInfo(), kid = !isAdult() && !isPlain(), rn = b.last && (b.last === todayKey() || b.last === todayKey(new Date(Date.now() - 864e5))) ? b.run : 0, more = 5 - rn % 5, nd = $1("#nudge");
-    const barr = (v, c) => `<i class="wbar tall"><i style="width:${Math.max(v > 0 ? 4 : 0, Math.min(100, v * 100))}%${c ? ";background:" + c : ""}"></i></i>`;
-    openSheet("Today", `<div class="wcard"><div class="wcr"><b>Daily goal</b><span>${fmt(d)} of ${fmt(g)} words</span></div>${barr(d / Math.max(1, g))}<p>${si.cur ? `${si.cur} day${si.cur === 1 ? "" : "s"} in a row. Your longest is ${si.longest}.` : "Reach your goal to start a streak."}</p></div>` +
-      (kid && q.length ? `<div class="wcard"><div class="wcr"><b>Missions</b><span>${q.filter(id => D.done[id]).length} of ${q.length}</span></div>${q.map(id => { const Q = QUESTS[id], v = Math.min(Q.need, Q.get(D)), ok = !!D.done[id]; return `<div class="wq${ok ? " ok" : ""}"><span>${esc(Q.txt)}</span><em>${ok ? "Done" : `${fmt(v)}/${fmt(Q.need)}`}</em>${barr(ok ? 1 : v / Q.need, ok ? "#7ff0b0" : "")}</div>`; }).join("")}</div>` : "") +
-      (kid && ev ? `<button type="button" class="wcard" data-p="event"><div class="wcr"><b>${esc(ev.e.name)}</b><span>${fmt(Math.min(ev.e.goal, evWords(ev.a, ev.b)))} of ${fmt(ev.e.goal)}</span></div>${barr(evWords(ev.a, ev.b) / ev.e.goal, ev.e.col)}</button>` : "") +
-      (kid ? `<button type="button" class="wline" data-p="season"><i style="background:${SEASON_COL[se.idx]}">${sr.i}</i><span><b>${esc(se.name)}</b>${barr(sr.pct / 100)}</span>${CH}</button><button type="button" class="wline" data-p="box"><i class="gold">${b.n || more}</i><span><b>${b.n ? `Mystery box${b.n > 1 ? "es" : ""} to open` : `more mission day${more === 1 ? "" : "s"} to a mystery box`}</b></span>${CH}</button>` : "") +
-      (nd && !nd.hidden ? `<button type="button" class="wline" data-p="backup"><i>!</i><span><b>Save a backup</b><small>So you never lose your rewards.</small></span>${CH}</button>` : ""), s => act(s, { season: openSeason, box: () => $1("#boxTile").click(), event: () => $1("#evCard").click(), backup: () => $1("#nudgeBtn").click() }));
-  }
-  function adding() {
-    const L = [["addBtn", "Open a file", "EPUB, PDF, text or a web page file"], ["pasteBtn", "Paste text", "Type or paste anything"], ["clipBtn", "Read what you copied", "From your clipboard"], ["webBtn", "Topics and articles", "Wikipedia, or a web link"], ["class", "Free stories and classics", "Built in"], ["testBtn", "Test my speed", "Find your normal reading speed"]].filter(x => x[0] === "class" || $1("#" + x[0]) && !$1("#" + x[0]).hidden);
-    openSheet("Add a book", L.map(x => `<button type="button" class="wline" data-p="${x[0]}"><span><b>${x[1]}</b><small>${x[2]}</small></span>${CH}</button>`).join(""), s => act(s, Object.fromEntries(L.map(x => [x[0], () => x[0] === "class" ? openClass() : $1("#" + x[0]).click()]))));
-  }
-  { const h = $1("#shelf header"); if (h) { $1("h1", h).textContent = "Books"; const b = document.createElement("button"); b.type = "button"; b.className = "wplus"; b.setAttribute("aria-label", "Add a book"); b.innerHTML = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M11 3v16M3 11h16" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>'; b.onclick = adding; h.append(b); } }
-
-  /* ---------- me ---------- */
-  function me() {
-    const w = own("stats", "wme wread"), kid = !isAdult() && !isReader(), r = rankInfo(metrics().w), si = streakInfo(), K = daysBack(7), days = K.map(k => [keyToDate(k).toLocaleDateString(undefined, { weekday: "narrow" }), dayW(k)]), tot = days.reduce((a, x) => a + x[1], 0), mx = Math.max(300, ...days.map(x => x[1])), sh = n => n >= 1e4 ? Math.round(n / 1e3) + "k" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n || ""), nb = lib.filter(x => x.done).length, fin = Math.max(nb, stats.finished || 0);
-    w.innerHTML = `<div class="wuh"><button type="button" class="wback2" data-p="home" aria-label="Back home">${BK}</button></div><div class="wmr"><div><h1>${kid ? esc(r.name) : "My reading"}</h1><i class="wbar"><i style="width:${Math.max(3, r.pct)}%"></i></i><p>${r.next ? `${fmt(r.need)} words to ${esc(r.next)}` : "Top rank"}</p></div>${kid ? emblem(r.i, 150) : ""}</div>
-      <div class="wm2"><button type="button" class="wn" style="--tc:#6fe3ff" data-p="more"><b>${fmt(metrics().w)}</b><span>words read</span></button><button type="button" class="wn" style="--tc:#ff8a6b" data-p="more"><b>${fmt(fin)}</b><span>book${fin === 1 ? "" : "s"} finished</span></button></div>
-      <div class="wdays"><div><h2>${si.cur ? `${si.cur} day${si.cur === 1 ? "" : "s"} in a row` : "This week"}</h2><span>${fmt(tot)} this week</span></div><div class="wcols">${days.map(x => `<span><em>${sh(x[1])}</em><i style="height:${Math.max(4, Math.round(100 * x[1] / mx))}%"${x[1] ? "" : ' class="z"'}></i><b>${x[0]}</b></span>`).join("")}</div></div>
-      <div class="wrow2"><button type="button" class="wpill big" data-p="more">More stats</button><button type="button" class="wpill big" data-p="settings">Settings and backup</button></div>`;
-    { const h = $1("h1", w), bx = h.parentElement.clientWidth; if (bx) fit(h, innerHeight < 620 ? 34 : 46, 22, bx); }
-    act(w, { home: () => go("library"), more: () => { R.classList.add("wall"); plain(); scrollTo(0, 0); }, settings: () => $1("#settingsBtn").click() });
-  }
-  { const b = $1("#statsBack"); if (b) b.addEventListener("click", e => { if (R.classList.contains("wall")) { e.stopImmediatePropagation(); e.preventDefault(); R.classList.remove("wall"); me(); plain(); } }, true); const c = $1("#rwBack"); if (c) c.addEventListener("click", e => { if (R.classList.contains("wall")) { e.stopImmediatePropagation(); e.preventDefault(); R.classList.remove("wall"); locker(); } }, true); }
-
-  /* ---------- locker ---------- */
-  const CT = [["fire", "Boosters"], ["ghat", "Hats"], ["gface", "Faces"], ["gneck", "Neck"], ["theme", "Scenes"]]; let cat = "fire";
-  const themes = () => Array.from(document.querySelectorAll("#themeSeg [data-theme]"));
-  function cards(k) {
-    if (k === "theme") return themes().map(b => {
-      const id = b.dataset.theme, lock = isLocked("theme", id), c = document.createElement("button"), th = document.createElement("span"), sw = b.querySelector(".sw"); c.type = "button"; c.className = "xcard wtheme" + (lock ? " locked" : ""); if (id !== "auto") c.dataset.theme = id; c.dataset.id = id; th.className = "xth";
-      if (id === "auto") { const q = A.scene(now(), { w: 120, h: 84, top: 0, ground: 70, tx: 0, ty: 0, fx: 74, fy: 38, s: 66 }); th.style.background = q.base; th.innerHTML = A.svg(q.list, 120, 84).replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" '); } else if (sw) th.append(sw.cloneNode(true));
-      c.append(th, Object.assign(document.createElement("span"), { textContent: id === "auto" ? "Worlds" : (b.querySelector(".nm") || {}).textContent || themeName(id) })); if (lock) c.append(Object.assign(document.createElement("span"), { className: "xtag", textContent: xTag("theme", id) }));
-      c.setAttribute("aria-pressed", String(settings.theme === id)); c.onclick = () => { if (lockedTap("theme", id)) return; b.click(); setTimeout(() => locker(), 60); }; return c;
-    }).sort((a, b) => a.classList.contains("locked") - b.classList.contains("locked"));
-    const c = XCATS.find(x => x.k === k); if (!c) return []; const L = [["", k === "fire" ? "Classic fire" : "None"]].concat([...c.opts].sort((a, b) => (isLocked(k, a[0]) ? 1 : 0) - (isLocked(k, b[0]) ? 1 : 0)));
-    return L.map(([id, name]) => { const lock = id && lockMsg(k, id), b = document.createElement("button"); b.type = "button"; b.className = "xcard" + (lock ? " locked" : ""); b.dataset.id = id; let th; if (id) th = xThumb(k, id); else { th = document.createElement("span"); th.className = "xth xnone"; th.innerHTML = k === "fire" ? AtomBoost.tile("") : '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.500 17.500l11-11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'; }
-      if (th) b.append(th); b.append(Object.assign(document.createElement("span"), { textContent: name })); if (lock) { b.title = lock; b.append(Object.assign(document.createElement("span"), { className: "xtag", textContent: xTag(k, id) })); }
-      b.setAttribute("aria-pressed", String(id ? settings[k] === id && !lock : !settings[k] || !xOk(k, settings[k]))); b.onclick = () => { if (id && lockedTap(k, id)) return; settings[k] = id; saveSettings(); applyExtras(); $1(".wgrid", $1("#rewards")).querySelectorAll(".xcard").forEach(x => x.setAttribute("aria-pressed", String(x === b))); }; return b; });
-  }
-  function locker(k) {
-    cat = k || cat; const w = own("rewards", "wlock wread"); w.innerHTML = `<div class="wmh"><h1>Locker</h1><button type="button" class="wpill" data-p="all">All rewards</button></div><div class="wstage"><div class="wped"></div><div class="wA big">${img()}</div></div><div class="wpanel"><div class="wseg" role="tablist">${CT.map(t => `<button type="button" role="tab" data-c="${t[0]}" aria-selected="${t[0] === cat}">${t[1]}</button>`).join("")}</div><div class="wgrid xgrid"></div></div>`;
-    $1(".wgrid", w).append(...cards(cat)); w.querySelectorAll("[data-c]").forEach(b => { b.onclick = () => locker(b.dataset.c); }); act(w, { all: () => { R.classList.add("wall"); plain(); scrollTo(0, 0); } }); layLock();
-  }
-  function layLock() { const w = $1("#rewards>.wlock"); if (!w || R.classList.contains("wall")) return; back.className = "plain"; back.style.backgroundImage = "none"; if (!isWorld()) { back.style.background = "none"; back.innerHTML = ""; return; } const p = A.P[now()].sky, g = $1(".wstage", w).getBoundingClientRect(), x = g.left + g.width / 2, y = g.top + g.height * .5, k = Math.max(g.height, 260) / 330; back.style.background = p[0]; back.innerHTML = A.svg([[330, p[1]], [240, p[2]], [165, p[3]], [105, p[4]]].map(q => ["c", x, y, q[0] * k, q[1]]), innerWidth, innerHeight); }
-
-  /* ---------- what is on the screen ---------- */
-  function paint() { const s = document.body.dataset.screen; tokens(); sync(); if (s !== "rewards") { const l = $1("#rewards>.wlock"); if (l) l.remove(); } if (s === "library") { if ($1("#library>.whome")) layHome(); else homeW(); } else if (s === "stats") { if (!R.classList.contains("wall")) me(); plain(); } else if (s === "rewards") { if (!R.classList.contains("wall")) locker(); else plain(); } else plain(); }
-  const s0 = show; show = function (n) { if (n !== document.body.dataset.screen) R.classList.remove("wall"); shut(); s0.apply(this, arguments); try { paint(); } catch (e) { console.error(e); } };
-  const x0 = applyExtras; applyExtras = function () { const o = x0.apply(this, arguments); setTimeout(() => { if (document.body.dataset.screen === "library") layHome(); else if (document.body.dataset.screen === "rewards") layLock(); }, 30); return o; };
-  let rz = 0; const re = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { const s = document.body.dataset.screen; if (s === "library") layHome(); else if (s === "rewards") layLock(); else plain(); }); }; addEventListener("resize", re); if (document.fonts && document.fonts.ready) document.fonts.ready.then(re); setTimeout(re, 900);
-  new MutationObserver(re).observe(R, { attributes: true, attributeFilter: ["class"] });
-  applyTheme(); paint();
-})();
-/*END-PAGES*/
 /* updates: compare this page's build with the newest one online */
 const BUILD = (document.querySelector('meta[name="atom-build"]') || {}).content || "";
 function swSettle(r, ms) { // wait for a new worker to finish installing
@@ -8254,7 +8013,7 @@ try { if (typeof themeSwatch === "function") { const SC = new Set(["aurora", "bx
 /* What the native reading screens talk to. Lives inside Atom Reading's own code, so ranks, goals, seasons and rewards are the website's. */
 globalThis.NATR = (function () {
   var out = { toasts: [], celeb: null }, books = [], opened = null;
-  var PHOTO = { stem: 1, season: 1 };
+  var PHOTO = { stem: 1, season: 1 }; if (__TN.auto) __TN.auto = "Worlds";
   toast = function (m) { out.toasts.push(String(m)); };
   toastQ = function (m) { m = String(m); if (/^Season reward|^Event reward|^New unlocks/.test(m) && /(bar|bars|bookmark|frame|cover|covers|bookplate|look|flair|ambience|card|backdrop|effect|icon)$/i.test(m)) return; if (/^Quest done/.test(m)) return; out.toasts.push(m); };
   toastLater = function (m) { toastQ(m); };
