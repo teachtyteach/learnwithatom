@@ -34,7 +34,7 @@
   var KEYS = {"read":["h~cap","h~tophat","h~cowboy","h~chef","h~souwester","h~pirate","h~wizard","h~headph","h~crown","h~bellhop","h~halo","h~pumpkin","h~leafcrown","h~earmuffs","h~flowers","h~sgh0","h~sgh1","h~sgh2","h~sgh3","h~sgc0","h~sgc1","h~sgc2","h~sgc3","h~bdayhat","h~bucket","h~viking","h~space","h~goldcrown","h~flamecrown","f~round","f~shades","f~star","f~heart","f~monocle","f~goggles","f~sandgog","f~d3","f~stache","f~sparkle","f~snorkel","f~sgf0","f~sgf1","f~sgf2","f~sgf3","f~tape","f~nerd","f~visor","f~diamond","n~bowtie","n~scarf","n~tie","n~bandana","n~vine","n~medal","n~lei","n~badge","n~vampire","n~heartbow","n~earth","n~sgn0","n~sgn1","n~sgn2","n~sgn3","n~ribbon","t~pager","t~bookworm","t~finisher","t~explorer","t~bronze","t~owl","t~bird","t~sunday","t~keeper","t~silver","t~shelf","t~hunter","t~gold","t~marathon","t~agent","t~platinum","t~warden","t~emerald","t~diamond","t~hundred","t~champ","t~t1","t~t2","t~t3","t~t4","t~tc0","t~tc1","t~tc2","t~tc3","t~trail","t~lkeeper","t~survivor","t~wander","t~caretaker","t~ta30","t~ta100","t~ta365","c~parchment","c~butter","c~mint","c~sky","c~rose","c~lavender","c~newsprint","c~sunset","c~matcha","c~bubblegum","c~midnight","c~forest","c~slate","c~coffee","c~ocean","c~grape","c~terminal","c~frontier","c~overgrown","c~noir","c~synthwave","c~season","c~autumn","c~winter","c~spring","c~summer","c~pumpkin","c~spooky","c~harvest","c~snowfall","c~fireworks","c~valentine","c~blossom","c~earthday","c~beach","c~stem","c~aurora","c~neon","c~goldleaf","c~fog","c~cosmos","c~deepsea","c~peaks","c~city","c~campfire","c~clouds","c~dunes","c~harbor","c~lodge","c~sandsea","c~reclaimed","c~plains","c~rain","c~nlake","c~cherry","c~ember","c~ringed","c~maple","c~lavender2","c~hollow","c~palms","c~lanterns","c~alley","c~pixel","c~manor","c~falls","c~glacier","c~nebula","c~bamboo","c~reef","c~savanna","c~morning","c~storm","c~castle","c~study","c~balloons","c~koi","c~sunflower","c~fsteps","c~rising","c~twist","c~final","i~gold","i~diamond","i~a-blue","i~a-green","i~a-orange","i~a-purple","i~a-pink","i~a-teal","i~fern","i~hat","i~moth","i~stag","i~flame","i~owl","i~ghost","a~coral","a~sky","a~lime","a~rose","a~teal","a~tangerine","a~ice","a~lavender","a~gold","a~magenta","a~navy","a~mint","a~crimson","a~chrome","a~violet","a~bronze","a~shadow","a~midnight","a~sunset","a~rainbow","a~galaxy","a~saA0","a~saA1","a~saA2","a~saA3","a~saB0","a~saB1","a~saB2","a~saB3","a~saC0","a~saC1","a~saC2","a~saC3","y~kcopper","y~gold","y~kbronze","y~mint","y~brass","y~rose","y~seaglass","y~ksilver","y~galaxy","y~ocean","y~lava","y~moss","y~kgold","y~fire","y~dsun","y~kplat","y~rainbow","y~holo","y~neon","y~frost","y~kemer","y~sparkle","y~kdiam","y~kchamp","y~sfA0","y~sfA1","y~sfA2","y~sfA3","y~sfB0","y~sfB1","y~sfB2","y~sfB3","p~kcopper","p~line","p~ticket","p~kbronze","p~double","p~wanted","p~dotted","p~lantern","p~ksilver","p~gold","p~leafy","p~kgold","p~pixel","p~ribbon","p~dune","p~kplat","p~corners","p~frost","p~kemer","p~neon","p~banner","p~kdiam","p~kchamp","p~spA0","p~spA1","p~spA2","p~spA3","p~spB0","p~spB1","p~spB2","p~spB3","p~spC0","p~spC1","p~spC2","p~spC3","s~kbronze","s~horseshoe","s~flame","s~ksilver","s~anchor","s~book","s~kgold","s~ivy","s~kplat","s~dsun","s~star","s~kemer","s~flake","s~kdiam","s~kchamp","s~e_patch","s~e_spooky","s~e_thanks","s~e_snow","s~e_fresh","s~e_hearts","s~e_bloom","s~e_earth","s~e_summer","s~s1","s~s2","s~s3","s~s4","s~stB0","s~stB1","s~stB2","s~stB3","s~h_lunch","s~h_after","s~h_bed","s~h_holiday","k~blue","k~green","k~orange","k~purple","k~pink","t~pt1","t~pt2","t~pt3","t~pt4","t~pt5","t~pt6","t~speedread","t~marathoner","b~b_shelves","b~b_night","b~b_fire","b~b_rain","b~b_ocean","b~b_map","e~fx_check","e~fx_ripple","e~fx_pages","e~fx_stars","t~round1k","x~moon","x~pal","x~inf","x~round1k","x~ren_r","x~tri_r","x~grad_r","t~owlhours","t~mistypines","t~redcurtain","b~b_lounge","h~tp_lumber","h~vc_panama","h~nr_fedora","h~sf_hat","h~sc_cap","h~sc_proto","f~tp_round","f~vc_neon","f~nr_smoke","f~sf_goggles","f~sc_lab","n~tp_tie","n~tp_velvet","n~vc_chain","n~nr_silk","n~sf_claw","n~sc_numline","o~coin","o~kcopper","o~bell","o~saloon","o~kbronze","o~marimba","o~buoy","o~ksilver","o~blip","o~pluck","o~kgold","o~sparkle","o~horn","o~kplat","o~harp","o~desk","o~kemer","o~kdiam","o~kchamp","o~sdA0","o~sdA1","o~sdA2","o~sdA3","o~sdB0","o~sdB1","o~sdB2","o~sdB3","q~kcopper","q~stars","q~nuggets","q~kbronze","q~leaves","q~ksilver","q~glass","q~hearts","q~kgold","q~pollen","q~sparks","q~kplat","q~glints","q~kemer","q~shards","q~atoms","q~kdiam","q~kchamp","q~pumpkin","q~boo","q~flakes","q~petals","q~fireworks","q~suns","q~seeds","q~embers","q~pixels","q~bubbles","q~scA0","q~scA1","q~scA2","q~scA3","q~scB0","q~scB1","q~scB2","q~scB3","g~coach","g~pirate","g~outlaw","g~robot","g~western","g~royal","g~harbor","g~space","g~surfer","g~survivor","g~spooky","g~detective","g~nomad","g~chill","g~lodge","g~fancy","g~sgA1","g~sgA2","g~sgA3","v~rain","v~waves","v~campfire","v~harbor","v~wild","v~desert","v~storm","j~candle","j~ink","j~blossom","j~fairy","j~letters","j~leaves","j~music","j~hearts","j~aurora","j~ghost","j~magic","j~dragon","j~bor0","j~bor1","j~bor2","j~bor3"],"math":["h~h_u1","h~h_u2","h~h_u3","h~h_u4","h~h_u5","h~h_u6","h~h_u7","h~h_u7_5","h~h_u8","h~h_u9","h~h_u10","h~grad","h~crown","h~pi","h~e_witch","h~e_acorn","h~e_beanie","h~e_hearts","h~e_bloom","h~sh1","h~sh2","h~sh3","h~sh4","t~cadet","t~recruit","t~specialist","t~veteran","t~elite","t~legend","t~champion","t~unstoppable","t~solver","t~shifter","t~hunter","t~sniper","t~breaker","t~phantom","t~operator","t~prodigy","t~architect","t~detective","t~halfway","t~fullclear","t~grandmaster","t~pilot","t~ninja","t~rocketsci","t~brainiac","t~mathlete","t~pipion","t~whiz","t~calc","t~wizard","t~nolie","t~triple","t~lucky","t~ninelives","t~halloween_m1","t~halloween_s2","t~thanksgiving_m1","t~thanksgiving_s2","t~winter_m1","t~winter_s2","t~piday_m1","t~piday_s2","t~spring_m1","t~spring_s2","t~streaker","t~flame14","t~ironwill","t~zone","t~chall1","t~chall3","t~chall6","t~crusher","t~k1","t~machine","t~sleuth","t~casecracker","t~mastermind","t~bx_cruncher","t~bx_pencil","t~bx_gains","t~bx_whisper","t~bx_prime","t~bx_golden","t~bx_hyp","t~bx_inf","t~bx_unsolv","t~qp15","t~qp25","t~qp35","t~ls15","t~ls30","t~ls50","t~rk3","t~rk6","t~rk10","t~boss1","t~boss4","t~boss10","t~dn5","t~dn20","t~ti_s1","t~ti_s2","t~ti_s3","t~ti_s4","t~ti_w3","t~ti_w9","t~ti_w15","t~ti_w21","t~ti_w27","t~ti_w33","c~sunset","c~mint","c~rose","c~matcha","c~butter","c~newsprint","c~bubblegum","c~sky","c~lavender","c~parchment","c~midnight","c~frontier","c~noir","c~terminal","c~overgrown","c~coffee","c~synthwave","c~forest","c~ocean","c~grape","c~slate","c~winter","c~spring","c~autumn","c~summer","c~season","c~falls","c~stem","c~aurora","c~valentine","c~neon","c~goldleaf","c~earthday","c~prism","c~pumpkin","c~spooky","c~witching","c~harvest","c~cider","c~cranberry","c~snowfall","c~frost","c~evergreen","c~fireworks","c~blueberry","c~midnightpi","c~blossom","c~beach","c~meadow","c~bx_bubble","c~bx_mango","c~bx_aurora","c~bx_royal","c~bx_molten","c~m_sea1","c~m_sea2","c~m_sea3","c~m_sea4","c~th_s1","c~th_s2","c~th_s3","c~th_s4","c~m_balance","c~m_mirror","c~m_rails","c~m_slope","c~m_factory","c~m_cross","c~m_trend","c~m_launch","c~m_pyramid","c~m_vault","c~m_sails","c~m_blueprint","c~m_fractal","c~m_spiral","c~m_pimoon","c~m_honey","c~m_bridge","c~m_neon","c~m_sine","c~m_lowpoly","c~m_circuit","c~m_snow","c~m_planes","c~m_observe","c~m_tangram","a~ac_ice","a~ac_mint","a~ac_rose","a~ac_gold","a~ac_violet","a~ac_shadow","a~ac_rainbow","a~ac_s1","a~ac_s2","a~ac_s3","a~ac_s4","a~ag_s1","a~ag_s2","a~ag_s3","a~ag_s4","a~ac_w4","a~ac_w10","a~ac_w16","a~ac_w22","a~ac_w28","a~ac_w34","y~nf_gold","y~nf_rose","y~nf_ocean","y~nf_fire","y~nf_rainbow","y~nf_neon","y~nf_sparkle","y~nf_s1","y~nf_s2","y~nf_s3","y~nf_s4","y~nf_w2","y~nf_w8","y~nf_w14","y~nf_w20","y~nf_w26","y~nf_w32","p~pf_line","p~pf_double","p~pf_dotted","p~pf_gold","p~pf_ribbon","p~pf_corners","p~pf_neon","p~pf_s1","p~pf_s2","p~pf_s3","p~pf_s4","p~pf_w6","p~pf_w12","p~pf_w18","p~pf_w24","p~pf_w30","p~pf_w36","s~st_flame","s~st_star","s~st_bolt","s~st_heart","s~st_robot","s~st_boss","s~st_e_patch","s~st_e_spooky","s~st_e_thanks","s~st_e_snow","s~st_e_fresh","s~st_e_hearts","s~st_e_piday","s~st_e_bloom","s~st_e_earth","s~st_e_summer","s~st_s1","s~st_s2","s~st_s3","s~st_s4","s~st_w1","s~st_w7","s~st_w13","s~st_w19","s~st_w25","s~st_w31","s~st_w37","k~a_blue","k~a_green","k~a_orange","k~a_purple","k~a_pink","k~orange","k~master","k~sunset","k~aqua","k~halloween_m3","k~halloween_s3","k~thanksgiving_m3","k~thanksgiving_s3","k~winter_m3","k~winter_s3","k~piday_m3","k~piday_s3","k~spring_m3","k~spring_s3","k~sunrise","k~seafoam","k~plum","k~slate","k~honey","k~cherry","k~noir","k~qpgold","k~lsred","t~sb1","t~sb2","t~sb3","t~sb4","t~sb5","t~sb6","t~pyth","t~angle","t~transformer","t~funcfiend","t~zeromiss","t~comeback","t~nightshift","t~weekend","t~ooo","t~integer","t~firsttry","t~speed","t~tower","t~collector","y~mn_chalk","y~mn_goldleaf","y~mn_holo","y~mn_rain","y~mn_ink","y~mn_neon","p~mf_graph","p~mf_chalk","p~mf_blue","p~mf_neon","p~mf_golden","p~mf_pixel","s~ms_protractor","s~ms_compass","s~ms_pi","s~ms_infinity","s~ms_pythag","s~ms_shell","s~ms_dice","s~ms_calc","s~ms_graph","s~ms_u1","s~ms_u2","s~ms_u3","s~ms_u4","s~ms_u5","s~ms_u6","s~ms_u7","s~ms_u8","s~ms_u9","s~ms_u10","b~b_chalk","b~b_graph","b~b_blue","b~b_galaxy","b~b_sunset","b~b_spiral","e~fx_sparkle","e~fx_shapes","e~fx_numbers","e~fx_pi","t~sq144","t~lucky7","t~renaissance","t~grad","y~mn_mirror","p~mf_inf","s~ms_clock","s~ms_moon","x~sq144","x~lucky7","x~pi","x~moon","x~pal","x~inf","x~ren_m","x~tri_m","x~grad_m","t~majestical","t~longway","t~outlaw","t~nightdet","t~dinowrangler","t~nightwatch","t~linguist","t~beachlegend","y~mn_bush","y~mn_west","y~mn_noir","y~mn_amber","y~mn_candle","p~mf_saloon","p~mf_noir","p~mf_ink","p~mf_vice","s~ms_koru","s~ms_spore","s~ms_horseshoe","s~ms_cipher","s~ms_amber","s~ms_candle","s~ms_logogram","s~ms_palm","b~b_bush","b~b_overgrowth","b~b_frontier","b~b_raincity","b~b_dino","b~b_isle","b~b_contact","b~b_vice","t~pinefog","t~piechart","t~curtaincall","t~casefile","y~mn_velvet","p~mf_chevron","s~ms_fir","s~ms_chevron","s~ms_cup","b~b_pines","h~tp_lumber","f~tp_round","n~tp_tie","n~tp_velvet","h~vc_panama","f~vc_neon","n~vc_chain","h~nr_fedora","f~nr_smoke","n~nr_silk","h~sf_hat","f~sf_goggles","n~sf_claw","h~sc_cap","h~sc_proto","f~sc_lab","n~sc_numline","c~mist","c~starfall","c~rider","o~blip","o~space","o~bell","o~harp","o~sd_s1","o~sd_s2","o~sd_s3","o~sd_s4","q~bubbles","q~stars","q~sparks","q~gold","q~powers","q~pi","q~prism","q~rockets","q~fire","q~bolts","q~digits","q~robots","q~stars2","q~halloween_m2","q~halloween_s5","q~thanksgiving_m2","q~thanksgiving_s5","q~winter_m2","q~winter_s5","q~piday_m2","q~piday_s5","q~spring_m2","q~spring_s5","q~ev_patch","q~ev_spooky","q~ev_snow","q~ev_bloom","q~ev_fresh","q~ev_summer","q~ev_piday","q~cf_s1","q~cf_s2","q~cf_s3","q~cf_s4","q~cf_g1","q~cf_g2","q~cf_g3","q~cf_g4","q~cf_w5","q~cf_w11","q~cf_w17","q~cf_w23","q~cf_w29","q~cf_w35","g~chill","g~western","g~pirate","g~space","g~spooky","g~fancy","v~waves","v~harbor","v~campfire","v~desert","v~storm","v~wild","j~burner","j~pixel","j~volt","j~ion","j~slime","j~plasma","j~frost","j~confetti","j~lava","j~rainbow","j~dark","j~nova","j~bos1","j~bos2","j~bos3","j~bos4"]};
   // Home screen icons live on the Reading site; every site uses the student's pick.
   var ICONS = {"classic":"ico-atom.png","cream":"ico-cream.png","coral":"ico-coral.png","robot":"ico-atom-light.png","gold":"ico-gold.png","diamond":"ico-diamond.png","a-blue":"ico-a-blue.png","a-green":"ico-a-green.png","a-orange":"ico-a-orange.png","a-purple":"ico-a-purple.png","a-pink":"ico-a-pink.png","a-teal":"ico-a-teal.png","fern":"ico-fern.png","hat":"ico-hat.png","moth":"ico-moth.png","stag":"ico-stag.png","flame":"ico-flame.png","owl":"ico-owl.png","ghost":"ico-ghost.png"}, ICON_BASE = 'https://learnwithatom.org/read/';
-  var MPOOL = {"read":{"min10":"Read for 10 minutes","min20":"Read for 20 minutes","w1500":"Read 1,500 words","goal":"Hit your daily reading goal","chap":"Finish a chapter","run3":"Read 3 minutes without pausing","define":"Look up a word with Define","two":"Read from 2 different books","bm":"Bookmark a spot in a book","hear":"Hear how a word sounds"},"math":{"major":"Get 10 right on core skills","correct":"Get 15 answers right","streak":"Hit a 5-answer streak","rapid":"Score 6+ in one Quick Play","surv":"Reach 8 in one Tower Run run","units":"Practice in 2 different units","clean":"Get 8 right with no hints"}};   // daily mission text for each app: {read:{id:text}, math:{id:text}}
+  var MPOOL = {"read":{"min10":"Read for 10 minutes","min20":"Read for 20 minutes","w1500":"Read 1,500 words","goal":"Hit your daily reading goal","chap":"Finish a chapter","run3":"Read 3 minutes without pausing","define":"Look up a word with Define","two":"Read from 2 different books","bm":"Bookmark a spot in a book","hear":"Hear how a word sounds"},"math":{"major":"Get 10 right on core skills","correct":"Get 15 answers right","streak":"Hit a 5-answer streak","rapid":"Score 6+ in one Speed Run","surv":"Reach 8 in one Tower Run run","units":"Practice in 2 different units","clean":"Get 8 right with no hints"}};   // daily mission text for each app: {read:{id:text}, math:{id:text}}
   var BREAKS = [['2026-11-23', '2026-11-27'], ['2026-12-21', '2027-01-01'], ['2027-03-22', '2027-03-26']]; // no-school weeks
   var SEASON_RATE = 1000;   // 1 right answer in Math counts the same as 1000 words in Reading
   var TEACH_MS = 2 * 3600 * 1000;
@@ -1751,11 +1751,11 @@ function placementResults(){
 }
 
 /* ======================================================================
-   GAME LAYER — two-level hints, Quick Play, Tower Run, daily missions, badges,
+   GAME LAYER — two-level hints, Speed Run, Tower Run, daily missions, badges,
    rank-up celebration, sound. Every RP reward here uses the CMAS weight (major ×1.5).
    ====================================================================== */
 const RP_STEP_WIN=6;                                   // max base RP after "Show first step"
-const RAPID_SECS=60, RAPID_WIN=0;                      // Quick Play: 2 × weight per correct (major 3, supporting 2). Misses cost 0.
+const RAPID_SECS=60, RAPID_WIN=0;                      // Speed Run: 2 × weight per correct (major 3, supporting 2). Misses cost 0.
 const SURV_LIVES=3, SURV_WIN=0, SURV_BONUS_EVERY=10;  // Tower Run: 10 × weight per correct (major 15, supporting 10). Bonus life every 10.
 const MISSION_RP=30;                                   // Daily mission reward. The CMAS major mission pays ×1.5 (45).
 S.badges=S.badges||{};S.stats=Object.assign({streakBest:0,rapidBest:0,survBest:0,missionDays:0},S.stats||{});S.best=S.best||{rapid:{},surv:{}};
@@ -1791,7 +1791,7 @@ const MISSIONS=[
   {id:'major',txt:'Get 10 right on core skills',goal:10,val:d=>d.major||0},
   {id:'correct',txt:'Get 15 answers right',goal:15,val:d=>d.correct},
   {id:'streak',txt:'Hit a 5-answer streak',goal:5,val:d=>d.streakBest},
-  {id:'rapid',txt:'Score 6+ in one Quick Play',goal:6,val:d=>d.rapidBest},
+  {id:'rapid',txt:'Score 6+ in one Speed Run',goal:6,val:d=>d.rapidBest},
   {id:'surv',txt:'Reach 8 in one Tower Run run',goal:8,val:d=>d.survBest},
   {id:'units',txt:'Practice in 2 different units',goal:2,val:d=>d.units.length},
   {id:'clean',txt:'Get 8 right with no hints',goal:8,val:d=>d.clean},
@@ -1824,8 +1824,8 @@ const BADGES=[ // id, name, how to earn, medal text, color
   ['streak20','Unstoppable','20 right in a row','20','var(--flame)',()=>S.stats.streakBest>=20],
   ['c100','Century','100 answers right','100','var(--accent)',()=>totalSolved()>=100],
   ['c500','Grinder','500 answers right','500','var(--accent)',()=>totalSolved()>=500],
-  ['rapid15','Speed Demon','Score 15 in Quick Play','15','var(--r-gold)',()=>S.stats.rapidBest>=15],
-  ['rapid25','Lightning','Score 25 in Quick Play','25','var(--r-gold)',()=>S.stats.rapidBest>=25],
+  ['rapid15','Speed Demon','Score 15 in Speed Run','15','var(--r-gold)',()=>S.stats.rapidBest>=15],
+  ['rapid25','Lightning','Score 25 in Speed Run','25','var(--r-gold)',()=>S.stats.rapidBest>=25],
   ['surv10','Survivor','Reach 10 in Tower Run','10','var(--bad)',()=>S.stats.survBest>=10],
   ['surv25','Last One Standing','Reach 25 in Tower Run','25','var(--bad)',()=>S.stats.survBest>=25],
   ['place1','Scout','Finish a placement','P','var(--r-platinum)',()=>Object.keys(S.placed||{}).length>=1],
@@ -1869,7 +1869,7 @@ function medal(b,on,size=56){
 function trophies(){
   st.screen='trophies';const earned=BADGES.filter(b=>S.badges[b[0]]).length;
   app.innerHTML=`<button class="back" data-go="home">← Home</button><div class="eyebrow">Trophy case</div><h1>Your stats</h1>
-  <div class="tstats">${[['Answers right',totalSolved()],['Best streak',S.stats.streakBest],['Quick Play best',S.stats.rapidBest],['Tower Run best',S.stats.survBest],['Day streak',dayStreak()],['Badges',`${earned}/${BADGES.length}`]].map(([k,v])=>`<div class="tstat"><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+  <div class="tstats">${[['Answers right',totalSolved()],['Best streak',S.stats.streakBest],['Speed Run best',S.stats.rapidBest],['Tower Run best',S.stats.survBest],['Day streak',dayStreak()],['Badges',`${earned}/${BADGES.length}`]].map(([k,v])=>`<div class="tstat"><b>${v}</b><span>${k}</span></div>`).join('')}</div>
   <h2 class="h2">Badges</h2><div class="badges">${BADGES.filter(b=>!b[6]||S.badges[b[0]]).map(b=>{const on=!!S.badges[b[0]];return `<div class="badge${on?' on':''}">${medal(b,on)}<div class="bname">${b[1]}</div><div class="bdesc">${b[2]}</div></div>`}).join('')}</div>${foot}`;
   window.scrollTo(0,0);
 }
@@ -1910,10 +1910,10 @@ function confetti(){
     requestAnimationFrame(f)})(t0);
 }
 
-/* ---------- Quick Play + Tower Run ---------- */
+/* ---------- Speed Run + Tower Run ---------- */
 function modesRow(u){
   return `<div class="modes">
-  <button class="mode rapid" data-act="rapid"><span class="micon">${ICON.bolt}</span><span><span class="mname">Quick Play</span><span class="mdesc">${RAPID_SECS} seconds. Answer as many as you can.</span><span class="mbest">Best: ${S.best.rapid[u.n]||0}</span></span></button>
+  <button class="mode rapid" data-act="rapid"><span class="micon">${ICON.bolt}</span><span><span class="mname">Speed Run</span><span class="mdesc">${RAPID_SECS} seconds. Answer as many as you can.</span><span class="mbest">Best: ${S.best.rapid[u.n]||0}</span></span></button>
   <button class="mode surv" data-act="surv"><span class="micon">${ICON.heart}</span><span><span class="mname">Tower Run</span><span class="mdesc">${SURV_LIVES} lives. One miss costs a life.</span><span class="mbest">Best: ${S.best.surv[u.n]||0}</span></span></button></div>`;
 }
 function answerHTML(p,dis){
@@ -1933,7 +1933,7 @@ function startRun(kind,mix){
 function countdown(done){
   let n=3;const rid=st.run.id;
   const step=()=>{if(!st.run||st.run.id!==rid||st.screen!=='countdown')return;if(n===0){done();return}
-    app.innerHTML=`<div class="count"><div class="eyebrow">Quick Play · ${st.run.mix?'All units':'Unit '+st.unit}</div><div class="cnum" aria-live="polite">${n}</div><p class="ts">One try per problem. No hints. Misses don't cost RP.</p><button class="back" data-act="cancel">Cancel</button></div>`;
+    app.innerHTML=`<div class="count"><div class="eyebrow">Speed Run · ${st.run.mix?'All units':'Unit '+st.unit}</div><div class="cnum" aria-live="polite">${n}</div><p class="ts">One try per problem. No hints. Misses don't cost RP.</p><button class="back" data-act="cancel">Cancel</button></div>`;
     sfx('tick');n--;setTimeout(step,750)};
   step();
 }
@@ -1958,7 +1958,7 @@ function arena0(){
       <div class="tbar${secs<=10?' low':''}"><div id="tbar" style="width:${100*left/(RAPID_SECS*1000)}%"></div></div>`
     :`<div class="arena-top"><div class="hearts" role="img" aria-label="${R.hearts} lives left">${Array.from({length:SURV_LIVES},(_,i)=>`<span class="${i<R.hearts?'':'lost'}">${ICON.heart}</span>`).join('')}</div>
       <div class="stats"><div class="stat"><b>${R.score}</b><span>Survived</span></div><div class="stat"><b>${S.best[R.kind][R.unit]||0}</b><span>Best</span></div></div></div>`;
-  app.innerHTML=`<button class="back" data-act="quit">← End run</button><div class="eyebrow">${rapid?'Quick Play':'Tower Run'} · ${R.mix?'All units':'Unit '+u.n}</div>${top}
+  app.innerHTML=`<button class="back" data-act="quit">← End run</button><div class="eyebrow">${rapid?'Speed Run':'Tower Run'} · ${R.mix?'All units':'Unit '+u.n}</div>${top}
   <div class="card" id="card"><div class="cardtop"><span class="ts">${sub}</span></div>
     <p class="ask">${p.ask}</p>${p.eq?`<div class="eq">${p.eq}</div>`:''}${p.eq2?`<div class="eq">${p.eq2}</div>`:''}${p.vis?`<div class="vis">${p.vis}</div>`:''}
     ${answerHTML(p,st.done)}<div class="actions" id="actions"></div><div id="fb"></div></div>${foot}`;
@@ -1994,7 +1994,7 @@ function endRun(){
   S.stats[kind+'Best']=Math.max(S.stats[kind+'Best']||0,R.score);const d=D();d[kind+'Best']=Math.max(d[kind+'Best']||0,R.score);save();sfx('end');
   const acc=R.score+R.miss?` · ${Math.round(100*R.score/(R.score+R.miss))}% accuracy`:'';
   app.innerHTML=`<button class="back" data-go="${R.mix?'home':'unit'}">${R.mix?'← Home':'← Unit '+R.unit+' topics'}</button>
-  <div class="runres"><div class="eyebrow">${kind==='rapid'?'Quick Play':'Tower Run'} · ${R.mix?'All units':'Unit '+R.unit}</div><div class="bigscore">${R.score}</div>
+  <div class="runres"><div class="eyebrow">${kind==='rapid'?'Speed Run':'Tower Run'} · ${R.mix?'All units':'Unit '+R.unit}</div><div class="bigscore">${R.score}</div>
     <div class="ts">${kind==='rapid'?`right in ${RAPID_SECS} seconds${acc}`:'problems survived'}</div>
     ${isBest&&R.score>0?'<div class="newbest">New personal best</div>':`<div class="ts">Your best: ${S.best[kind][R.unit]||0}</div>`}
     <div class="runrp">${brag(kind,R.score)}</div></div>
@@ -2814,7 +2814,7 @@ const mixUnit=()=>{const o=UNITS.filter(u=>unitOpen(u.n));return pick(o.length?o
 function quickPlay(){
   const rk=rankedOpen();
   return `<div class="eyebrow qp">Game modes · all your open units</div><div class="modes3">
-  <button class="mode mode3 rapid" data-act="rapid" data-mix="1"><span class="micon">${ICON.bolt}</span><span class="mname">Quick Play</span><span class="mdesc">${RAPID_SECS} seconds</span><span class="mbest">Best ${S.best.rapid.all||0}</span></button>
+  <button class="mode mode3 rapid" data-act="rapid" data-mix="1"><span class="micon">${ICON.bolt}</span><span class="mname">Speed Run</span><span class="mdesc">${RAPID_SECS} seconds</span><span class="mbest">Best ${S.best.rapid.all||0}</span></button>
   <button class="mode mode3 surv" data-act="surv" data-mix="1"><span class="micon">${ICON.heart}</span><span class="mname">Tower Run</span><span class="mdesc">${SURV_LIVES} lives</span><span class="mbest">Best ${S.best.surv.all||0}</span></button>
   ${rk?`<button class="mode mode3 rank" data-act="ranked"><span class="micon">${ICON.trophy}</span><span class="mname">Ranked</span><span class="mdesc">vs. robots</span><span class="mbest">Preview</span></button>`
       :`<div class="mode mode3 rank locked" aria-label="Ranked is coming soon"><span class="micon">${ICON.lock}</span><span class="mname">Ranked</span><span class="mdesc">Coming soon</span></div>`}</div>`;
@@ -3207,7 +3207,7 @@ const _dh2=decorateHome;decorateHome=function(){_dh2();const c=app.querySelector
 
 /* ======================================================================
    CLASS FOCUS — pop-in questions from the unit being taught right now (set by PACING).
-   Up to 2 per day during practice, Quick Play and Tower Run. Cannot be skipped. A miss only shows the answer.
+   Up to 2 per day during practice, Speed Run and Tower Run. Cannot be skipped. A miss only shows the answer.
    ====================================================================== */
 // Edit these dates to match the class calendar. unit = app unit number. Optional: topics:['id',...] to narrow it.
 const PACING=[ // Adams 12 Year at a Glance, in the class teaching order. unit = app unit number.
@@ -3381,7 +3381,7 @@ const STATS_EXTRA=()=>{const w=weekNow(),wb=Object.entries(S.wkBadges).sort().re
 function reportScreen(){
   st.screen='report';const rp=rpNow(),r=rankInfo(rp),now=new Date(),D_=S.days||{};
   let a7=0,a30=0,ad=0;for(let i=0;i<30;i++){const d=new Date(now);d.setDate(d.getDate()-i);const n=D_[dayKey(d)]||0;a30+=n;if(i<7)a7+=n;if(n>0)ad++}
-  const rows=UNITS.map(u=>{const tm=u.topics.filter(([id])=>topicMastered(id)).length,t=S.tests[u.n];return `<tr><td>${u.n}. ${u.name}</td><td>${tm}/${u.topics.length}</td><td>${t&&t.passed?'Passed '+Math.round(t.best||0)+'%':t&&t.attempts?'Tried':'-'}</td></tr>`}).join('');
+  const rows=UNITS.map(u=>{const tm=u.topics.filter(([id])=>topicMastered(id)).length,t=S.tests[u.n];return `<tr><td>${u.n}. ${u.name}</td><td>${tm}/${u.topics.length}</td><td>${t&&t.passed?'Passed '+Math.round((t.best||0)*100)+'%':t&&t.attempts?'Tried':'-'}</td></tr>`}).join('');
   const weak=Object.entries(S.mist||{}).map(([id,n])=>{for(const u of UNITS){const t=u.topics.find(x=>x[0]===id);if(t)return t[1]}return null}).filter(Boolean).slice(0,6);
   app.innerHTML=`<button class="back noprint" data-go="home">← Home</button><div class="report"><h1>Math progress report${S.name?' · '+String(S.name).replace(/</g,'&lt;'):''}</h1><p class="ts">${fmtD(now,{month:'long',day:'numeric',year:'numeric'})} · Atom Math</p>
   <table><tr><th>Measure</th><th>Result</th></tr><tr><td>Rank</td><td>${r.full} · ${rp} RP</td></tr><tr><td>Answers right, all time</td><td>${totalSolved()}</td></tr><tr><td>Answers right, last 7 days</td><td>${a7}</td></tr><tr><td>Answers right, last 30 days</td><td>${a30}</td></tr><tr><td>Days practiced, last 30</td><td>${ad}</td></tr><tr><td>School-day streak</td><td>${dayStreak()} day${dayStreak()===1?'':'s'}</td></tr><tr><td>Unit tests passed</td><td>${unitsPassed()}/${UNITS.length}</td></tr><tr><td>Badges</td><td>${BADGES.filter(b=>S.badges[b[0]]).length}</td></tr></table>
@@ -3609,7 +3609,7 @@ app.addEventListener('click',e=>{
    last-7-days chart, bedtime nudge, view as student, reading fonts, mystery box, fly-in
    ====================================================================== */
 /* ---- What's New: bump WHATS_VER whenever a big update ships ---- */
-const WHATS_VER='2026-12-27a'/*ATOM-SHARED:V*/+".atom5"/*/ATOM-SHARED:V*/,WHATS=[
+const WHATS_VER='2026-12-28a'/*ATOM-SHARED:V*/+".atom5"/*/ATOM-SHARED:V*/,WHATS=[
   ['Mystery box','Finish all 3 daily missions on 5 school days in a row to earn a mystery box. Some items are super rare.'],
   ['Daily mystery problem','One tricky problem a day. Solve it for bonus RP and detective badges.'],
   ['Weekly challenge','A new challenge every week with its own badge.'],
@@ -4047,7 +4047,7 @@ function playScreen(){
   st.screen='play';st.mode=null;const rk=rankedOpen(),wd=warmDone(),ms2=mysteryState(),n=mistTotal();
   app.innerHTML=`${ahead('Play')}
   <div class="gmodes">
-    <button class="gm" data-act="rapid" data-mix="1"><span class="gi" style="--gc:var(--accent)">${AI.bolt}</span><b>Quick Play</b><span>${RAPID_SECS} seconds</span><small>Best ${S.best.rapid.all||0}</small></button>
+    <button class="gm" data-act="rapid" data-mix="1"><span class="gi" style="--gc:var(--accent)">${AI.bolt}</span><b>Speed Run</b><span>${RAPID_SECS} seconds</span><small>Best ${S.best.rapid.all||0}</small></button>
     <button class="gm" data-act="surv" data-mix="1"><span class="gi" style="--gc:var(--bad)">${AI.heart}</span><b>Tower Run</b><span>Roguelite</span><small>Best floor ${(S.best.tower||{}).floor||0}</small></button>
     ${rk?`<button class="gm" data-act="ranked"><span class="gi" style="--gc:var(--r-gold)">${AI.trophy}</span><b>Ranked</b><span>vs. robots</span><small>Preview</small></button>`:`<div class="gm off" aria-label="Ranked is coming soon"><span class="gi">${AI.lock}</span><b>Ranked</b><span>Coming soon</span></div>`}
   </div>
@@ -4058,7 +4058,7 @@ function playScreen(){
 /* ---- STATS ---- */
 function statsScreen(){
   st.screen='stats';st.mode=null;const w=weekNow(),wb=Object.entries(S.wkBadges||{}).sort().reverse();
-  const tiles=[['Answers right',totalSolved().toLocaleString('en-US')],['Day streak',`${AI.flame}${dayStreak()}`],['Best in a row',S.stats.streakBest],['Unit tests passed',`${unitsPassed()}<small>/${UNITS.length}</small>`],['Quick Play best',S.stats.rapidBest],['Tower Run best',S.stats.survBest],['Most in a day',S.recDay||0],['Mystery solved',S.mysteryWins||0]];
+  const tiles=[['Answers right',totalSolved().toLocaleString('en-US')],['Day streak',`${AI.flame}${dayStreak()}`],['Best in a row',S.stats.streakBest],['Unit tests passed',`${unitsPassed()}<small>/${UNITS.length}</small>`],['Speed Run best',S.stats.rapidBest],['Tower Run best',S.stats.survBest],['Most in a day',S.recDay||0],['Mystery solved',S.mysteryWins||0]];
   const D_=S.days||{},rows=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);rows.push([d,D_[dayKey(d)]||0])}
   const mx=Math.max(5,...rows.map(r=>r[1])),tot=rows.reduce((a,r)=>a+r[1],0);
   app.innerHTML=`${ahead('Stats')}
@@ -4308,7 +4308,7 @@ WHATS.unshift(['Settings tabs','Settings now has tabs like Atom: Profile, Displa
    10 units × 350 = 3,500 = Champion V (needs all 10 unit tests).
    Champion IV–I (up to 4,000) come from 100% unit test scores (+30 each) and a small bonus pool
    (missions, mystery problems, lessons): at most 20 RP per unit you have started.
-   Quick Play, Tower Run and Ranked never change your rank. */
+   Speed Run, Tower Run and Ranked never change your rank. */
 const UNIT_PRACTICE=355,UNIT_TEST=40,COURSE_BONUS=50,PRE_MASTER=.8;
 function topicBudget(id){const u=UNITS.find(x=>x.topics.some(t=>t[0]===id));if(!u)return 0;const tot=u.topics.reduce((a,[t])=>a+weightOf(t),0);return UNIT_PRACTICE*weightOf(id)/tot}
 function topicCredit(id){const b=topicBudget(id);if(!b)return 0;if(topicMastered(id))return b;return Math.max(0,Math.min(T(id).rp||0,b*PRE_MASTER))}
@@ -4407,12 +4407,12 @@ rkQuestion=function(){
 (function(){
   const rm=reqMet,rl=reqLabel,ir=isRankReq;
   reqMet=function(req){let m;if(req&&!S.teacher){if((m=req.match(/^QP (\d+)$/)))return (S.stats.rapidBest||0)>=+m[1];if((m=req.match(/^LS (\d+)$/)))return (S.stats.survBest||0)>=+m[1];if((m=req.match(/^Robots (\d+)$/)))return (S.ranked.beat||0)>=+m[1]}return rm(req)};
-  reqLabel=function(req){let m;if((m=req.match(/^QP (\d+)$/)))return `<span class="ureq">${m[1]}</span> Score ${m[1]} in Quick Play`;if((m=req.match(/^LS (\d+)$/)))return `<span class="ureq">${m[1]}</span> Reach ${m[1]} in Tower Run`;if((m=req.match(/^Robots (\d+)$/)))return `<span class="ureq">${m[1]}</span> ${+m[1]===10?'Beat OMEGA-8':'Beat '+m[1]+' Ranked robots'}`;return rl(req)};
+  reqLabel=function(req){let m;if((m=req.match(/^QP (\d+)$/)))return `<span class="ureq">${m[1]}</span> Score ${m[1]} in Speed Run`;if((m=req.match(/^LS (\d+)$/)))return `<span class="ureq">${m[1]}</span> Reach ${m[1]} in Tower Run`;if((m=req.match(/^Robots (\d+)$/)))return `<span class="ureq">${m[1]}</span> ${+m[1]===10?'Beat OMEGA-8':'Beat '+m[1]+' Ranked robots'}`;return rl(req)};
   isRankReq=r=>ir(r)&&!/^(QP|LS|Robots) /.test(r||'');
   LOCKER.title.items.push(['qp15','Speedster','QP 15'],['qp25','Lightning Round','QP 25'],['qp35','Faster Than Light','QP 35'],['ls15','Survivor','LS 15'],['ls30','Unbreakable','LS 30'],['ls50','Last One Standing','LS 50'],
     ['rk3','Robot Wrangler','Robots 3'],['rk6','Circuit Breaker','Robots 6'],['rk10','OMEGA Slayer','Robots 10']);
   LOCKER.accent.items.push(['qpgold','Lightning Gold','QP 30',['#a87200'],['#ffd23f']],['lsred','Iron Red','LS 40',['#b3261e'],['#ff6b5e']]);
-  BADGES.push(['rapid35','Blur','Score 35 in Quick Play','35','var(--r-gold)',()=>S.stats.rapidBest>=35],['surv50','Legend','Reach 50 in Tower Run','50','var(--bad)',()=>S.stats.survBest>=50],
+  BADGES.push(['rapid35','Blur','Score 35 in Speed Run','35','var(--r-gold)',()=>S.stats.rapidBest>=35],['surv50','Legend','Reach 50 in Tower Run','50','var(--bad)',()=>S.stats.survBest>=50],
     ['robot1','Robot Rookie','Beat your first Ranked robot','R1','var(--r-platinum)',()=>(S.ranked.beat||0)>=1],['robot10','OMEGA Down','Beat OMEGA-8','Ω','var(--r-champion)',()=>(S.ranked.beat||0)>=10]);
 })();
 function brag(kind,score){
@@ -4540,7 +4540,7 @@ function tlTap(svg,e){
 
 /* ---- Game tutorials (first time only) ---- */
 const TUTS={
-  rapid:['Quick Play',[`You get ${RAPID_SECS} seconds.`,'Answer as many as you can. Each right answer is one point.','It is for bragging rights. It does not change your rank.']],
+  rapid:['Speed Run',[`You get ${RAPID_SECS} seconds.`,'Answer as many as you can. Each right answer is one point.','It is for bragging rights. It does not change your rank.']],
   surv:['Tower Run',['You get 1 life. Each floor has 3 questions.','Clear a floor, then pick a power-up. Every 5th floor is a boss.','Every run is different. It does not change your rank.']],
   ranked:['Ranked',['Beat the robots, one at a time.','Each round is one question with a timer. One try. No hints.','Later robots ask tougher questions from earlier units.']],
   warm:['Daily warm-up',['3 quick problems.','Get all 3 right to keep your streak going.','A miss gives you a new one.']],
@@ -5640,7 +5640,7 @@ function unitHero(){
   const mix=app.querySelector('.topic.mix');if(mix)mix.remove();
   const tm=u.topics.filter(([id])=>topicMastered(id)).length,M=(typeof um==='function'?um(u.n):['var(--accent)','#','']),fe=focusEntry();
   const hero=`<div class="card uhero" style="--uc:${M[0]}"><div class="uhrow"><span class="ubadge"${M[1].length>3?' data-l':''}><b>${M[1]}</b></span><div class="uhtxt"><span class="clab">${UNIT_MINI.has(u.n)?'MINI UNIT':'UNIT'} ${u.n}${fe&&fe.unit===u.n?' · IN CLASS NOW':''}</span><b>${u.name}</b><span class="fine">${tm} of ${u.topics.length} topics mastered</span></div></div>${pbar(100*tm/u.topics.length,M[0])}
-    <div class="uhacts"><button class="btn" data-topic="mix" style="background:${M[0]}!important;border-color:${M[0]}!important;color:#fff!important">Practice all topics</button><button class="btn ghost" data-act="rapid">Quick Play</button></div></div>`;
+    <div class="uhacts"><button class="btn" data-topic="mix" style="background:${M[0]}!important;border-color:${M[0]}!important;color:#fff!important">Practice all topics</button><button class="btn ghost" data-act="rapid">Speed Run</button></div></div>`;
   const hdr=app.querySelector('.ahead');if(hdr)hdr.insertAdjacentHTML('afterend',hero);
   const seg=app.querySelector(':scope>.seg'),tp=app.querySelector(':scope>.topics');
   if(tp){tp.insertAdjacentHTML('beforebegin',`<div class="tphead"><h2 class="sect">Topics</h2></div>`);if(seg){seg.classList.add('mini');app.querySelector('.tphead').appendChild(seg)}}
@@ -6507,6 +6507,8 @@ const STORY=(()=>{
   const w0=G.sysWord,W=[w0,w0,w0,w0,w0,w0,wRace('spend'),wRace('gym'),wRace('follow'),wRace('phone'),wRace('chase'),wRace('even'),wMix('pounds'),wMix('shots'),wMix('quiz'),wRel,wRel,wRel,wDeal];G.sysWord=()=>pick(W)();
 
   /* ---------- GRAPH STORIES ---------- */
+  /* a spot beside a line, d pixels away: at x = t on y = r x + c. side 1 is above, -1 is below */
+  const beside=(ax,ay,r,c,t,side,d=13)=>{const kx=256/ax,ky=146/ay,m=r*ky/kx,l=Math.hypot(m,1);return [t-side*d*m/l/kx,r*t+c+side*d/l/ky-4.5/ky]};
   /* o: x and y [max, step, title] · lines [{p:[[x,y]..], c, l, at:[x,y]}] · tags [[x,y,text]] · dot [x,y] */
   function graph(o){const W=300,H=196,L=32,B=30,T=20,R=12,X=x=>+(L+x/o.x[0]*(W-L-R)).toFixed(1),Y=y=>+(H-B-y/o.y[0]*(H-B-T)).toFixed(1);let g='';
     for(let x=0;x<=o.x[0];x+=o.x[1])g+=`<line x1="${X(x)}" y1="${Y(0)}" x2="${X(x)}" y2="${Y(o.y[0])}" stroke="var(--line)" stroke-width="1"/>${x%(o.x[3]||o.x[1])?'':`<text x="${X(x)}" y="${Y(0)+13}" font-size="10" text-anchor="middle" fill="var(--muted)">${x}</text>`}`;
@@ -6520,8 +6522,6 @@ const STORY=(()=>{
   function four(L){const w=146,h=88;let g='';L.forEach(([y0,m],i)=>{const ox=(i%2)*(w+8),oy=(i>>1)*(h+10),X=x=>+(ox+20+x/12*(w-28)).toFixed(1),Y=y=>+(oy+h-10-y/10*(h-22)).toFixed(1);let x=0,y=y0;const P=[[0,y0],...m.map(([a,b])=>[x+=a,y+=b])];
       g+=`<rect x="${ox+1}" y="${oy+1}" width="${w-2}" height="${h-2}" rx="10" fill="none" stroke="var(--line)" stroke-width="1.2"/><line x1="${X(0)}" y1="${Y(10)}" x2="${X(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1.5"/><line x1="${X(0)}" y1="${Y(0)}" x2="${X(12)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1.5"/><polyline points="${P.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><text x="${ox+11}" y="${oy+17}" font-size="14" font-weight="800" text-anchor="middle" fill="var(--ink)">${'ABCD'[i]}</text>`});
     return `<svg viewBox="0 0 300 186" width="300" role="img" aria-label="Four small graphs, A to D">${g}</svg>`}
-  /* a spot beside a line, d pixels away: at x = t on y = r x + c. side 1 is above, -1 is below */
-  const beside=(ax,ay,r,c,t,side,d=13)=>{const kx=256/ax,ky=146/ay,m=r*ky/kx,l=Math.hypot(m,1);return [t-side*d*m/l/kx,r*t+c+side*d/l/ky-4.5/ky]};
   const SHOW={
     walk:['distance from home',[['@ runs to the park, rests, then walks home slowly.',0,[[2,8],[3,0],[6,-8]],'goes up fast and comes down slowly'],['@ walks to the park slowly, rests, then runs home.',0,[[6,8],[3,0],[2,-8]],'goes up slowly and comes down fast'],['@ walks to the store, stops, then keeps walking away.',0,[[4,4],[4,0],[4,4]],'never comes back down'],['@ runs to the park, then walks right back home.',0,[[3,8],[9,-8]],'has no flat part, so nobody stops'],['@ starts at the park, rests there, then walks home.',8,[[4,0],[6,-8]],'starts up high, away from home']]],
     phone:['battery',[['A phone starts full. It drains slowly, then charges fast.',9,[[8,-7],[2,7]],'goes down slowly, then up fast'],['A phone starts full. It drains fast, then charges slowly.',9,[[2,-7],[8,7]],'goes down fast, then up slowly'],['A phone starts almost empty. It charges fast, then drains slowly.',1,[[2,8],[8,-7]],'starts low and goes up first'],['A phone starts almost empty. It charges slowly, then drains fast.',1,[[8,8],[2,-7]],'starts low and goes up slowly'],['A phone starts full. It is turned off for a while, then drains.',9,[[5,0],[5,-7]],'stays flat first']]],
@@ -6529,7 +6529,7 @@ const STORY=(()=>{
   const trip=()=>{const n=nm(),pat=pick(['usd','usu','ufs','usud','ufsd']);let v=0,x=0,y=0,flat=-1;const seg=[];
     for(const c of pat){let dt=ri(2,4),r=c==='s'?0:c==='d'?-ri(1,4):ri(1,3);if(c==='f'){do r=ri(1,4);while(r===v)}if(r<0){const z=[1,2,3,4].filter(q=>y%q===0&&y/q>=1&&y/q<=6);if(!z.length)return null;r=-pick(z);dt=y/-r}if(c==='s')flat=seg.length;v=r;seg.push({r,dt,x,y});x+=dt;y+=r*dt}
     if(x>14||y<0||seg.some(s=>s.y>12)||y>12)return null;const P=[[0,0]];seg.forEach(s=>P.push([s.x+s.dt,s.y+s.r*s.dt]));
-    const vis=graph({x:[14,1,'minutes',2],y:[12,1,'blocks from home',2],lines:[{p:P}],tags:seg.map((s,i)=>[s.x+s.dt/2,Math.min(11.4,s.y+s.r*s.dt/2+(s.r>0?1.5:1)),'ABCD'[i]]),say:'Distance from home over time, in '+seg.length+' parts'});return{n,seg,flat,vis,x,y}};
+    const vis=graph({x:[14,1,'minutes',2],y:[12,1,'blocks from home',2],lines:[{p:P}],tags:seg.map((s,i)=>[...beside(14,12,s.r,s.y-s.r*s.x,s.x+s.dt/2,s.r===0&&s.y>11?-1:1),'ABCD'[i]]),say:'Distance from home over time, in '+seg.length+' parts'});return{n,seg,flat,vis,x,y}};
   const lineAB=()=>{for(let i=0;i<200;i++){const x=ri(2,7),y=ri(3,8),r1=pick([1,1.5,2]),r2=pick([0,.5,1]),c1=y-r1*x,c2=y-r2*x;if(r1<=r2||c1<0||c2>9||![c1,c2].every(Number.isInteger))continue;const [A,B]=two(),end=(r,c)=>{const t=r>0?Math.min(10,(10-c)/r):10;return [t,r*t+c]},e1=end(r1,c1),e2=end(r2,c2);
       const vis=graph({x:[10,1,'weeks'],y:[100,10,'dollars',20],lines:[{p:[[0,c1*10],[e1[0],e1[1]*10]]},{p:[[0,c2*10],[e2[0],e2[1]*10]],c:'var(--ink)',d:'7 6'}],dot:[x,y*10],tags:[[...beside(10,100,r1*10,c1*10,Math.min(9.6,e1[0]-.45),1),'A','var(--accent)'],[...beside(10,100,r2*10,c2*10,.7,1),'B']],say:'Two lines, A and B, that cross one time'});
       return{A,B,x,y:y*10,r1:r1*10,r2:r2*10,c1:c1*10,c2:c2*10,vis,k:`Line A is ${A}’s money. Line B is ${B}’s money.`}}};
@@ -7877,7 +7877,7 @@ body.rwopen .rw .rwpv{position:sticky;top:8px;z-index:5}
   const rc0=rewardsCat;
   rewardsCat=function(cat){const g=groupOf(cat);if(g){if(st.screen!=='rewards')newRewards();openSheet(g,cat);return}closeSheet();return rc0.apply(this,arguments)};
   const gt0=goTab;goTab=function(t){closeSheet();return gt0.apply(this,arguments)};
-  window.__rw={openSheet,closeSheet};
+  window.__rw={openSheet,closeSheet,gridHTML,tryOn,endTry,seenAdd,newIn,GROUPS};
 })();
 WHATS.unshift(['A new Rewards look','Rewards now looks like Atom Reading. Tap a group like Looks or Atom, then tap any item to use it. Your preview at the top changes as you go.']);
 
@@ -9028,6 +9028,201 @@ setTimeout(checkBadges,600);
     return s0.apply(this, arguments);
   }; }
 })();
+
+;
+/* ===================== Worlds (Dec 28 2026): every unit is a place built out of its math =====================
+   WorldArt.scene(unit, box) gives a plain list of shapes. The website turns it into SVG, the iPhone app draws the same list.
+   box: { w, h, top, ground, fx, fy, s }  top = under the title, ground = where the hills start
+   shapes: ['c',x,y,r,color,opacity]  ['o',x,y,r,color,width,opacity,dash]  ['f',path,color,opacity]  ['l',path,color,width,opacity,dash]
+   path: a flat list, M x y  L x y  Q x1 y1 x y  C x1 y1 x2 y2 x y  Z.  Only add units at the end. */
+var WorldArt = (function () {
+  'use strict';
+  var P = {
+    0: { name: 'Foundations', band: '#2d6a7a', sky: ['#0b1d24', '#12303a', '#1c4755', '#2b6878', '#4593a6', '#8cc6d3', '#e0f4f7'], hill: ['#174552', '#071419'], a: '#ff9a4d', b: '#ffffff' },
+    1: { name: 'Equations', band: '#19a5cf', sky: ['#05233a', '#083655', '#0b5078', '#1077a2', '#19a5cf', '#66d3ea', '#c8f4fc'], hill: ['#0a4668', '#04182a'], a: '#ffd34d', b: '#ffffff' },
+    2: { name: 'Transformations', band: '#25bd84', sky: ['#04271c', '#073c2b', '#0a573d', '#0f7d56', '#25bd84', '#7ce3b6', '#d8faea'], hill: ['#0a4e37', '#031a12'], a: '#ff9ed2', b: '#fff6d8' },
+    3: { name: 'Triangles', band: '#a8d63a', sky: ['#16270a', '#243c0d', '#385a11', '#578417', '#8dbd2a', '#c4e566', '#f3fbc4'], hill: ['#2f5010', '#0e1a05'], a: '#ff7a5c', b: '#ffffff' },
+    4: { name: 'Lines', band: '#ffc233', sky: ['#2b1503', '#472405', '#723b06', '#a95e08', '#e08c0f', '#ffbe33', '#ffefb5'], hill: ['#5c3006', '#1c0d02'], a: '#6fe3ff', b: '#fff6d8' },
+    5: { name: 'Functions', band: '#ff8a3d', sky: ['#2d0f08', '#4d190d', '#7b2811', '#b34317', '#ec6c26', '#ff9f5a', '#ffe2bd'], hill: ['#672210', '#1d0905'], a: '#ffd34d', b: '#ffffff' },
+    6: { name: 'Systems', band: '#e23a57', sky: ['#3f0c44', '#5b1258', '#861a69', '#b92674', '#e8476f', '#ff7a5c', '#ffb45e'], hill: ['#6d1560', '#2a0733'], a: '#6fe3ff', b: '#fff6d8' },
+    7: { name: 'Data', band: '#b32470', sky: ['#2c061c', '#4a0b31', '#75144b', '#a8216a', '#dd4f8b', '#ff96bc', '#ffdfea'], hill: ['#640f41', '#1d0413'], a: '#7df0d0', b: '#fff6d8' },
+    7.5: { name: 'Angles', band: '#86207f', sky: ['#26072a', '#3f0e44', '#5f1762', '#86207f', '#b845ae', '#e68bdc', '#fbdcf7'], hill: ['#521359', '#19041c'], a: '#ffd34d', b: '#7df0d0' },
+    8: { name: 'Exponents', band: '#5b2391', sky: ['#17063a', '#260d58', '#3a177a', '#54239a', '#8248cc', '#bb8ff0', '#ecdcff'], hill: ['#35157a', '#0f0428'], a: '#ff9a4d', b: '#fff6d8' },
+    9: { name: 'Pythagoras', band: '#36288a', sky: ['#0d0a36', '#161152', '#211b74', '#31299a', '#5148cc', '#968ff5', '#dfdcff'], hill: ['#2a2180', '#090726'], a: '#ffb45e', b: '#ffffff' },
+    10: { name: 'Volume', band: '#1d2463', sky: ['#070a20', '#0b1030', '#111944', '#192560', '#273a8a', '#5670c8', '#c9d6ff'], hill: ['#172055', '#060818'], a: '#ffd34d', b: '#6fe3ff' }
+  };
+  var R = Math.round, r1 = function (v) { return R(v * 10) / 10; }, sin = Math.sin, cos = Math.cos, PI = Math.PI;
+  function poly(p) { var o = []; p.forEach(function (q, i) { o.push(i ? 'L' : 'M', r1(q[0]), r1(q[1])); }); o.push('Z'); return o; }
+  function line(p) { var o = []; p.forEach(function (q, i) { o.push(i ? 'L' : 'M', r1(q[0]), r1(q[1])); }); return o; }
+  function box4(x, y, w, h) { return poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]); }
+  function round(x, y, w, h, r) { return ['M', r1(x + r), r1(y), 'L', r1(x + w - r), r1(y), 'Q', r1(x + w), r1(y), r1(x + w), r1(y + r), 'L', r1(x + w), r1(y + h - r), 'Q', r1(x + w), r1(y + h), r1(x + w - r), r1(y + h), 'L', r1(x + r), r1(y + h), 'Q', r1(x), r1(y + h), r1(x), r1(y + h - r), 'L', r1(x), r1(y + r), 'Q', r1(x), r1(y), r1(x + r), r1(y), 'Z']; }
+  function ell(x, y, a, b) { var k = .5523; return ['M', r1(x - a), r1(y), 'C', r1(x - a), r1(y - b * k), r1(x - a * k), r1(y - b), r1(x), r1(y - b), 'C', r1(x + a * k), r1(y - b), r1(x + a), r1(y - b * k), r1(x + a), r1(y), 'C', r1(x + a), r1(y + b * k), r1(x + a * k), r1(y + b), r1(x), r1(y + b), 'C', r1(x - a * k), r1(y + b), r1(x - a), r1(y + b * k), r1(x - a), r1(y), 'Z']; }
+  function half(x, y, a, b, up) { var k = .5523, s = up ? -1 : 1; return ['M', r1(x - a), r1(y), 'C', r1(x - a), r1(y + s * b * k), r1(x - a * k), r1(y + s * b), r1(x), r1(y + s * b), 'C', r1(x + a * k), r1(y + s * b), r1(x + a), r1(y + s * b * k), r1(x + a), r1(y)]; }
+  function rnd(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
+
+  var MID = { 0: .5, 1: .5, 2: .5, 5: .5, 7.5: .46, 8: .4, 9: .47, 10: .5 };   // on a phone the wide pictures sit in the middle
+  function scene(n, B) {
+    n = +n; var p = P[n] || P[0], w = B.w, h = B.h, S = B.s, x = B.ph && MID[n] ? w * MID[n] : B.fx, y = B.fy, G = B.ground, L = [], far = Math.max(w, h) * 1.1, at = null, k, i, q;
+    var rings = function (cx, cy, m) { var f = [2.36, 1.74, 1.28, .9, .59, .34]; p.sky.slice(1).forEach(function (c, j) { L.push(['c', r1(cx), r1(cy), r1(f[j] * S * (m || 1)), c]); }); };
+    var stars = function (lim) { if (B.flat) return; var g = rnd(11 + R(n * 7)), m = R(w * lim / 9000); for (var j = 0; j < m; j++) { var sx = g() * w, sy = g() * lim * .95, sr = [1, 1.4, 2][R(g() * 2)]; if (sx < B.tx && sy < B.top && sy > B.ty) continue; if (Math.hypot(sx - x, sy - y) < S * 1.0) continue; L.push(['c', r1(sx), r1(sy), sr, '#ffffff', .8]); } };
+    var hills = function (d) { if (B.flat) return; d = d || [.03, -.07, .02, -.03, .05, -.02]; var a = S * .34, y1 = G, y2 = G + S * .15;
+      L.push(['f', ['M', 0, r1(y1 + a * d[0] * 4), 'C', r1(w * .2), r1(y1 + a * d[1] * 5), r1(w * .34), r1(y1 + a * .42), r1(w * .55), r1(y1 + a * .16), 'C', r1(w * .74), r1(y1 - a * .1), r1(w * .86), r1(y1 - a * .3), w, r1(y1 - a * .12), 'L', w, h, 'L', 0, h, 'Z'], p.hill[0]]);
+      L.push(['f', ['M', 0, r1(y2 + a * .1), 'C', r1(w * .22), r1(y2 - a * .28), r1(w * .36), r1(y2 + a * .22), r1(w * .58), r1(y2 - a * .02), 'C', r1(w * .76), r1(y2 - a * .2), r1(w * .88), r1(y2 + a * .05), w, r1(y2 - a * .16), 'L', w, h, 'L', 0, h, 'Z'], p.hill[1]]); };
+    var spot = function (cx, cy) { L.push(['c', r1(cx), r1(cy), r1(S * .062), '#ffffff'], ['o', r1(cx), r1(cy), r1(S * .1), '#ffffff', r1(S * .017)]); };
+    var lw = S * .035;
+
+    if (n === 6) {
+      rings(x, y); stars(G);
+      L.push(['l', line([[x - 1.05 * S, y + .98 * S], [x - .4 * S, y + .374 * S]]), p.b, r1(lw * .9)], ['l', line([[x - .2 * S, y + .187 * S], [x + .95 * S, y - .887 * S]]), '#ffffff', r1(lw * .72), 1, [r1(S * .01), r1(S * .075)]]);
+      k = Math.min(1, (y - B.top) / (.9 * S)); L.push(['l', line([[x - 1.02 * S * k, y - .95 * S * k], [x + .92 * S, y + .857 * S]]), p.a, r1(lw)]); spot(x, y); hills(); at = [x - .47 * S, y + .44 * S, .52, 47];
+    } else if (n === 1) {
+      var hy = G + S * .02, by = y + S * .2, u = S * .15; rings(x, hy, 1.04); stars(G);
+      hills();
+      L.push(['f', poly([[x, by], [x - S * .15, hy + S * .1], [x + S * .15, hy + S * .1]]), p.hill[1]], ['f', round(x - S * .62, by - S * .02, S * 1.24, S * .045, S * .02), '#ffffff'], ['c', r1(x), r1(by), r1(S * .04), p.a]);
+      [[-.52, 0], [-.34, 0]].forEach(function (b) { L.push(['f', round(x + b[0] * S - u * .08, by - S * .02 - u * 1.12, u * 1.06, u * 1.06, u * .18), p.a]); var c = [x + b[0] * S + u * .45, by - S * .02 - u * .59], e = u * .2; L.push(['l', line([[c[0] - e, c[1] - e], [c[0] + e, c[1] + e]]), p.hill[1], r1(u * .13)], ['l', line([[c[0] + e, c[1] - e], [c[0] - e, c[1] + e]]), p.hill[1], r1(u * .13)]); });
+      for (k = 0; k < 6; k++) { i = k % 3; q = (k / 3) | 0; L.push(['f', round(x + S * (.235 + i * .115), by - S * .02 - S * .105 * (q + 1), S * .1, S * .092, S * .018), p.sky[6]]); }
+      at = [x + .04 * S, y - .26 * S, .54, 18];
+    } else if (n === 2) {
+      var sq = function (r, a) { var o = [], m; for (m = 0; m < 4; m++) o.push([x + r * cos(a + m * PI / 2), y + r * sin(a + m * PI / 2)]); return poly(o); };
+      [2.9, 2.1, 1.52, 1.1, .78, .5].forEach(function (f, j) { L.push(['f', sq(f * S, PI / 4 + (5 - j) * .21), p.sky[j + 1]]); }); stars(G);
+      var fl = function (s) { return [[.3, .4], [.3, -.34], [.68, -.34], [.68, -.04], [.42, -.04], [.42, .4]].map(function (c) { return [x + s * c[0] * S, y + c[1] * S]; }); };
+      L.push(['l', line([[x, y - .56 * S], [x, G + S * .1]]), '#ffffff', r1(lw * .6), 1, [r1(S * .03), r1(S * .06)]]);
+      L.push(['f', poly(fl(-1)), p.a], ['f', poly(fl(1)), p.b]); hills(); at = [x, y + .04 * S, .5, 0];
+    } else if (n === 3) {
+      var tr = function (cx, cy, r) { return poly([[cx, cy - r], [cx + r * .98, cy + r * .72], [cx - r * .98, cy + r * .72]]); };
+      [2.9, 2.12, 1.55, 1.1, .74, .44].forEach(function (f, j) { L.push(['f', tr(x, y + S * .02, f * S), p.sky[j + 1]]); }); stars(G);
+      var pk = function (cx, r, c, snow) { L.push(['f', poly([[cx, G - r], [cx + r * .9, G + S * .3], [cx - r * .9, G + S * .3]]), c]); if (snow) { var t = r * .34, d = t * (r * .9) / (r + S * .3); L.push(['f', poly([[cx, G - r], [cx + d, G - r + t], [cx + d * .3, G - r + t * .72], [cx, G - r + t * 1.05], [cx - d * .36, G - r + t * .72], [cx - d, G - r + t]]), snow]); } };
+      pk(x + .62 * S, .3 * S, '#3f6b14'); pk(x - .72 * S, .42 * S, '#3f6b14', '#ffffff'); pk(x - .1 * S, .26 * S, '#2f5010');
+      hills(); at = [x + .02 * S, y + .02 * S, .56, 24];
+    } else if (n === 4) {
+      rings(x + S * .06, y - S * .12); stars(G - S * .4);
+      var X0 = -10, X1 = w + 10, m4 = -.62, yl = function (xx) { return y + S * .42 + m4 * (xx - x); };
+      var st = S * .3, xs = x - S * .45; L.push(['f', poly([[X0, yl(X0)], [X1, yl(X1)], [X1, h], [X0, h]]), p.hill[0]]);
+      for (k = 0; k < 3; k++) { var a0 = xs + k * st; L.push(['f', poly([[a0, yl(a0)], [a0 + st, yl(a0 + st)], [a0 + st, yl(a0)]]), k === 1 ? '#c97c12' : '#8d4d08'], ['l', line([[a0, yl(a0)], [a0 + st, yl(a0)], [a0 + st, yl(a0 + st)]]), p.b, r1(lw * .5), 1, [r1(S * .012), r1(S * .045)]]); }
+      L.push(['l', line([[X0, yl(X0)], [X1, yl(X1)]]), p.a, r1(lw * 1.05)]);
+      if (!B.flat) L.push(['f', ['M', 0, r1(G + S * .2), 'C', r1(w * .3), r1(G + S * .08), r1(w * .5), r1(G + S * .24), r1(w * .7), r1(G + S * .12), 'C', r1(w * .85), r1(G + S * .04), r1(w * .95), r1(G + S * .1), w, r1(G + S * .08), 'L', w, h, 'L', 0, h, 'Z'], p.hill[1]]);
+      at = [x - .24 * S, yl(x - .24 * S) - .32 * S, .54, 57];
+    } else if (n === 5) {
+      rings(x, y + S * .1); stars(G);
+      var par = function (xx) { return y - .3 * S + 1.5 * (xx - x) * (xx - x) / S; }, pts = [], xx; for (xx = x - .9 * S; xx <= x + .9 * S; xx += S * .05) pts.push([xx, par(xx)]);
+      var cut = pts.filter(function (c) { return c[0] <= x - .2 * S; }), rest = pts.filter(function (c) { return c[0] >= x + .14 * S; });
+      L.push(['l', line(cut), p.a, r1(lw * 1.05)], ['l', line(rest), '#ffffff', r1(lw * .75), 1, [r1(S * .01), r1(S * .072)]]);
+      [-.42, .42].forEach(function (d) { L.push(['c', r1(x + d * S), r1(par(x + d * S)), r1(S * .05), '#ffffff']); }); L.push(['l', line([[x - .42 * S, par(x - .42 * S)], [x - .42 * S, G + S * .1]]), '#ffffff', r1(lw * .45), .8, [r1(S * .02), r1(S * .04)]], ['l', line([[x + .42 * S, par(x + .42 * S)], [x + .42 * S, G + S * .1]]), '#ffffff', r1(lw * .45), .8, [r1(S * .02), r1(S * .04)]]);
+      var wv = function (y0, am, wl, ph, c) { if (B.flat) return; var o = ['M', 0, r1(y0 + am * sin(ph))], q2; for (q2 = 0; q2 <= w + wl / 8; q2 += wl / 12) o.push('L', r1(q2), r1(y0 + am * sin(ph + q2 / wl * 2 * PI))); o.push('L', w + 40, h, 'L', 0, h, 'Z'); L.push(['f', o, c]); };
+      wv(G + S * .02, S * .06, S * .95, .4, p.hill[0]); wv(G + S * .17, S * .045, S * .7, 2.2, p.hill[1]); at = [x + .0 * S, par(x) + .0 * S, .56, 82];
+    } else if (n === 7) {
+      rings(x + S * .16, y - S * .16); var g7 = rnd(5), f7 = function (xx) { return y + .04 * S - .66 * (xx - x); };
+      [[-1.25, .1, .05], [-1.12, -.14, .035], [-.95, -.17, .06], [-.86, .15, .045], [-.72, -.22, .035], [-.62, .16, .075], [-.5, -.2, .05], [-.42, .2, .035], [-.3, -.34, .06], [-.16, .32, .045], [.06, -.36, .035], [.2, .2, .07], [.34, .24, .035], [.4, -.18, .055], [.52, .14, .045], [.66, -.17, .055], [.74, .12, .045], [.92, -.1, .06], [1.02, .17, .04]].forEach(function (c, j) { L.push(['c', r1(x + c[0] * S), r1(f7(x + c[0] * S) + c[1] * S), r1(c[2] * S), j % 3 === 1 ? p.b : j % 3 ? p.sky[6] : p.sky[5]]); });
+      L.push(['l', line([[x - 1.6 * S, f7(x - 1.6 * S)], [x - .2 * S, f7(x - .2 * S)]]), p.a, r1(lw)], ['l', line([[x + .16 * S, f7(x + .16 * S)], [x + 1.4 * S, f7(x + 1.4 * S)]]), p.a, r1(lw * .75), 1, [r1(S * .01), r1(S * .072)]]);
+      hills(); at = [x - .02 * S, f7(x - .02 * S), .58, 56];
+    } else if (n === 7.5) {
+      var N = 24, d0 = 1.05, cx = x, cy = y + S * .02; L.push(['c', r1(cx), r1(cy), r1(far), p.sky[1]]);
+      for (k = 0; k < N; k += 2) { var a1 = d0 + k * 2 * PI / N, a2 = a1 + 2 * PI / N; L.push(['f', poly([[cx, cy], [cx + far * cos(a1), cy + far * sin(a1)], [cx + far * cos(a2), cy + far * sin(a2)]]), p.sky[2]]); }
+      [[.92, 3], [.62, 4], [.36, 5]].forEach(function (c) { L.push(['c', r1(cx), r1(cy), r1(c[0] * S), p.sky[c[1]]]); });
+      var dy = S * .27, sl = -.0, tx = .55, seg = function (yy) { return cx + (cy - yy) * tx; }; [-1, 1].forEach(function (s) { L.push(['l', line([[B.flat || !B.ph ? cx - 1.15 * S : -10, cy + s * dy], [w + 10, cy + s * dy]]), p.b, r1(lw)]); });
+      var th = Math.atan2(1, tx), wedge = function (yy, a0, a1, c) { var ax = seg(yy), r = S * .17, o = [[ax, yy]], t; for (t = 0; t <= 12; t++) { var an = a0 + (a1 - a0) * t / 12; o.push([ax + r * cos(an), yy - r * sin(an)]); } L.push(['f', poly(o), c]); };
+      wedge(cy - dy, 0, th, p.a); wedge(cy + dy, 0, th, p.a); wedge(cy - dy, PI, PI + th, '#ff7a5c'); wedge(cy + dy, PI, PI + th, '#ff7a5c');
+      L.push(['l', line([[seg(cy + S), cy + S], [seg(cy - .5 * S), cy - .5 * S]]), '#ffffff', r1(lw)], ['l', line([[seg(cy - .8 * S), cy - .8 * S], [seg(cy - 1.8 * S), cy - 1.8 * S]]), '#ffffff', r1(lw * .75), 1, [r1(S * .01), r1(S * .072)]]);
+      hills(); at = [seg(cy - .62 * S), cy - .62 * S, .44, 29];
+    } else if (n === 8) {
+      var r0 = S * .085, by8 = G + S * .02, bx = x - S * .02; [32, 16, 8, 4, 2, 1].forEach(function (f, j) { L.push(['c', r1(bx + (f - 1) * r0 * .12), r1(by8 - f * r0), r1(f * r0), p.sky[j + 1]]); }); stars(G * .8);
+      [1, 2, 4, 8].forEach(function (c, j) { var bw = S * .13, xx8 = x + S * (.24 + j * .16), u8 = S * .062; for (var m = 0; m < c; m++) L.push(['f', round(xx8, G + S * .02 - (m + 1) * u8, bw, u8 * .86, S * .012), [p.a, p.b, '#ff9ed2', '#6fe3ff'][j]]); });
+      hills(); at = [x + .3 * S, y - .2 * S, .52, 34];
+    } else if (n === 9) {
+      rings(x + S * .12, y - S * .06); stars(G);
+      [[-.86, .34, '#c9702c', '#8f4a1c'], [.86, .24, '#c9702c', '#8f4a1c']].forEach(function (c) { var cx9 = x + c[0] * S, r = c[1] * S; L.push(['f', poly([[cx9, G - r], [cx9 + r * 1.05, G + S * .2], [cx9 - r * 1.05, G + S * .2]]), c[2]], ['f', poly([[cx9, G - r], [cx9 + r * 1.05, G + S * .2], [cx9 + r * .28, G + S * .2]]), c[3]]); });
+      var u9 = S * .115, A9 = [x - .2 * S, y + .34 * S], B9 = [A9[0] + 4 * u9, A9[1]], C9 = [B9[0], B9[1] - 3 * u9];
+      var gridsq = function (o, e1, e2, m, c, c2) { var a = [o[0], o[1]], z = function (i, j) { return [a[0] + e1[0] * i + e2[0] * j, a[1] + e1[1] * i + e2[1] * j]; }; L.push(['f', poly([z(0, 0), z(m, 0), z(m, m), z(0, m)]), c]); for (var t = 1; t < m; t++) { L.push(['l', line([z(t, 0), z(t, m)]), c2, r1(S * .008)], ['l', line([z(0, t), z(m, t)]), c2, r1(S * .008)]); } };
+      gridsq(A9, [u9, 0], [0, u9], 4, p.a, '#a85a1c'); gridsq(B9, [0, -u9], [u9, 0], 3, '#6fe3ff', '#1b7a94'); gridsq(A9, [u9 * .8, -u9 * .6], [-u9 * .6, -u9 * .8], 5, '#ff7a5c', '#a5301c');
+      L.push(['f', poly([A9, B9, C9]), '#ffffff'], ['l', line([[B9[0] - S * .055, B9[1]], [B9[0] - S * .055, B9[1] - S * .055], [B9[0], B9[1] - S * .055]]), p.hill[1], r1(S * .014)]);
+      hills(); at = [x + .5 * S, y - .36 * S, .46, 38];
+    } else if (n === 10) {
+      stars(G); L.push(['c', r1(x), r1(y), r1(S * 1.5), p.sky[1]], ['c', r1(x), r1(y), r1(S * 1.08), p.sky[2]]);
+      var sx = x + .3 * S, sy = y - .22 * S, sr = .34 * S; L.push(['c', r1(sx), r1(sy), r1(sr), '#ff7a5c'], ['f', half(sx, sy, sr, sr, false).concat(half(sx, sy, sr, sr * .28, false).slice(0, 0)).concat(['Z']), '#d9472f'], ['f', ell(sx, sy, sr, sr * .28), '#ff9a7c'], ['l', line([[sx, sy], [sx + sr, sy]]), '#ffffff', r1(lw * .5), 1, [r1(S * .02), r1(S * .035)]], ['c', r1(sx), r1(sy), r1(S * .022), '#ffffff']);
+      var cx1 = x + .42 * S, cy1 = y + .52 * S, cr = .2 * S, ch = .42 * S; L.push(['f', poly([[cx1, cy1 - ch], [cx1 + cr, cy1], [cx1 - cr, cy1]]), p.a], ['f', half(cx1, cy1 - 1, cr, cr * .28, false).concat(['Z']), p.a], ['f', ['M', r1(cx1), r1(cy1 - ch), 'L', r1(cx1 + cr), r1(cy1 - 1), 'Q', r1(cx1 + cr * .95), r1(cy1 + cr * .24), r1(cx1 + cr * .3), r1(cy1 + cr * .26), 'Z'], '#e0a01c']);
+      var qx = x - .34 * S, qy = y + .5 * S, qr = .19 * S, qh = .36 * S; L.push(['f', box4(qx - qr, qy - qh, qr * 2, qh), p.b], ['f', half(qx, qy, qr, qr * .28, false).concat(['Z']), p.b], ['f', box4(qx + qr * .3, qy - qh, qr * .7, qh), '#33b3d4'], ['f', ell(qx, qy - qh, qr, qr * .28), '#c4f5ff']);
+      hills(); at = [x - .36 * S, y - .3 * S, .56, 40];
+    } else {
+      rings(x, G, 1.0); stars(G); hills();
+      var ny = G + S * .02, st0 = S * .24, x0 = x - st0 * 3; for (k = 0; k < 7; k++) L.push(['l', line([[x0 + k * st0, ny - S * .05], [x0 + k * st0, ny + S * .05]]), '#ffffff', r1(lw * .8)]); L.push(['l', line([[-10, ny], [w + 10, ny]]), '#ffffff', r1(lw)]);
+      [0, 1, 2].forEach(function (j) { var xa = x0 + (j * 2) * st0, ra = st0; L.push(['l', half(xa + ra, ny - S * .06, ra, ra * 1.25, true), p.a, r1(lw * .9), 1, [r1(S * .01), r1(S * .065)]]); }); at = [x, ny - .52 * S, .56, 55];
+    }
+    return { base: p.sky[0], list: L, atom: at && { x: r1(at[0]), y: r1(at[1]), size: r1(at[2] * S), rot: at[3], front: true } };
+  }
+  function num(v) { return String(v); }
+  function d(path) { return path.join(' '); }
+  function svg(list, w, h) {
+    return '<svg aria-hidden="true" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" stroke-linecap="round" stroke-linejoin="round">' + list.map(function (s) {
+      if (s[0] === 'c') return '<circle cx="' + s[1] + '" cy="' + s[2] + '" r="' + s[3] + '" fill="' + s[4] + '"' + (s[5] != null ? ' opacity="' + s[5] + '"' : '') + '/>';
+      if (s[0] === 'o') return '<circle cx="' + s[1] + '" cy="' + s[2] + '" r="' + s[3] + '" fill="none" stroke="' + s[4] + '" stroke-width="' + s[5] + '"' + (s[6] != null ? ' opacity="' + s[6] + '"' : '') + '/>';
+      if (s[0] === 'f') return '<path d="' + d(s[1]) + '" fill="' + s[2] + '"' + (s[3] != null ? ' opacity="' + s[3] + '"' : '') + '/>';
+      return '<path d="' + d(s[1]) + '" fill="none" stroke="' + s[2] + '" stroke-width="' + s[3] + '"' + (s[4] != null ? ' opacity="' + s[4] + '"' : '') + (s[5] ? ' stroke-dasharray="' + s[5].join(' ') + '"' : '') + '/>';
+    }).join('') + '</svg>';
+  }
+  return { P: P, scene: scene, svg: svg };
+})();
+/* A small math picture for every topic (64 x 40). a/b = line, A/B = filled, ca/cb x y r = dot. Two colors. Only M L C Z with full coordinates, so the iPhone app can draw them too. */
+WorldArt.ICON = {
+  oneStep: 'B M4 8L28 8L28 32L4 32Z|a M38 15L58 15M38 25L58 25', twoStep: 'a M6 35L6 23L24 23L24 11L44 11|b M50 11L60 11M54 4L61 11L54 18', distrib: 'cb 8 20 6|a M17 17C24 5 34 5 42 9M17 23C24 35 34 35 42 31|cb 53 10 5|cb 53 30 5',
+  bothSides: 'B M2 12L18 12L18 28L2 28Z|a M25 15L39 15M25 25L39 25|B M46 12L62 12L62 28L46 28Z', rational: 'b M14 20L50 20|ca 32 9 5.5|ca 32 31 5.5', numSol: 'a M32 20C24 7 8 7 8 20C8 33 24 33 32 20C40 7 56 7 56 20C56 33 40 33 32 20', eqWord: 'a M6 5L58 5L58 27L28 27L18 36L18 27L6 27Z|b M18 16L46 16',
+  translate: 'B M4 12L20 12L20 28L4 28Z|b M27 20L37 20|a M45 12L61 12L61 28L45 28Z', reflect: 'B M6 8L25 20L6 32Z|a M32 4L32 11M32 17L32 23M32 29L32 36|b M58 8L39 20L58 32Z', rotate: 'a M14 27C8 12 24 2 38 8C48 12 50 21 46 30M55 23L46 32L37 25|cb 29 22 5', dilate: 'B M8 22L20 22L20 34L8 34Z|a M8 4L38 4L38 34L8 34Z|b M46 34L58 34M46 4L58 4', seqTrans: 'B M3 24L15 24L15 36L3 36Z|A M32 11L42 21L32 31L22 21Z|B M49 3L61 3L61 15L49 15Z',
+  triSum: 'a M6 35L28 5L58 35Z|cb 17 30 4|cb 46 30 4|cb 28.5 14 4', exterior: 'a M6 33L26 7L42 33M6 33L60 33|b M51 33C51 26 47 22 38 24', triAlg: 'a M4 34L22 6L42 34Z|b M48 9L61 22M61 9L48 22', congr: 'a M3 32L14 10L27 32Z|b M37 32L48 10L61 32Z', similar: 'B M4 34L12 20L20 34Z|a M26 34L43 5L60 34Z', aaSim: 'a M5 34L30 5L59 34Z|b M19 34C19 28 17 25 13 25M45 34C45 28 47 25 51 25',
+  slopeTable: 'a M5 6L31 6L31 34L5 34ZM18 6L18 34M5 20L31 20|b M39 33L61 8', slopePts: 'a M6 34L58 6|cb 18 27.5 6|cb 46 12.5 6', readMB: 'a M16 4L16 36M6 33L60 33|b M8 27L56 5|cb 16 23 5', writeEq: 'a M5 33L33 7|b M42 15L60 15M42 25L60 25', stdForm: 'a M14 4L14 36M6 29L60 29|b M6 5L58 37', linWord: 'a M6 5L58 5L58 27L28 27L18 36L18 27L6 27Z|b M18 22L46 10', propRel: 'a M9 4L9 34L60 34|b M9 34L53 7|cb 9 34 5',
+  isFunc: 'cb 9 10 5|cb 9 30 5|ca 55 10 5|ca 55 30 5|a M18 10L45 10M18 30L45 30', evalF: 'a M18 9L46 9L46 31L18 31Z|b M2 20L11 20M53 20L62 20|cb 32 20 5', linTable: 'a M4 34L27 8|b M35 34C51 34 57 26 59 6', compareRate: 'a M6 35L54 4|b M6 35L59 23', incDec: 'a M4 32L18 12L32 28|b M32 28L58 6', rateInit: 'a M11 4L11 36|b M11 27L58 6|cb 11 27 6',
+  checkSol: 'a M4 34L60 6|cb 32 20 7', subst: 'B M3 8L27 8L27 32L3 32Z|a M35 20L56 20M48 12L56 20L48 28', elim: 'a M6 20L20 20M13 13L13 27M43 20L57 20|b M4 36L60 4', sysNum: 'a M4 12L28 12M4 28L28 28|b M38 34L60 6M38 6L60 34', engMath: 'a M4 10L26 10M4 20L20 20M4 30L24 30|b M38 11L57 29M57 11L38 29', sysWrite: 'b M13 5C5 5 13 20 4 20C13 20 5 35 13 35|a M22 12L58 12M22 28L50 28',
+  sysWord: 'a M6 5L56 5L56 27L26 27L17 36L17 27L6 27Z|b M17 16L46 16', sysMean: 'a M14 5C5 13 5 27 14 35M50 5C59 13 59 27 50 35|cb 25 20 4.5|cb 39 20 4.5', sysGraph: 'a M6 34L58 6|b M6 6L58 34', graphStory: 'a M5 35L59 35|b M6 27L20 14L34 20L56 5',
+  assoc: 'cb 8 33 4.5|cb 20 25 4.5|cb 30 28 4.5|cb 40 15 4.5|cb 51 19 4.5|cb 58 7 4.5', predict: 'cb 9 25 4|cb 21 31 4|cb 32 11 4|a M5 34L42 13|b M52 7L52.500 6.500|cb 54 6 5', interpSlope: 'a M6 34L58 6|b M23 25L41 25L41 16', twoWay: 'a M6 5L58 5L58 35L6 35ZM6 20L58 20M32 5L32 35|cb 45 27.5 4', lineFit: 'a M4 35L60 5|cb 13 20 4|cb 27 32 4|cb 37 8 4|cb 52 20 4',
+  angleName: 'a M4 12L60 12M4 29L60 29|b M20 38L45 2', anglePairs: 'a M4 30L60 30M20 38L45 2|b M43 30C43 21 38 17 34 18', angleAlg: 'a M6 33L40 33M6 33L30 6|b M46 11L60 26M60 11L46 26',
+  prodRule: 'B M4 26L14 26L14 36L4 36Z|B M20 16L30 16L30 36L20 36Z|a M49 35L49 7M40 16L49 7L58 16', quotRule: 'a M10 20L54 20|B M14 4L29 4L29 13L14 13Z|B M35 4L50 4L50 13L35 13Z|B M24.500 27L39.500 27L39.500 36L24.500 36Z', powRule: 'a M18 4C8 10 8 30 18 36M38 4C48 10 48 30 38 36|cb 28 20 6|cb 56 7 4.5', zeroNeg: 'a M6 20L26 20|b M46 7C34 7 34 33 46 33C58 33 58 7 46 7',
+  sciToStd: 'cb 9 29 5|a M16 15C26 3 42 3 53 17M56 6L54 18L42 15', stdToSci: 'cb 55 29 5|a M48 15C38 3 22 3 11 17M8 6L10 18L22 15', sciMult: 'b M5 12L21 28M21 12L5 28|a M35 34L35 26M46 34L46 17M57 34L57 6', sciCompare: 'cb 9 29 5|ca 42 20 16',
+  roots: 'a M4 22L12 22L20 35L30 6L60 6|cb 44 23 6.5', estRoot: 'a M4 24L60 24M14 16L14 32M50 16L50 32|cb 36 24 6', ratIrr: 'cb 7 20 4.5|cb 19 20 4.5|cb 31 20 4.5|a M41 20C45 9 50 9 52 20C54 31 59 31 62 21', hyp: 'a M10 6L10 34L55 34|b M10 6L55 34', leg: 'a M10 34L55 34L10 6|b M10 6L10 34', dist: 'a M10 33L53 33L53 9|b M10 33L53 9|cb 10 33 5|cb 53 9 5', converse: 'a M8 34L8 6L54 34Z|b M8 24L18 24L18 34', pythWord: 'a M51 4L51 36M6 36L60 36|b M18 36L51 9',
+  cyl: 'a M14 10C14 2 50 2 50 10C50 18 14 18 14 10L14 30C14 38 50 38 50 30L50 10', cone: 'a M32 3L52 31C50 38 14 38 12 31Z|b M22 31L42 31', sphere: 'a M50 20C50 30 42 37 32 37C22 37 14 30 14 20C14 10 22 3 32 3C42 3 50 10 50 20|b M14 20C19 27 45 27 50 20', missingDim: 'a M22 10C22 3 52 3 52 10C52 17 22 17 22 10L22 31C22 38 52 38 52 31L52 10|b M9 7L9 33M4 7L14 7M4 33L14 33', volWord: 'a M6 5L58 5L58 27L28 27L18 36L18 27L6 27Z|cb 32 16 6',
+  fInt: 'a M6 20L22 20M14 12L14 28|b M42 20L58 20', fOrder: 'a M14 5C5 13 5 27 14 35M50 5C59 13 59 27 50 35|b M25 13L39 27M39 13L25 27', fFrac: 'b M14 20L50 20|ca 32 9 5.5|ca 32 31 5.5', fDec: 'cb 20 31 5|a M32 8L56 8M32 20L50 20M32 32L56 32', fPct: 'a M46 5L18 35|cb 18 10 6|cb 46 30 6', fRate: 'a M6 34L58 6|cb 32 20 6', fEval: 'B M4 8L28 8L28 32L4 32Z|a M38 15L58 15M38 25L58 25', fLike: 'B M4 24L16 24L16 36L4 36Z|B M20 24L32 24L32 36L20 36Z|ca 50 28 7', fDistS: 'cb 8 20 6|a M17 17C24 5 34 5 42 9M17 23C24 35 34 35 42 31|cb 53 10 5|cb 53 30 5', fSq: 'B M6 10L30 10L30 34L6 34Z|a M44 6L58 6L58 20L44 20Z'
+};
+WorldArt.icon = function (id, a, b) {
+  return (WorldArt.ICON[id] || WorldArt.ICON.evalF).split('|').map(function (s) { var k = s.split(' ')[0], r = s.slice(k.length + 1); if (k[0] === 'c') { r = r.split(' '); return ['c', +r[0], +r[1], +r[2], k === 'ca' ? a : b]; } var p = []; (r.match(/[MLCZ][^MLCZ]*/g) || []).forEach(function (c) { p.push(c[0]); c.slice(1).trim().split(/[ ,]+/).forEach(function (v) { if (v !== '') p.push(+v); }); }); return /[AB]/.test(k) ? ['f', p, k === 'A' ? a : b] : ['l', p, k === 'a' ? a : b, 5]; });
+};
+/* the map: every unit is a band, and its top edge is its math. y = 0 is the band's top, up is minus. Drawn for a 390 wide phone, x is stretched from the right side */
+WorldArt.BAND = {
+  1: ['L252 0 L252 -22 L290 -22 L290 0 L334 0 L334 -22 L372 -22 L372 0', [['l', 'M303 -14L321 -14M303 -5L321 -5', '#0a4a63', 4]]],
+  2: ['L232 0 L232 -32 L246 -32 L246 -12 L270 -12 L270 0 L306 0 L306 -12 L330 -12 L330 -32 L344 -32 L344 0', [['l', 'M288 6L288 -34', '#0d6b4a', 3, [5, 6]]]],
+  3: ['L250 0 L268 -18 L286 0 L320 -34 L354 0 L370 -14 L384 0', []],
+  4: ['L196 0 L372 -34 L372 0', []],
+  5: ['', []],
+  7: ['', [['c', 218, 38], ['c', 242, 28], ['c', 266, 33], ['c', 292, 21], ['c', 316, 25], ['c', 342, 11], ['c', 368, 16]]],
+  7.5: ['', [['l', 'M214 14L376 14M214 34L376 34M262 45L326 4', '#ffa8f0', 5]]],
+  8: ['L206 0 L206 -3 L236 -3 L236 -7 L266 -7 L266 -13 L296 -13 L296 -22 L326 -22 L326 -36 L356 -36 L356 0', []],
+  9: ['L196 0 L300 -34 L300 0 L322 0 L372 -20 L372 0', [['l', 'M288 0L288 -11L300 -11', '#a99bff', 3]]],
+  10: ['L206 0 L230 -30 L254 0 L268 0 L268 -20 L302 -20 L302 0 L318 0 C318 -32 366 -32 366 0', [['l', 'M268 -20C268 -13 302 -13 302 -20', '#6b78e8', 3], ['l', 'M318 -2C322 8 362 8 366 -2', '#6b78e8', 3]]]
+};
+/* the whole map as shapes. rows: [{ n, y, h, open, cur }] from the top down. The website and the app both draw this */
+WorldArt.map = function (W, H, rows) {
+  var A = WorldArt, L = [], sky = '#0c0f33', atom = null, g = 7, rn = function () { g = g * 16807 % 2147483647; return g / 2147483647; }, r1 = function (v) { return typeof v === 'number' ? Math.round(v * 10) / 10 : v; };
+  var hex = function (c) { return [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }); }, mix = function (a, b, k) { a = hex(a); b = hex(b); return '#' + a.map(function (v, i) { return ('0' + Math.round(v + (b[i] - v) * k).toString(16)).slice(-2); }).join(''); };
+  var parse = function (s) { var p = []; (s.match(/[MLCZ][^MLCZ]*/g) || []).forEach(function (c) { p.push(c[0]); c.slice(1).trim().split(/[ ,]+/).forEach(function (v) { if (v !== '') p.push(+v); }); }); return p; };
+  var shift = function (p, y, z) { var i = -1; return p.map(function (v) { if (typeof v === 'string') { i = -1; return v; } i++; return r1(i % 2 ? y + v * z : W - (390 - v) * Math.min(1.25, Math.max(1, z)) - (W > 700 ? W * .06 : 0)); }); };
+  var first = rows.length ? rows[0].y : 0; for (var i = 0; i < W * first / 1300; i++) L.push(['c', r1(rn() * W), r1(rn() * first), [1, 1.4, 2][Math.round(rn() * 2)], '#ffffff', .8]);
+  rows.forEach(function (b) {
+    var n = b.n, y = r1(b.y), h = b.h, c = A.P[n].band, D = A.BAND[n], z = Math.min(1.3, h / 49), foot = r1(b === rows[rows.length - 1] ? Math.max(H + 60, y + h + 60) : y + h + 60); if (!b.open) c = mix(c, sky, .52); else if (n >= 7.5) c = mix(c, '#ffffff', .04);
+    if (b.cur) {
+      var big = W >= 900, wd = { 1: 1, 2: 1, 5: 1, 9: 1, 10: 1 }[n], S = Math.min(h * (wd ? .86 : .98), W * (big ? .3 : .36)), Q = A.scene(n, { flat: true, ph: false, w: W, h: H, top: y, ground: y + h * .97, tx: 0, ty: 0, fx: W * (big ? .74 : wd ? .71 : .68), fy: y + h * .5, s: S });
+      L.push(['f', ['M', 0, y, 'L', W, y, 'L', W, foot, 'L', 0, foot, 'Z'], A.P[n].sky[1]], ['clip', 0, y, W, r1(h)]); L = L.concat(Q.list); L.push(['endclip']);
+      var a = Q.atom, k = Math.max(54, Math.min(130, a.size)); atom = { x: Math.min(a.x, W - k * .5 - 10), y: Math.max(y + k * .38, Math.min(y + h - k * .3, a.y)), size: k, rot: a.rot }; return;
+    }
+    var top = []; if (n === 5) { for (var q = 168; q < 392; q += 6) top.push('L', q, -(30 * Math.exp(-Math.pow((q - 262) / 34, 2)) + 17 * Math.exp(-Math.pow((q - 346) / 20, 2)))); } else if (D) top = parse(D[0]);
+    L.push(['f', ['M', 0, foot, 'L', 0, y].concat(shift(top, y, z)).concat(['L', W + 2, y, 'L', W + 2, foot, 'Z']), c]);
+    (D && D[1] || []).forEach(function (x) { if (x[0] === 'c') { var p = shift(['M', x[1], x[2]], y, z); L.push(['c', p[1], p[2], r1(5 * z), b.open ? '#ffd9ec' : mix('#ffd9ec', sky, .5)]); } else { var l = ['l', shift(parse(x[1]), y, z), b.open ? x[2] : mix(x[2], sky, .5), r1(x[3] * z), 1]; if (x[4]) l.push(x[4]); L.push(l); } });
+  });
+  return { base: sky, list: L, atom: atom };
+};
+/* one plain shape for the app: k kind, c color, w line width, o see-through, d dashes, s the path's letters, p all numbers in a row */
+WorldArt.pack = function (list) {
+  return list.map(function (x) {
+    if (x[0] === 'c') return { k: 'c', p: [x[1], x[2], x[3]], c: x[4], o: x[5] == null ? 1 : x[5] }; if (x[0] === 'o') return { k: 'o', p: [x[1], x[2], x[3]], c: x[4], w: x[5], o: 1 };
+    if (x[0] === 'clip') return { k: 'clip', p: x.slice(1), c: '#000000', o: 1 }; if (x[0] === 'endclip') return { k: 'end', p: [], c: '#000000', o: 1 };
+    var s = '', p = []; x[1].forEach(function (v) { if (typeof v === 'string') s += v; else p.push(v); }); return x[0] === 'f' ? { k: 'f', s: s, p: p, c: x[2], o: x[3] == null ? 1 : x[3] } : { k: 'l', s: s, p: p, c: x[2], w: x[3], o: x[4] == null ? 1 : x[4], d: x[5] || null };
+  });
+};
 
 ;
 /* Atom Math in Spanish. Loaded only when a student turns on Spanish.

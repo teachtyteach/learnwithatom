@@ -14,11 +14,6 @@ jobs:
           mkdir -p out /tmp/ui; cp made.epub /tmp/made.epub; L=$PWD/out/log.txt; : > $L; xcodebuild -version >> $L; cd ios-native; set -o pipefail
           if xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -warn-long-expression-type-checking=900 -continue-building-after-errors' -derivedDataPath /tmp/sim build > /tmp/sim.txt 2>&1; then echo "SIM OK $(date +%T)" >> $L; else echo "SIM FAILED" >> $L; grep -E "error:" /tmp/sim.txt | sort -u | head -80 >> $L; exit 0; fi
           grep -E "warning:" /tmp/sim.txt | grep -v appintents | sort -u | head -30 >> $L || true; touch /tmp/built
-      - name: Release build
-        timeout-minutes: 16
-        continue-on-error: true
-        run: |
-          L=$PWD/out/log.txt; cd ios-native; set +e; xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/rel build > /tmp/rel.txt 2>&1; echo "RELEASE exit $? $(du -sh /tmp/rel/Build/Products/Release-iphoneos/Atom.app | cut -f1)" >> $L; grep -E "error:|warning:" /tmp/rel.txt | grep -v appintents | sort -u | head -30 >> $L; strings /tmp/rel/Build/Products/Release-iphoneos/Atom.app/Atom | grep -cE "made.epub|atom.txt" >> $L; /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" -c "Print CFBundleVersion" /tmp/rel/Build/Products/Release-iphoneos/Atom.app/Info.plist >> $L; true
       - name: Pictures
         timeout-minutes: 30
         continue-on-error: true
@@ -29,7 +24,7 @@ jobs:
           [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
           xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in st,sysWrite,phone,0 st,sysWrite,phone,1 st,sysWrite,phone,2,es st,sysWrite,stand,9 st,sysWrite,garden,0,off st,sysMean,meters,0,miss st,graphStory,doing,0 st,graphStory,doing,0,miss st,graphStory,Which_graph,0 st,graphStory,cross_mean,0 st,graphStory,Which_line,0 st,graphStory,drag,0 st,sysWord,cards,2 st,sysWord,phone,4 st,sysWord,phone,7,es st,engMath,as_many,0,miss; do
+          for K in home home6 learn unit games rewards themes me today num ln2 graph choice wrong right boss lesson rank t10r season badges stats settings home+dress welcome; do
             [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
             V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
             A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac
@@ -69,7 +64,7 @@ jobs:
           [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
           xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in st,sysWrite,phone,0 st,sysWrite,phone,1 st,sysWrite,phone,2,es st,sysWrite,stand,9 st,sysWrite,garden,0,off st,sysMean,meters,0,miss st,graphStory,doing,0 st,graphStory,doing,0,miss st,graphStory,Which_graph,0 st,graphStory,cross_mean,0 st,graphStory,Which_line,0 st,graphStory,drag,0 st,sysWord,cards,2 st,sysWord,phone,4 st,sysWord,phone,7,es st,engMath,as_many,0,miss; do
+          for K in home learn unit games rewards me today num ln2 graph wrong rank; do
             [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
             V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
             A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac

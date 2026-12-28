@@ -33,7 +33,7 @@ enum Fonts {
     private static var done = false
     @MainActor static func register() {
         guard !done else { return }; done = true
-        for (n, e) in [("Lexend-Regular", "ttf"), ("Lexend-Bold", "ttf"), ("OpenDyslexic-Regular", "otf"), ("OpenDyslexic-Bold", "otf")] {
+        for (n, e) in [("Lexend-Regular", "ttf"), ("Lexend-Bold", "ttf"), ("OpenDyslexic-Regular", "otf"), ("OpenDyslexic-Bold", "otf"), ("Archivo", "ttf")] {
             if let url = Bundle.main.url(forResource: n, withExtension: e) { CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil) }
         }
     }

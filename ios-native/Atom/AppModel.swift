@@ -88,14 +88,19 @@ final class AppModel: ObservableObject {
     }
 
     func refresh() {
-        look = engine.get(Look.self, "look") ?? Look(); look.remember()
+        Worlds.load(); look = engine.get(Look.self, "look") ?? Look(); look.remember()
         prefs = Engine.math.get(Prefs.self, "settings") ?? Prefs(); Puppet.buzz = prefs.haptics
         if subject == "read" { reading = Engine.read.get(ReadHome.self, "home"); if let r = reading { news(r.toasts, r.celeb) } } else { home = Engine.math.get(HomeInfo.self, "home") }
         if subject == "math" || units.isEmpty { units = Engine.math.get([MathUnit].self, "units") ?? [] }
         sound.style = look.sound; sound.win = look.win ?? []; sound.on = prefs.sound
     }
 
-    func palette(_ scheme: ColorScheme) -> Palette { Palette.make(look.theme == "auto" ? (scheme == .dark ? "dark" : "light") : look.theme, accent: look.accent) }
+    /// The colors of the whole app. In the Worlds theme they are the colors of the unit he is in, or of unit n.
+    func palette(_ scheme: ColorScheme, at n: Double? = nil) -> Palette {
+        guard look.theme == "auto" else { return Palette.make(look.theme, accent: look.accent) }
+        if subject == "read" { return Palette.make(Worlds.page, accent: look.accent) }
+        return Palette.make(Worlds.all[n ?? home?.world ?? 1] ?? Worlds.first, accent: look.accent)
+    }
     func unit(_ n: Double) -> MathUnit? { units.first { $0.n == n } }
 
     // MARK: Practice sessions

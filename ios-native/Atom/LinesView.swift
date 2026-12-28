@@ -22,16 +22,16 @@ struct StoryText: View {
         for s in segs {
             var p = AttributedString(s.n < 0 ? s.h : "\u{2009}" + s.h + "\u{2009}")
             if s.n >= 0, live {
-                p.link = URL(string: "atomnum:\(s.n)"); p.font = .system(size: size, weight: .bold, design: .serif)
+                p.link = URL(string: "atomnum:\(s.n)"); p.font = .a(size, 800)
                 p.foregroundColor = s.at ? palette.onAccent : palette.ink
                 if s.at { p.backgroundColor = palette.accent } else if !s.on { p.backgroundColor = palette.accent.opacity(0.16) } else { p.underlineStyle = .single }
-                if s.n == 99 { p.font = .system(size: size - 3, weight: .semibold) }
+                if s.n == 99 { p.font = .a(size - 3, 700) }
             } else if s.at, live { p.backgroundColor = palette.accent.opacity(0.17) }
             out += p
         }
         return out
     }
-    var body: some View { Text(text).font(.system(size: size, design: .serif)).lineSpacing(3).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading) }
+    var body: some View { Text(text).font(.a(size, 600)).lineSpacing(3).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading) }
 }
 
 /// Constant, Rate, Variable and Total, filled in as the student sorts the numbers.
@@ -42,9 +42,9 @@ struct StoryRows: View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 7), GridItem(.flexible(), spacing: 7)], spacing: 7) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
                 HStack(spacing: 6) {
-                    Text(r.k).font(.subheadline.weight(.medium)).lineLimit(1).minimumScaleFactor(0.65)
+                    Text(r.k).font(.a(15, 600)).lineLimit(1).minimumScaleFactor(0.65)
                     Spacer(minLength: 2)
-                    Text(r.v.isEmpty ? "?" : r.v).font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.6).contentTransition(.numericText())
+                    Text(r.v.isEmpty ? "?" : r.v).font(.a(15, 800)).lineLimit(1).minimumScaleFactor(0.6).contentTransition(.numericText())
                 }
                 .foregroundStyle(r.on ? palette.ink : palette.muted).padding(.horizontal, 11).padding(.vertical, 7)
                 .background(r.on ? palette.accent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
@@ -63,11 +63,12 @@ struct LineStep: View {
     private func box(_ i: Int, _ size: CGFloat) -> some View {
         let b = ln.boxes[i], v = b.ok ? b.typed : (vals.indices.contains(i) ? vals[i] : ""), me = i == at && !b.ok
         return VStack(spacing: 2) {
-            Text(v.isEmpty ? " " : v).font(.system(size: size, weight: .semibold, design: .serif)).lineLimit(1).fixedSize()
+            Text(v.isEmpty ? " " : v).font(.a(size, 800)).lineLimit(1).fixedSize()
                 .frame(minWidth: size * 1.5, minHeight: snug ? 38 : 44).padding(.horizontal, 7)
-                .background(b.ok ? palette.good.opacity(0.14) : palette.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(b.ok ? palette.good : me ? palette.accent : palette.line, lineWidth: me ? 2.5 : 1.3))
-            if !b.tag.isEmpty { Text(b.tag).font(.caption2.weight(.semibold)).foregroundStyle(palette.muted) }
+                .foregroundStyle(b.ok ? palette.ink : palette.keyInk)
+                .background(b.ok ? palette.good.opacity(0.2) : palette.key, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(b.ok ? palette.good : me ? palette.accent : palette.dark ? .clear : palette.line, lineWidth: me ? 3 : 1.3))
+            if !b.tag.isEmpty { Text(b.tag).font(.a(11.5, 700)).foregroundStyle(palette.muted) }
         }
         .contentShape(Rectangle()).onTapGesture { if !b.ok { at = i } }
         .accessibilityElement(children: .ignore).accessibilityLabel(b.tag.isEmpty ? "Box \(i + 1)" : b.tag).accessibilityValue(v.isEmpty ? "empty" : v).accessibilityAddTraits(.isButton)
@@ -80,18 +81,18 @@ struct LineStep: View {
     private func line(_ size: CGFloat) -> some View {
         HStack(alignment: .top, spacing: size * 0.24) {
             segs(ln.l, size)
-            if !ln.r.isEmpty { Text("=").font(.system(size: size, weight: .semibold, design: .serif)).frame(minHeight: snug ? 38 : 44).padding(.horizontal, 2); segs(ln.r, size) }
+            if !ln.r.isEmpty { Text("=").font(.a(size, 800)).frame(minHeight: snug ? 38 : 44).padding(.horizontal, 2); segs(ln.r, size) }
         }
     }
     var body: some View {
         VStack(spacing: snug ? 7 : 10) {
             VStack(spacing: 2) {
-                Text(ln.prompt).font(snug ? .subheadline.weight(.bold) : .headline)
-                if !ln.sub.isEmpty, ln.msg.isEmpty || !snug { Text(ln.sub).font(.footnote).foregroundStyle(palette.muted) }
-                if !spanish.isEmpty { Text(spanish).font(.footnote).foregroundStyle(palette.muted) }
+                Text(ln.prompt).font(.a(snug ? 16 : 19, 900, 104))
+                if !ln.sub.isEmpty, ln.msg.isEmpty || !snug { Text(ln.sub).font(.a(13, 550)).foregroundStyle(palette.muted) }
+                if !spanish.isEmpty { Text(spanish).font(.a(13, 550)).foregroundStyle(palette.muted) }
             }.multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             if !ln.msg.isEmpty {
-                VStack(spacing: 2) { RichView(ln.msg, size: 16, serif: false, center: true); if let e = ln.msgES, !e.isEmpty { Text(e).font(.footnote).foregroundStyle(palette.muted).multilineTextAlignment(.center) } }.padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity)
+                VStack(spacing: 2) { RichView(ln.msg, size: 16, serif: false, center: true); if let e = ln.msgES, !e.isEmpty { Text(e).font(.a(13, 550)).foregroundStyle(palette.muted).multilineTextAlignment(.center) } }.padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity)
                     .background((ln.mk == "bad" ? palette.bad : palette.accent).opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .transition(.scale(scale: 0.96).combined(with: .opacity))
             }
@@ -109,9 +110,9 @@ struct LinePicks: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: n), spacing: 8) {
             ForEach(Array(picks.enumerated()), id: \.offset) { k, p in
                 Button { tap(k) } label: {
-                    VStack(spacing: 1) { RichView(p.h, size: long ? 18 : 21, weight: .semibold, center: true).minimumScaleFactor(0.6); if let e = p.es, !e.isEmpty { RichView(e, size: 14, serif: false, center: true).foregroundStyle(palette.muted) } }.padding(.horizontal, 8).padding(.vertical, 4).frame(maxWidth: .infinity, minHeight: snug ? 46 : 54)
-                        .background(palette.surface.opacity(0.96), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(palette.line, lineWidth: 1)).contentShape(Rectangle()).opacity(p.off ? 0.35 : 1)
+                    VStack(spacing: 1) { RichView(p.h, size: long ? 18.5 : 22, weight: .bold, center: true).minimumScaleFactor(0.6); if let e = p.es, !e.isEmpty { RichView(e, size: 14, serif: false, center: true).foregroundStyle(palette.muted) } }.padding(.horizontal, 8).padding(.vertical, 4).frame(maxWidth: .infinity, minHeight: snug ? 48 : 60)
+                        .background(palette.dark ? palette.soft : palette.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(palette.dark ? .clear : palette.line, lineWidth: 1)).contentShape(Rectangle()).opacity(p.off ? 0.35 : 1)
                 }.buttonStyle(Press()).disabled(p.off)
             }
         }

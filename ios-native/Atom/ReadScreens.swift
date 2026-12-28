@@ -25,7 +25,7 @@ struct BookCover: View {
         ZStack {
             Rectangle().fill(Color(hex: colors[abs(k) % colors.count]).gradient)
             RoundedRectangle(cornerRadius: w * 0.03).strokeBorder(.white.opacity(0.5), lineWidth: max(1, w * 0.012)).padding(w * 0.06)
-            VStack { Text(title).font(.system(size: w * 0.125, weight: .bold, design: .serif)).multilineTextAlignment(.center).minimumScaleFactor(0.5).lineLimit(5); Spacer(minLength: 0); Text(by.components(separatedBy: " ").last ?? "").font(.system(size: w * 0.085, design: .serif)).opacity(0.85).lineLimit(1) }.foregroundStyle(.white).padding(.horizontal, w * 0.11).padding(.vertical, w * 0.17)
+            VStack { Text(title).font(.a(w * 0.125, 800)).multilineTextAlignment(.center).minimumScaleFactor(0.5).lineLimit(5); Spacer(minLength: 0); Text(by.components(separatedBy: " ").last ?? "").font(.a(w * 0.085, 600)).opacity(0.85).lineLimit(1) }.foregroundStyle(.white).padding(.horizontal, w * 0.11).padding(.vertical, w * 0.17)
         }
     }
 }
@@ -80,17 +80,17 @@ struct ReadHomeView: View {
                 HStack(spacing: fill ? 18 : 12) {
                     if model.prefs.simple { ArtImage(name: h.img).frame(width: 60, height: 60) } else { AtomView(look: model.look, float: true, part: .init(life: "read", enter: "arrive", mood: AtomActor.mood(h.streak))).frame(width: fill ? 140 : snug ? 60 : 84, height: fill ? 146 : snug ? 64 : 90) }
                     VStack(alignment: .leading, spacing: 2) {
-                        hello(h).font(.system(fill ? .largeTitle : .title2, design: .serif, weight: .bold)).lineLimit(snug ? 1 : 2).minimumScaleFactor(0.7)
-                        HStack(spacing: 5) { if !h.stamp.isEmpty { ArtImage(name: h.stamp).frame(width: 18, height: 18) }; Text(h.title.isEmpty ? "\(Int(h.words).formatted()) words read" : h.title).font(.subheadline).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.75) }
+                        hello(h).font(.big(fill ? 34 : 24)).lineLimit(snug ? 1 : 2).minimumScaleFactor(0.7)
+                        HStack(spacing: 5) { if !h.stamp.isEmpty { ArtImage(name: h.stamp).frame(width: 18, height: 18) }; Text(h.title.isEmpty ? "\(Int(h.words).formatted()) words read" : h.title).font(.a(15, 550)).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.75) }
                     }
                     Spacer(minLength: 0)
-                    VStack(spacing: 0) { Image(systemName: "flame.fill").font(.title3).foregroundStyle(h.streak > 0 ? palette.flame : palette.muted.opacity(0.5)); Text("\(h.streak)").font(.headline.monospacedDigit()) }.accessibilityElement(children: .ignore).accessibilityLabel("\(h.streak) day streak")
+                    VStack(spacing: 0) { Image(systemName: "flame.fill").font(.title3).foregroundStyle(h.streak > 0 ? palette.flame : palette.muted.opacity(0.5)); Text("\(h.streak)").font(.a(17, 800).monospacedDigit()) }.accessibilityElement(children: .ignore).accessibilityLabel("\(h.streak) day streak")
                 }
                 if fill { Spacer(minLength: 0) }
                 HStack(spacing: 10) {
                     ArtImage(name: h.img).frame(width: 36, height: 36)
                     VStack(alignment: .leading, spacing: 4) {
-                        HStack { Text(h.rank).font(.subheadline.weight(.bold)); Spacer(); Text(h.nextRank.isEmpty ? "Top rank" : "\(Int(h.hi - h.words).formatted()) words to \(h.nextRank)").font(.footnote.monospacedDigit()).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.75) }
+                        HStack { Text(h.rank).font(.a(15, 800)); Spacer(); Text(h.nextRank.isEmpty ? "Top rank" : "\(Int(h.hi - h.words).formatted()) words to \(h.nextRank)").font(.a(13, 550).monospacedDigit()).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.75) }
                         Bar(value: h.hi > h.lo ? (h.words - h.lo) / (h.hi - h.lo) : 1, color: palette.accent)
                     }
                 }
@@ -109,9 +109,9 @@ struct ReadHomeView: View {
                 HStack(spacing: 14) {
                     BookCover(b: b).frame(width: snug ? 40 : 52)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(b.state == "done" ? "Read it again" : b.pos == 0 ? "Start reading" : "Continue reading").font(.footnote.weight(.semibold)).opacity(0.85)
-                        Text(b.title).font(.system(.headline, design: .serif)).lineLimit(2).multilineTextAlignment(.leading).minimumScaleFactor(0.85)
-                        Text(b.left).font(.footnote).opacity(0.85).lineLimit(1)
+                        Text(b.state == "done" ? "Read it again" : b.pos == 0 ? "Start reading" : "Continue reading").font(.a(13, 700)).opacity(0.85)
+                        Text(b.title).font(.a(17, 800)).lineLimit(2).multilineTextAlignment(.leading).minimumScaleFactor(0.85)
+                        Text(b.left).font(.a(13, 550)).opacity(0.85).lineLimit(1)
                     }
                     Spacer(minLength: 0); Image(systemName: "play.fill").font(.system(size: 15, weight: .bold)).frame(width: 36, height: 36).background(palette.onAccent.opacity(0.18), in: Circle())
                 }
@@ -121,7 +121,7 @@ struct ReadHomeView: View {
             Button { library = true } label: {
                 HStack(spacing: 14) {
                     Image(systemName: "books.vertical.fill").font(.title3).frame(width: 40, height: 40).background(palette.onAccent.opacity(0.18), in: Circle())
-                    VStack(alignment: .leading, spacing: 1) { Text("Pick your first book").font(.system(.title3, design: .serif, weight: .bold)); Text("18 stories and classics, ready to read").font(.subheadline).opacity(0.85).lineLimit(1).minimumScaleFactor(0.8) }
+                    VStack(alignment: .leading, spacing: 1) { Text("Pick your first book").font(.a(20, 900, 108)); Text("18 stories and classics, ready to read").font(.a(15, 550)).opacity(0.85).lineLimit(1).minimumScaleFactor(0.8) }
                     Spacer(minLength: 0); Image(systemName: "chevron.right").font(.footnote.weight(.bold)).opacity(0.7)
                 }.padding(.horizontal, 18).padding(.vertical, snug ? 10 : 14).frame(maxWidth: .infinity).background(palette.accent, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).foregroundStyle(palette.onAccent).contentShape(Rectangle())
             }.buttonStyle(Press())
@@ -131,7 +131,7 @@ struct ReadHomeView: View {
     private func goal(_ h: ReadHome, _ snug: Bool) -> some View {
         Card(padding: snug ? 10 : 14) {
             VStack(spacing: 7) {
-                HStack { Text("Today’s goal").font(.subheadline.weight(.bold)); Spacer(); Text(h.day >= h.goal ? "Done! \(h.day.formatted()) words" : "\(h.day.formatted()) of \(h.goal.formatted()) words").font(.footnote.monospacedDigit()).foregroundStyle(h.day >= h.goal ? palette.good : palette.muted) }
+                HStack { Text("Today’s goal").font(.a(15, 800)); Spacer(); Text(h.day >= h.goal ? "Done! \(h.day.formatted()) words" : "\(h.day.formatted()) of \(h.goal.formatted()) words").font(.a(13, 550).monospacedDigit()).foregroundStyle(h.day >= h.goal ? palette.good : palette.muted) }
                 Bar(value: Double(h.day) / Double(max(1, h.goal)), color: h.day >= h.goal ? palette.good : palette.flame, height: 8)
             }
         }
@@ -140,7 +140,7 @@ struct ReadHomeView: View {
     @ViewBuilder private func recent(_ h: ReadHome, _ snug: Bool, _ cover: CGFloat = 72) -> some View {
         if !h.recent.isEmpty {
             HStack(alignment: .top, spacing: 12) {
-                ForEach(h.recent) { b in Button { model.open(b.id) } label: { VStack(spacing: 4) { BookCover(b: b); Text(b.title).font(.caption2.weight(.semibold)).lineLimit(1) } }.buttonStyle(Press()).frame(maxWidth: cover).accessibilityLabel("\(b.title), \(b.left)") }
+                ForEach(h.recent) { b in Button { model.open(b.id) } label: { VStack(spacing: 4) { BookCover(b: b); Text(b.title).font(.a(11.5, 700)).lineLimit(1) } }.buttonStyle(Press()).frame(maxWidth: cover).accessibilityLabel("\(b.title), \(b.left)") }
                 Spacer(minLength: 0)
             }.padding(.horizontal, 4)
         }
@@ -152,13 +152,13 @@ struct ReadHomeView: View {
 
     private func extras(_ h: ReadHome) -> some View {
         VStack(spacing: 10) {
-            if let e = h.event { Card(padding: 12) { VStack(spacing: 6) { HStack { Glyph(icon: "sparkles", size: 24, color: Color(hex: e.color)); Text(e.name).font(.subheadline.weight(.semibold)); Spacer(); Text(e.left <= 0 ? "Last day" : "\(e.left) days left").font(.footnote).foregroundStyle(palette.muted) }; Bar(value: Double(e.have) / Double(max(1, e.of)), color: Color(hex: e.color), height: 5) } } }
+            if let e = h.event { Card(padding: 12) { VStack(spacing: 6) { HStack { Glyph(icon: "sparkles", size: 24, color: Color(hex: e.color)); Text(e.name).font(.a(15, 700)); Spacer(); Text(e.left <= 0 ? "Last day" : "\(e.left) days left").font(.a(13, 550)).foregroundStyle(palette.muted) }; Bar(value: Double(e.have) / Double(max(1, e.of)), color: Color(hex: e.color), height: 5) } } }
             HStack(spacing: 10) {
                 Button { season = true } label: {
                     Card(padding: 12) {
                         HStack(spacing: 10) {
-                            Text("\(h.season.level)").font(.system(.headline, design: .rounded, weight: .heavy)).foregroundStyle(.white).frame(width: 36, height: 36).background(Color(hex: h.season.color), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                            VStack(alignment: .leading, spacing: 5) { Text(h.season.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75); Bar(value: h.season.level >= 100 ? 1 : h.season.xp / max(1, h.season.need), color: Color(hex: h.season.color), height: 5) }
+                            Text("\(h.season.level)").font(.a(17, 900)).foregroundStyle(.white).frame(width: 36, height: 36).background(Color(hex: h.season.color), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                            VStack(alignment: .leading, spacing: 5) { Text(h.season.name).font(.a(15, 700)).lineLimit(1).minimumScaleFactor(0.75); Bar(value: h.season.level >= 100 ? 1 : h.season.xp / max(1, h.season.need), color: Color(hex: h.season.color), height: 5) }
                         }
                     }
                 }.buttonStyle(Press()).accessibilityLabel("Season: \(h.season.name), level \(h.season.level)")
@@ -166,7 +166,7 @@ struct ReadHomeView: View {
                     Card(padding: 12) {
                         HStack(spacing: 10) {
                             Glyph(icon: "gamecontroller.fill", size: 36)
-                            VStack(alignment: .leading, spacing: 0) { Text("Break room").font(.subheadline.weight(.semibold)); Text("Games and calm").font(.caption).foregroundStyle(palette.muted) }.lineLimit(1).minimumScaleFactor(0.75)
+                            VStack(alignment: .leading, spacing: 0) { Text("Break room").font(.a(15, 700)); Text("Games and calm").font(.a(12.5, 550)).foregroundStyle(palette.muted) }.lineLimit(1).minimumScaleFactor(0.75)
                             Spacer(minLength: 0)
                         }
                     }
@@ -242,7 +242,7 @@ struct LibraryView: View {
                 VStack(spacing: tall ? 18 : 10) {
                     VStack(spacing: tall ? 10 : 4) {
                         AtomView(look: model.look, float: true, part: .init(life: "read", enter: "arrive")).frame(width: tall ? 130 : 78, height: tall ? 140 : 84)
-                        Text("What do you want to read?").font(.system(.title2, design: .serif, weight: .bold)).multilineTextAlignment(.center)
+                        Text("What do you want to read?").font(.a(22, 900, 108)).multilineTextAlignment(.center)
                     }
                     Card(padding: 0) {
                         VStack(spacing: 0) {
@@ -263,7 +263,7 @@ struct LibraryView: View {
         Button { model.open(b.id) } label: {
             VStack(alignment: .leading, spacing: 5) {
                 BookCover(b: b).overlay(alignment: .topTrailing) { if b.state == "done" { Image(systemName: "checkmark.circle.fill").font(.title3).symbolRenderingMode(.palette).foregroundStyle(.white, palette.good).padding(5) } }
-                Text(b.title).font(.footnote.weight(.semibold)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                Text(b.title).font(.a(13, 700)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
                 Bar(value: Double(b.pct) / 100, color: palette.accent, height: 4)
             }.contentShape(Rectangle())
         }.buttonStyle(Press()).accessibilityLabel("\(b.title). \(b.left)")
@@ -293,7 +293,7 @@ struct PasteSheet: View {
             VStack(spacing: 12) {
                 TextField("Title (optional)", text: $title).padding(14).background(palette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 TextEditor(text: $text).focused($typing).scrollContentBackground(.hidden).padding(10).background(palette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).accessibilityLabel("Text to read")
-                HStack { PasteButton(payloadType: String.self) { s in Task { @MainActor in text = s.joined(separator: "\n\n") } }; Spacer(); Text("\(count.formatted()) words").font(.footnote.monospacedDigit()).foregroundStyle(palette.muted) }
+                HStack { PasteButton(payloadType: String.self) { s in Task { @MainActor in text = s.joined(separator: "\n\n") } }; Spacer(); Text("\(count.formatted()) words").font(.a(13, 550).monospacedDigit()).foregroundStyle(palette.muted) }
             }.padding(18).background(palette.bg.ignoresSafeArea()).navigationTitle("Paste text").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -323,10 +323,10 @@ struct ClassLibraryView: View {
                     HStack(spacing: 13) {
                         BookCover.made(b.title, b.author, k(b), 46).frame(width: 46, height: 69).clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(b.title).font(.system(.headline, design: .serif)).lineLimit(2); Text(b.blurb).font(.subheadline).foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true)
-                            Text("\(b.author) · \(BookInfo.time(max(1, b.words / max(50, wpm))))" + (b.grade.map { " · Grade \($0)" } ?? "")).font(.caption).foregroundStyle(palette.muted)
+                            Text(b.title).font(.a(17, 800)).lineLimit(2); Text(b.blurb).font(.a(15, 550)).foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true)
+                            Text("\(b.author) · \(BookInfo.time(max(1, b.words / max(50, wpm))))" + (b.grade.map { " · Grade \($0)" } ?? "")).font(.a(12.5, 550)).foregroundStyle(palette.muted)
                         }
-                        Spacer(minLength: 0); Text(have[b.id] == nil ? "Read" : "Open").font(.subheadline.weight(.bold)).foregroundStyle(palette.accent)
+                        Spacer(minLength: 0); Text(have[b.id] == nil ? "Read" : "Open").font(.a(15, 800)).foregroundStyle(palette.accent)
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain)
             }
@@ -354,16 +354,16 @@ struct FreeBooksView: View {
         VStack(spacing: 12) {
             HStack(spacing: 10) {
                 HStack { Image(systemName: "magnifyingglass").foregroundStyle(palette.muted); TextField("Treasure Island, Poe, Verne…", text: $words).focused($typing).submitLabel(.search).autocorrectionDisabled().onSubmit(search) }.padding(.horizontal, 14).frame(height: 48).background(palette.surface, in: Capsule())
-                Button("Find", action: search).font(.body.weight(.semibold)).disabled(words.trimmingCharacters(in: .whitespaces).isEmpty || busy)
+                Button("Find", action: search).font(.a(17, 700)).disabled(words.trimmingCharacters(in: .whitespaces).isEmpty || busy)
             }.pageSides().padding(.top, 6)
-            if hits.isEmpty { Spacer(); if busy { ProgressView("Looking…") } else { Text(note).multilineTextAlignment(.center).foregroundStyle(palette.muted).padding(.horizontal, 36); HStack(spacing: 8) { ForEach(["Sherlock Holmes", "Poe", "Jules Verne"], id: \.self) { t in Button(t) { words = t; search() }.font(.subheadline.weight(.semibold)).padding(.horizontal, 14).padding(.vertical, 9).background(palette.surface, in: Capsule()).buttonStyle(Press()) } }.padding(.top, 6) }; Spacer(); Spacer()
+            if hits.isEmpty { Spacer(); if busy { ProgressView("Looking…") } else { Text(note).multilineTextAlignment(.center).foregroundStyle(palette.muted).padding(.horizontal, 36); HStack(spacing: 8) { ForEach(["Sherlock Holmes", "Poe", "Jules Verne"], id: \.self) { t in Button(t) { words = t; search() }.font(.a(15, 700)).padding(.horizontal, 14).padding(.vertical, 9).background(palette.surface, in: Capsule()).buttonStyle(Press()) } }.padding(.top, 6) }; Spacer(); Spacer()
             } else {
                 List(hits) { h in
                     Button { get(h) } label: {
                         HStack(spacing: 13) {
                             BookCover.made(h.name, h.by, h.id, 40).frame(width: 40, height: 60).clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-                            VStack(alignment: .leading, spacing: 2) { Text(h.name).font(.system(.headline, design: .serif)).lineLimit(2); Text(h.by).font(.subheadline).foregroundStyle(palette.muted).lineLimit(1) }
-                            Spacer(minLength: 0); if getting == h.id { ProgressView() } else { Text("Read").font(.subheadline.weight(.bold)).foregroundStyle(palette.accent) }
+                            VStack(alignment: .leading, spacing: 2) { Text(h.name).font(.a(17, 800)).lineLimit(2); Text(h.by).font(.a(15, 550)).foregroundStyle(palette.muted).lineLimit(1) }
+                            Spacer(minLength: 0); if getting == h.id { ProgressView() } else { Text("Read").font(.a(15, 800)).foregroundStyle(palette.accent) }
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain).disabled(getting != nil).listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
                 }.scrollContentBackground(.hidden).contentMargins(.top, 4, for: .scrollContent).modifier(ListSides())
@@ -389,7 +389,7 @@ struct JournalView: View {
     private var plain: String { list.map { b in b.title + "\n\n" + b.notes.map { "\($0.chapter.isEmpty ? "" : $0.chapter + ", ")\($0.day)\n\($0.ask)\n\($0.text)" }.joined(separator: "\n\n") }.joined(separator: "\n\n\n") }
     var body: some View {
         List {
-            ForEach(list) { b in Section(b.title) { ForEach(b.notes) { n in VStack(alignment: .leading, spacing: 3) { Text((n.chapter.isEmpty ? "" : n.chapter + " · ") + n.day).font(.caption).foregroundStyle(palette.muted); Text(n.ask).font(.subheadline.weight(.semibold)); Text(n.text) } } }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1)) }
+            ForEach(list) { b in Section(b.title) { ForEach(b.notes) { n in VStack(alignment: .leading, spacing: 3) { Text((n.chapter.isEmpty ? "" : n.chapter + " · ") + n.day).font(.a(12.5, 550)).foregroundStyle(palette.muted); Text(n.ask).font(.a(15, 700)); Text(n.text) } } }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1)) }
         }
         .overlay { if list.isEmpty { Text("Finish a chapter and Atom asks one quick question. Your answers land here.").multilineTextAlignment(.center).foregroundStyle(palette.muted).padding(40) } }
         .pageList().navigationTitle("Reading journal").navigationBarTitleDisplayMode(.inline)
@@ -412,12 +412,12 @@ struct BoxSheet: View {
             VStack(spacing: 14) {
                 if let p = prize {
                     RewardPicture(cat: p.cat, id: p.id, img: p.img, colors: []).frame(width: 190, height: 150).background(Color(hex: p.color).opacity(0.18), in: RoundedRectangle(cornerRadius: 24, style: .continuous)).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)).transition(.scale(scale: 0.3).combined(with: .opacity))
-                    Text(p.tier).font(.subheadline.weight(.bold)).foregroundStyle(Color(hex: p.color)); Text(p.name).font(.system(.title2, design: .serif, weight: .bold))
+                    Text(p.tier).font(.a(15, 800)).foregroundStyle(Color(hex: p.color)); Text(p.name).font(.a(22, 900, 108))
                     Text(p.dupe ? "You have this one, so it turned into season points." : "New gear for Atom!").foregroundStyle(palette.muted).multilineTextAlignment(.center)
                     HStack(spacing: 10) { if !p.dupe { Button("Wear it") { model.equip(p.cat, p.id); dismiss() }.buttonStyle(PrimaryButton()) }; Button("Done") { dismiss() }.buttonStyle(QuietButton()) }
                 } else {
                     Image(systemName: "shippingbox.fill").font(.system(size: 96)).foregroundStyle(palette.accent.gradient).rotationEffect(.degrees(shake % 2 == 0 ? -5 : 5)).animation(.easeInOut(duration: 0.09), value: shake)
-                    Text("Mystery box").font(.system(.title2, design: .serif, weight: .bold)); Text("Finish all 3 missions 5 days in a row to earn one.").foregroundStyle(palette.muted).multilineTextAlignment(.center)
+                    Text("Mystery box").font(.a(22, 900, 108)); Text("Finish all 3 missions 5 days in a row to earn one.").foregroundStyle(palette.muted).multilineTextAlignment(.center)
                     Button("Open it", action: open).buttonStyle(PrimaryButton()).disabled(shake > 0)
                 }
             }.padding(24)
@@ -441,7 +441,7 @@ struct ReadStatsView: View {
     @Environment(\.palette) private var palette
     @State private var s: Info?
     var body: some View {
-        NavigationStack {
+        Group {
             ZStack {
                 ThemeBackground()
                 if let s { GeometryReader { g in let fits = MonthCard.fits(g.size.width > 700); ViewThatFits(in: .vertical) { ForEach(fits, id: \.self) { k in page(s, k).frame(maxHeight: .infinity, alignment: .top) }; ScrollView { page(s, fits[1]) }.scrollIndicators(.hidden) }.frame(maxWidth: 1000).frame(maxWidth: .infinity) } }

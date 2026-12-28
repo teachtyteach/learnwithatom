@@ -28,7 +28,7 @@ struct RootView: View {
         .overlay(alignment: .top) { if model.session == nil, model.reader == nil, !model.takeoff { ToastView(notes: model.notes, look: model.look) } }
         .environment(\.palette, palette)
         .fullScreenCover(isPresented: Binding(get: { model.session != nil }, set: { if !$0 { model.leave() } })) {
-            SessionScreen().themed(palette).environmentObject(model)
+            SessionScreen().themed(model.palette(scheme, at: (model.session ?? model.lastSession)?.un)).environmentObject(model)
         }
         .fullScreenCover(item: Binding(get: { model.reader }, set: { if $0 == nil, model.reader != nil { model.closeBook() } })) { r in ReaderScreen(r: r).themed(palette).environmentObject(model) }
         .overlay { ZStack { if model.session == nil, model.reader == nil, let c = model.celebration { CelebrationView(c: c).environment(\.palette, palette).transition(.opacity) } }.animation(.easeOut(duration: 0.25), value: model.celebration) }
@@ -39,15 +39,19 @@ struct RootView: View {
         #endif
     }
 
+    /// The last tab goes to the other half of the app.
     private var tabs: some View {
-        TabView(selection: $tab) {
-            let read = model.subject == "read"
-            HomeTab().tabItem { Label("Home", systemImage: "house") }.tag("home")
-            Group { if read { LibraryView() } else { LearnView() } }.tabItem { Label(read ? "Books" : "Learn", systemImage: read ? "books.vertical" : "book") }.tag("learn")
-            RewardsView().id(model.subject).tabItem { Label("Rewards", systemImage: "gift") }.tag("rewards")
-            Group { if read { ReadStatsView() } else { StatsView() } }.tabItem { Label("Stats", systemImage: "chart.bar") }.tag("stats")
-            SettingsView().tabItem { Label("Settings", systemImage: "gearshape") }.tag("settings")
-        }
+        let read = model.subject == "read"
+        return TabView(selection: Binding(get: { tab }, set: { t in if t == "other" { Fade.over { model.show(read ? "math" : "read"); tab = "home" } } else { tab = t } })) {
+            HomeTab().tabItem { Label("Home", systemImage: "house.fill") }.tag("home")
+            if read { LibraryView().tabItem { Label("Books", systemImage: "books.vertical.fill") }.tag("learn")
+            } else {
+                MapView().tabItem { Label("Map", systemImage: "mountain.2.fill") }.tag("learn")
+                GamesView().tabItem { Label("Games", systemImage: "bolt.fill") }.tag("games")
+            }
+            LockerView().tabItem { Label("Locker", systemImage: "tshirt.fill") }.tag("rewards")
+            Color.clear.tabItem { Label(read ? "Math" : "Reading", systemImage: read ? "function" : "book.fill") }.tag("other")
+        }.id(model.subject)
     }
 }
 
@@ -62,8 +66,8 @@ struct ToastView: View {
             if let n = notes.now {
                 HStack(spacing: 9) {
                     AtomView(look: look).frame(width: 26, height: 28)
-                    Text(n.text).font(.subheadline.weight(.semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    if n.more > 0 { Text("+\(n.more)").font(.caption.weight(.bold).monospacedDigit()).foregroundStyle(palette.onAccent).padding(.horizontal, 7).padding(.vertical, 3).background(palette.accent, in: Capsule()).accessibilityLabel("and \(n.more) more") }
+                    Text(n.text).font(.a(15, 700)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    if n.more > 0 { Text("+\(n.more)").font(.a(12.5, 800).monospacedDigit()).foregroundStyle(palette.onAccent).padding(.horizontal, 7).padding(.vertical, 3).background(palette.accent, in: Capsule()).accessibilityLabel("and \(n.more) more") }
                 }
                 .padding(.leading, 12).padding(.trailing, n.more > 0 ? 10 : 16).padding(.vertical, 8).foregroundStyle(palette.ink)
                 .background(palette.surface, in: Capsule()).overlay(Capsule().strokeBorder(palette.ink.opacity(0.08))).shadow(color: .black.opacity(palette.dark ? 0.4 : 0.14), radius: 12, y: 4)
@@ -89,14 +93,14 @@ struct WelcomeView: View {
                 Spacer(minLength: 0)
                 AtomView(look: model.look, float: true, part: .init(enter: "arrive", then: "wave")).frame(maxWidth: 190, maxHeight: 200)
                 VStack(spacing: 8) {
-                    Text("Hi, I’m Atom!").font(.system(.largeTitle, design: .serif, weight: .bold))
-                    Text("Let’s get better at math and reading together.").font(.title3).fixedSize(horizontal: false, vertical: true).foregroundStyle(palette.muted).multilineTextAlignment(.center)
+                    Text("Hi, I’m Atom!").font(.a(34, 900, 108))
+                    Text("Let’s get better at math and reading together.").font(.a(20, 550)).fixedSize(horizontal: false, vertical: true).foregroundStyle(palette.muted).multilineTextAlignment(.center)
                 }
                 TextField("Your first name (optional)", text: $name).textContentType(.givenName).submitLabel(.done).focused($typing)
-                    .font(.title3).padding(.horizontal, 18).frame(height: 54).background(palette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).padding(.top, 8)
+                    .font(.a(20, 550)).padding(.horizontal, 18).frame(height: 54).background(palette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).padding(.top, 8)
                 Button("Start with Math") { finish("math") }.buttonStyle(PrimaryButton())
                 Button("Start with Reading") { finish("read") }.buttonStyle(QuietButton())
-                Text("No account. No ads. Everything stays on this device.").font(.footnote).foregroundStyle(palette.muted).multilineTextAlignment(.center)
+                Text("No account. No ads. Everything stays on this device.").font(.a(13, 550)).foregroundStyle(palette.muted).multilineTextAlignment(.center)
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: 420).padding(24)
@@ -108,7 +112,7 @@ struct WelcomeView: View {
 #if DEBUG
 /// Opens a screen straight from the command line, for taking pictures of the app while building it.
 @MainActor enum Demo {
-    static var open = "", keep = false
+    static var open = "", after = "", keep = false
     static func run(_ m: AppModel, tab: @escaping (String) -> Void, welcomed: () -> Void) {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "-shot"), i + 1 < a.count else { return }
@@ -118,8 +122,15 @@ struct WelcomeView: View {
         m.refresh(); m.notes.clear()
         if shot.hasPrefix("r-") { reading(m, String(shot.dropFirst(2)), a.contains("-dress"), tab); return }
         switch shot {
-        case "learn", "rewards", "stats", "settings": tab(shot)
-        case "unit", "hats", "themes", "season", "badges": Demo.open = shot; tab(shot == "unit" ? "learn" : "rewards")
+        case "learn", "games", "rewards": tab(shot)
+        case "me", "today": Demo.open = shot; tab("home")
+        case "stats", "settings": Demo.after = shot; Demo.open = "me"
+        case "unit": Demo.open = "unit4"; tab("learn")
+        case _ where shot.hasPrefix("home") && shot.count > 4:      // home6: the first screen in Unit 6
+            let n = Double(shot.dropFirst(4)) ?? 6; Engine.math.debug("(function(){var u=UNITS.find(function(x){return x.n===\(n)});S.last={unit:u.n,topic:(u.topics.find(function(t){return !topicMastered(t[0])})||u.topics[0])[0]};save()})()"); m.refresh()
+        case _ where shot.hasPrefix("unit"): Demo.open = shot; tab("learn")
+        case "hats", "themes": Demo.open = shot == "hats" ? "hat" : "theme"; tab("rewards")
+        case "season", "badges": Demo.open = shot; tab("rewards")
         case "num": Engine.math.debug("S.pref.lnOff=true"); m.start("practice", "twoStep")
         case "drag1", "drag2", "drag3", "drag4", "drag5":     // hands-on graphs: fresh, moved wrong, right
             let id = ["drag1": "readMB", "drag2": "sysGraph", "drag3": "reflect", "drag4": "translate", "drag5": "lineFit"][shot] ?? "readMB"
@@ -163,7 +174,7 @@ struct WelcomeView: View {
             @MainActor func step(_ s: String, _ go: @MainActor () -> Void) async { Trace.add("MARK " + s); go(); try? await Task.sleep(for: .milliseconds(900)) }
             try? await Task.sleep(for: .seconds(2))
             for _ in 0..<3 { await step("to read") { Fade.over { m.show("read") } }; await step("to math") { Fade.over { m.show("math") } } }
-            for _ in 0..<2 { for t in ["learn", "rewards", "stats", "settings", "home"] { await step("tab " + t) { tab(t) } } }
+            for _ in 0..<2 { for t in ["learn", "games", "rewards", "home"] { await step("tab " + t) { tab(t) } } }
             for _ in 0..<2 { await step("practice") { m.start("practice", "twoStep") }; await step("answer") { m.call("answer", "991") }; await step("answer") { m.call("answer", "992") }; await step("next") { m.call("next") }; await step("leave") { m.leave() } }
             await step("to read") { Fade.over { m.show("read") } }; reading(m, "playing", false, tab); try? await Task.sleep(for: .seconds(3)); Trace.add("MARK playing"); try? await Task.sleep(for: .seconds(8)); await step("closed") { m.closeBook() }; Trace.add("MARK end") }
         case "right0": Engine.math.debug("S.pref.lnOff=true"); for _ in 0..<40 { m.start("practice", "twoStep"); if m.session?.q?.type == "num" { break } }
@@ -206,7 +217,8 @@ extension Demo {
             case "webpage": Demo.open = "web:https://simple.wikipedia.org/wiki/Black_hole"; tab("learn")
             case "webnews": Demo.open = "web:https://science.nasa.gov/universe/black-holes/"; tab("learn")
             case "classlib", "free": Demo.open = shot; tab("learn")
-            case "rewards", "stats", "settings": tab(shot)
+            case "rewards": tab(shot)
+            case "stats", "settings": Demo.after = shot; Demo.open = "me"
             case "season", "badges", "themes": Demo.open = shot; tab("rewards")
             case "reader": go("Wild")
             case "epub", "epubcard", "epubplay", "epubpage", "epubtoc", "epubbreak":     // a made-up book with the same mess real ones have

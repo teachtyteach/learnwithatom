@@ -85,7 +85,7 @@ struct DragGraph: View {
         func seg(_ p: CGPoint, _ q: CGPoint, _ col: Color, _ w: CGFloat, dash: [CGFloat] = [], _ o: Double = 1) { var a = Path(); a.move(to: p); a.addLine(to: q); c.stroke(a, with: .color(col.opacity(o)), style: StrokeStyle(lineWidth: w, lineCap: .round, dash: dash)) }
         for i in stride(from: b[0], through: b[1], by: 1) { seg(g.at(i, b[2]), g.at(i, b[3]), i == 0 ? palette.ink.opacity(0.75) : palette.line, i == 0 ? 1.7 : 0.8) }
         for i in stride(from: b[2], through: b[3], by: 1) { seg(g.at(b[0], i), g.at(b[1], i), i == 0 ? palette.ink.opacity(0.75) : palette.line, i == 0 ? 1.7 : 0.8) }
-        func say(_ t: String, _ p: CGPoint, _ size: CGFloat, _ col: Color, _ weight: Font.Weight = .semibold, _ a: UnitPoint = .center) { c.draw(Text(t).font(.system(size: size, weight: weight)).foregroundColor(col), at: p, anchor: a) }
+        func say(_ t: String, _ p: CGPoint, _ size: CGFloat, _ col: Color, _ weight: Font.Weight = .semibold, _ a: UnitPoint = .center) { c.draw(Text(t).font(.a(size, weight)).foregroundColor(col), at: p, anchor: a) }
         for i in stride(from: b[0], through: b[1], by: 2) where i != 0 { let p = g.at(i, 0); say(num(i), CGPoint(x: p.x, y: p.y + 9), 11, palette.muted) }
         for i in stride(from: b[2], through: b[3], by: 2) where i != 0 { let p = g.at(0, i); say(num(i), CGPoint(x: p.x - 5, y: p.y), 11, palette.muted, .semibold, .trailing) }
         /* a full line, cut off at the edge of the grid */

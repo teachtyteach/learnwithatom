@@ -9,13 +9,13 @@ struct Mission: Decodable, Identifiable { var id: String; var text: String; var 
 struct HomeInfo: Decodable {
     struct Go: Decodable { var topic: String; var unit: Double; var name: String; var label: String; var first: Bool }
     struct Weekly: Decodable { var name: String; var text: String; var have: Int; var of: Int }
-    struct Boss: Decodable { var name: String; var color: String; var beat: Bool }
+    struct Boss: Decodable { var name: String; var color: String; var beat: Bool; var unit: Double? }
     struct Season: Decodable { var name: String; var color: String; var level: Int; var xp: Double; var need: Double }
     struct Pass: Decodable { var id: String; var name: String; var have: Int; var of: Int }
     var name: String; var hello: String; var rp: Double; var rank: String; var img: String; var lo: Double; var hi: Double; var nextRank: String
     var title: String; var stamp: String; var streak: Int; var shields: Int; var warm: Bool; var started: Bool
     var go: Go?; var pre: Int; var missions: [Mission]; var weekly: Weekly; var mistakes: Int; var canReview: Bool; var mystery: String
-    var boss: Boss; var season: Season; var pass: Pass?; var best: Int; var t10: Ten?
+    var boss: Boss; var season: Season; var pass: Pass?; var best: Int; var t10: Ten?; var world: Double
     struct Ten: Decodable { var have: Int; var of: Int; var done: Bool }
 }
 
@@ -45,7 +45,7 @@ struct ResultInfo: Decodable {
 /// Whatever a practice session is showing right now.
 struct SessionView: Decodable {
     var screen: String
-    var mode: String?; var id: Int?; var title: String?; var unit: String?; var sub: String?; var i: Int?; var n: Int?
+    var mode: String?; var id: Int?; var un: Double?; var title: String?; var unit: String?; var sub: String?; var i: Int?; var n: Int?
     var q: Question?; var done: Bool?; var tries: Int?; var hint: String?; var hintES: String?; var hintSteps: [String]?; var hintWork: String?
     var canHint: Bool?; var hintLabel: String?; var skip: Bool?; var lives: Int?; var hp: Double?; var boss: String?; var until: Double?
     var score: Int?; var correct: Int?; var total: Int?; var streak: Int?; var rp: Double?; var mastered: Bool?; var need: Int?; var have: Int?; var warmStart: Bool?
