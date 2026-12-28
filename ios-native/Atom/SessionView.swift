@@ -143,7 +143,7 @@ struct QuestionScreen: View {
                     help
                 }
             }
-            if s.mode == "boss" { Bar(value: s.hp ?? 1, color: Color(hex: s.boss ?? "#e8670f"), height: 10).accessibilityLabel("Boss health")
+            if s.mode == "boss" { Bar(value: s.hp ?? 1, color: palette.dark ? Tone.coral : Color(hex: s.boss ?? "#e8670f"), height: 12).accessibilityLabel("Boss health")
             } else if s.mode == "practice", s.mastered == false, let need = s.need, need > 0 {
                 HStack(spacing: 5) { ForEach(0..<need, id: \.self) { k in Capsule().fill(k < (s.have ?? 0) ? palette.accent : palette.ink.opacity(0.12)).frame(height: 6) } }.animation(.snappy, value: s.have).accessibilityElement().accessibilityLabel("\(s.have ?? 0) of \(need) to master")
             } else if let t = s.track, let n = s.n, n > 0 {
@@ -429,7 +429,7 @@ struct Keypad: View {
             .padding(side ? 10 : 0).padding(.top, side ? 0 : 11)
             .background {
                 if side { RoundedRectangle(cornerRadius: 26, style: .continuous).fill(palette.night)
-                } else { UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26, style: .continuous).fill(palette.night).padding(.leading, -24).padding(.trailing, strip ? -110 : -24).ignoresSafeArea(edges: .bottom) }
+                } else { UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26, style: .continuous).fill(palette.night).padding(.leading, -24).padding(.trailing, strip ? -110 : -24).padding(.bottom, -90) }
             }
     }
     @ViewBuilder private func key(_ k: String) -> some View {
@@ -743,16 +743,15 @@ struct CelebrationView: View {
     /// A step up inside a tier: the new shield in a burst of light, and the first thing it unlocked.
     private var small: some View {
         GeometryReader { g in
-            let p = c.prizes?.first, e = g.safeAreaInsets, W = g.size.width + e.leading + e.trailing, H = g.size.height + e.top + e.bottom, wide = W > H * 1.2, at = UnitPoint(x: wide ? 0.3 : 0.5, y: wide ? 0.55 : p == nil ? 0.44 : 0.4), r = min(W * 0.53, H * 0.27)
+            let p = c.prizes?.first, e = g.safeAreaInsets, W = g.size.width + e.leading + e.trailing, H = g.size.height + e.top + e.bottom, wide = W > H * 1.2, at = UnitPoint(x: wide ? 0.3 : 0.5, y: wide ? 0.5 : p == nil ? 0.38 : 0.33), r = min(W * 0.53, H * 0.27)
             ZStack {
                 Color(hex: "#2a0733")
                 if !model.prefs.simple { Sunburst(at: at); if on { ConfettiView(emoji: model.look.celeb) } }
                 ArtImage(name: c.img).frame(width: r * 1.12, height: r * 1.12).animation(.spring(duration: 0.6, bounce: 0.35)) { v in v.scaleEffect(on ? 1 : 0.4) }.position(x: W * at.x, y: H * at.y)
                 VStack(spacing: 14) {
-                    if !wide { Text(c.rank).font(.big(52)).lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(Color(hex: "#2a0733")).padding(.top, e.top + max(20, H * 0.05)) }
                     Spacer(minLength: 0)
                     VStack(spacing: 16) {
-                        if wide { Text(c.rank).font(.big(52)).lineLimit(1).minimumScaleFactor(0.5) }
+                        VStack(spacing: 2) { Text("You ranked up").font(.a(17, 800)).foregroundStyle(Tone.gold); Text(c.rank).font(.big(50)).lineLimit(1).minimumScaleFactor(0.5) }
                         if let p { won(p) }
                         HStack(spacing: 10) {
                             if let p { Button("Done") { close() }.buttonStyle(QuietButton()); Button("Put it on") { model.equip(p.cat, p.id); model.say(p.name + " is on"); close() }.buttonStyle(PrimaryButton())

@@ -143,7 +143,9 @@ struct ReadHomeView: View {
         if wide { b.fx = x0 + ww * 0.68; b.fy = ground * 0.5; b.s = min(W * 0.36, ground * 0.72) } else { b.ph = true; b.fx = x0 + ww * 0.6; b.fy = top + room * 0.42; b.s = max(100, min(ww * 0.66, room * 0.86)) }
         guard let k = Worlds.scene(place.n, b, palette) else { return (nil, nil) }
         guard var a = k.atom else { return (k, nil) }
-        let z: Double = max(74, a.size); a.size = z; a.x = max(z * 0.5, min(Double(d.maxX) + 16 - z * 0.5, a.x)); a.y = max(z * 0.6, min(Double(ground), a.y))
+        let z: Double = max(74, a.size); a.size = z; a.x = max(z * 0.5, min(Double(d.maxX) + 16 - z * 0.5, a.x)); var floor = Double(ground)
+        if let r = strip, a.x - z * 0.55 < Double(r.maxX) { floor = min(floor, Double(r.minY) - z * 0.5) }
+        a.y = max(z * 0.6, min(floor, a.y))
         return (k, a)
     }
 }

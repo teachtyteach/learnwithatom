@@ -376,7 +376,7 @@ struct UnitPage: View {
             }.frame(maxHeight: .infinity, alignment: .top)
         }
         .pageSides().padding(.bottom, 8)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { model.start("practice", "mix", u.n) } label: { Text("Mix them").font(.a(16, 800)) } } }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { model.start("practice", "mix", u.n) } label: { Text("Mix them").font(.a(16, 800)).foregroundStyle(palette.ink) }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(palette.night) } }
         .backgroundPreferenceValue(Places.self) { m in GeometryReader { g in backdrop(g, m["tops"].map { g[$0] }) }.ignoresSafeArea() }
     }
     private func top(_ f: Fit) -> some View {
@@ -492,8 +492,8 @@ struct LockerView: View {
             GeometryReader { g in
                 let f = Fit(g.size)
                 if f.wide {
-                    HStack(spacing: 0) { VStack(spacing: 0) { top.pageSides(); stage.frame(maxHeight: .infinity) }.frame(width: g.size.width * 0.42); panel(f, true) }
-                } else { VStack(spacing: 0) { top.pageSides(); stage.frame(height: max(150, min(420, g.size.height * (f.low ? 0.29 : 0.35)))); panel(f, false) } }
+                    HStack(spacing: 0) { VStack(spacing: 0) { top.pageSides().zIndex(1); stage.frame(maxHeight: .infinity) }.frame(width: g.size.width * 0.42); panel(f, true) }
+                } else { VStack(spacing: 0) { top.pageSides().zIndex(1); stage.frame(height: max(150, min(420, g.size.height * (f.low ? 0.29 : 0.35)))); panel(f, false) } }
             }
             .background { back }.toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $all) { RewardsView() }
@@ -609,7 +609,7 @@ struct MeView: View {
             Text("Unit tests passed").font(.a(18, 900, 104))
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 42, maximum: 60), spacing: 8)], alignment: .leading, spacing: 8) {
                 ForEach(model.units) { u in
-                    Text(u.n == u.n.rounded() ? "\(Int(u.n))" : "\(u.n)").font(.a(17, 900)).foregroundStyle(u.passed ? (u.n <= 5 ? Tone.ink : .white) : palette.muted).frame(maxWidth: .infinity, minHeight: 42)
+                    Text(verbatim: u.n == u.n.rounded() ? "\(Int(u.n))" : "\(u.n)").font(.a(u.n == u.n.rounded() ? 17 : 15, 900)).foregroundStyle(u.passed ? (u.n <= 5 ? Tone.ink : .white) : palette.muted).frame(maxWidth: .infinity, minHeight: 42)
                         .background(u.passed ? Color(hex: Worlds.all[u.n]?.band ?? u.color) : palette.soft.opacity(0.8), in: RoundedRectangle(cornerRadius: 13, style: .continuous)).overlay(alignment: .topTrailing) { if u.perfect { Image(systemName: "star.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Tone.gold).offset(x: 4, y: -4) } }
                         .accessibilityLabel("Unit \(u.n.formatted()) \(u.passed ? u.perfect ? "passed with 100 percent" : "passed" : "not yet")")
                 }

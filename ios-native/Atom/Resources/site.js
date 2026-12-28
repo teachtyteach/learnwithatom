@@ -9296,7 +9296,7 @@ var PageArt = (function () {
     } else if (n === 5) {
       stars(G); [2.5, 1.86, 1.34].forEach(function (f, j) { C(x, y, f * S, p.sky[j + 1]); }); C(x, y, S * .56, p.sky[4]); F(['M', r1(x - S * .54), r1(y - S * .14), 'Q', r1(x), r1(y - S * .02), r1(x + S * .54), r1(y - S * .14), 'Q', r1(x + S * .57), r1(y), r1(x + S * .5), r1(y + S * .24), 'Q', r1(x), r1(y + S * .38), r1(x - S * .5), r1(y + S * .24), 'Q', r1(x - S * .57), r1(y), r1(x - S * .54), r1(y - S * .14), 'Z'], p.sky[5]);
       C(x - S * .2, y - S * .34, S * .07, p.sky[5]); C(x + S * .2, y + S * .42, S * .05, p.sky[5]); D(['M', r1(x - S * .52), r1(y + S * .2), 'C', r1(x - S * 1.2), r1(y + S * .5), r1(x - S * .6), r1(y + S * .56), r1(x + S * .1), r1(y + S * .22), 'C', r1(x + S * .9), r1(y - S * .16), r1(x + S * 1.2), r1(y - S * .52), r1(x + S * .5), r1(y - S * .3)], p.b, S * .05);
-      C(x - S * .86, y - S * .5, S * .11, p.a); C(x + S * .92, y + S * .5, S * .15, p.sky[5]); C(x + S * .88, y + S * .46, S * .035, p.sky[4]); hills();
+      var mx = x - S * .86, my = y - S * .5, mr = S * .11; if (!(mx - mr < B.tx && my - mr < B.top)) C(mx, my, mr, p.a); C(x + S * .92, y + S * .5, S * .15, p.sky[5]); C(x + S * .88, y + S * .46, S * .035, p.sky[4]); hills();
       [[-.7, .08, .12], [.2, .16, .16], [.72, .06, .09]].forEach(function (c) { var a = c[2] * S, ex = x + c[0] * S, ey = G + c[1] * S, k = .5523, b = a * .3; F(['M', r1(ex - a), r1(ey), 'C', r1(ex - a), r1(ey - b * k), r1(ex - a * k), r1(ey - b), r1(ex), r1(ey - b), 'C', r1(ex + a * k), r1(ey - b), r1(ex + a), r1(ey - b * k), r1(ex + a), r1(ey), 'C', r1(ex + a), r1(ey + b * k), r1(ex + a * k), r1(ey + b), r1(ex), r1(ey + b), 'C', r1(ex - a * k), r1(ey + b), r1(ex - a), r1(ey + b * k), r1(ex - a), r1(ey), 'Z'], p.sky[2]); });
       at = [x - S * .52, y + S * .72, .48, 52];
     } else {
@@ -9309,9 +9309,16 @@ var PageArt = (function () {
     }
     return { base: p.sky[0], list: L, atom: { x: r1(at[0]), y: r1(at[1]), size: r1(at[2] * S), rot: at[3], front: true } };
   }
-  return { P: P, scene: scene, pick: pick };
+  function dd(p) { return p.join(' '); }
+  function svg(list, w, h) {
+    return '<svg aria-hidden="true" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" stroke-linecap="round" stroke-linejoin="round">' + list.map(function (s) {
+      if (s[0] === 'c') return '<circle cx="' + s[1] + '" cy="' + s[2] + '" r="' + s[3] + '" fill="' + s[4] + '"' + (s[5] != null ? ' opacity="' + s[5] + '"' : '') + '/>';
+      if (s[0] === 'f') return '<path d="' + dd(s[1]) + '" fill="' + s[2] + '"' + (s[3] != null ? ' opacity="' + s[3] + '"' : '') + '/>';
+      return '<path d="' + dd(s[1]) + '" fill="none" stroke="' + s[2] + '" stroke-width="' + s[3] + '"' + (s[4] != null ? ' opacity="' + s[4] + '"' : '') + (s[5] ? ' stroke-dasharray="' + s[5].join(' ') + '"' : '') + '/>';
+    }).join('') + '</svg>';
+  }
+  return { P: P, scene: scene, pick: pick, svg: svg };
 })();
-
 ;
 /* Atom Math in Spanish. Loaded only when a student turns on Spanish.
    Each sentence has its numbers and names taken out (# and @), is looked up here, and gets them put back.

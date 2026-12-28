@@ -218,7 +218,7 @@ extension Demo {
             case "webnews": Demo.open = "web:https://science.nasa.gov/universe/black-holes/"; tab("learn")
             case "classlib", "free": Demo.open = shot; tab("learn")
             case "rewards": tab(shot)
-            case "stats", "settings": Demo.after = shot; Demo.open = "me"
+            case "stats", "settings", "me", "today": Demo.after = ["me", "today"].contains(shot) ? "" : shot; Demo.open = shot == "today" ? "today" : "me"; tab("learn"); try? await Task.sleep(for: .seconds(0.6)); tab("home")
             case "season", "badges", "themes": Demo.open = shot; tab("rewards")
             case "reader": go("Wild")
             case "epub", "epubcard", "epubplay", "epubpage", "epubtoc", "epubbreak":     // a made-up book with the same mess real ones have
