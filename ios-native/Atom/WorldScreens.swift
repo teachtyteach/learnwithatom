@@ -534,16 +534,17 @@ struct LockerView: View {
             }
         }
     }
+    private func chips(_ size: CGFloat, _ pad: CGFloat, _ gap: CGFloat) -> some View {
+        HStack(spacing: gap) {
+            ForEach(Self.cats, id: \.0) { c in
+                let on = c.0 == cat
+                Button { if !on { cat = c.0 } } label: { Text(c.1).font(.a(size, 800)).lineLimit(1).fixedSize().foregroundStyle(on ? (palette.dark ? palette.night : palette.surface) : palette.ink).padding(.horizontal, pad).frame(height: 44).background(on ? palette.ink : palette.soft, in: Capsule()).contentShape(Capsule()) }.buttonStyle(Press()).accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }.padding(.horizontal, 14)
+    }
     private func panel(_ f: Fit, _ side: Bool) -> some View {
         VStack(spacing: 0) {
-            ScrollView(.horizontal) {
-                HStack(spacing: 7) {
-                    ForEach(Self.cats, id: \.0) { c in
-                        let on = c.0 == cat
-                        Button { if !on { cat = c.0 } } label: { Text(c.1).font(.a(15.5, 800)).foregroundStyle(on ? (palette.dark ? palette.night : palette.surface) : palette.ink).padding(.horizontal, 15).frame(height: 44).background(on ? palette.ink : palette.soft, in: Capsule()).contentShape(Capsule()) }.buttonStyle(Press()).accessibilityAddTraits(on ? .isSelected : [])
-                    }
-                }.padding(.horizontal, 16)
-            }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize, axes: .horizontal).padding(.vertical, 12)
+            ViewThatFits(in: .horizontal) { chips(15.5, 15, 7); chips(14.5, 10.5, 5); chips(13, 7.5, 4); chips(11.5, 5, 3) }.frame(maxWidth: .infinity).padding(.vertical, 12)
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 100, maximum: 170), spacing: 10)], spacing: 10) { ForEach(items.filter(\.on) + items.filter { !$0.on }.sorted { part($0) > part($1) }) { tile($0) } }.padding(.horizontal, 16).padding(.bottom, 16)
             }.id(cat).scrollIndicators(.hidden).environment(\.patient, true)

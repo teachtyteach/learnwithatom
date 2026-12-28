@@ -82,7 +82,7 @@ struct ReadHomeView: View {
         let t = h.book?.title ?? "Pick a story", size: CGFloat = f.wide ? (f.low ? 36 : 62) : f.low ? 34 : f.big ? 70 : 44
         return VStack(alignment: .leading, spacing: 5) {
             Text(t).font(.a(t.count > 20 ? size * 0.8 : size, 900, 104)).kerning(-0.5).lineLimit(f.low ? 1 : 2).minimumScaleFactor(0.6).lineSpacing(-4)
-            Text(h.book.map { $0.author.isEmpty ? $0.left : $0.author } ?? "Every book opens onto its own world.").font(.a(f.big || f.wide && !f.low ? 21 : 17, 700)).lineLimit(1)
+            Text(h.book.map { $0.author.isEmpty ? $0.left : $0.author } ?? "Every book is its own world.").font(.a(f.big || f.wide && !f.low ? 21 : 17, 700)).lineLimit(1)
         }.padding(.leading, 3).foregroundStyle(palette.ink).accessibilityElement(children: .combine)
     }
 

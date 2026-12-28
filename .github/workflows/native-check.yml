@@ -29,7 +29,7 @@ jobs:
           [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
           xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in home6 games rewards themes unit r-books; do
+          for K in rewards r-rewards r-home; do
             [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
             V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
             A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac
@@ -109,7 +109,7 @@ jobs:
           [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
           xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in home unit rewards themes today r-books settings stats boss choice t10r welcome r-break r-stats r-rewards r-today; do
+          for K in home unit rewards themes today r-books settings boss choice t10r welcome r-rewards; do
             [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
             V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
             A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac
@@ -149,7 +149,7 @@ jobs:
           [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
           xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in home learn unit games rewards me today num graph wrong rank t10r r-home r-books r-reader r-rewards settings; do
+          for K in home learn unit games rewards me num graph wrong rank r-home r-books r-reader; do
             [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
             V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
             A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac

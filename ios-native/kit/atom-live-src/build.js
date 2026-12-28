@@ -1,0 +1,2 @@
+const fs=require('fs');const core=fs.readFileSync('core.src.js','utf8').replace('/*FL*/\n',()=>fs.readFileSync('fl.js','utf8')).replace('/*BOOST*/\n',()=>fs.readFileSync('boost.src.js','utf8'));fs.writeFileSync('core.js',core);
+const art=JSON.parse(fs.readFileSync('parts.json','utf8'));fs.writeFileSync('atom-live.js',core+fs.readFileSync('web.src.js','utf8').replace('/*ART*/',()=>JSON.stringify(art)).replace('/*CHECK*/',()=>fs.readFileSync('check.b64','utf8').trim()));console.log(fs.statSync('atom-live.js').size);
