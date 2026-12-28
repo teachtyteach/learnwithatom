@@ -98,7 +98,7 @@ final class AppModel: ObservableObject {
     /// The colors of the whole app. In the Worlds theme they are the colors of the unit he is in, or of unit n.
     func palette(_ scheme: ColorScheme, at n: Double? = nil) -> Palette {
         guard look.theme == "auto" else { return Palette.make(look.theme, accent: look.accent) }
-        if subject == "read" { return Palette.make(Worlds.page, accent: look.accent) }
+        if subject == "read" { return Palette.make(Worlds.place(reader?.title ?? reading?.book?.title), accent: look.accent) }
         return Palette.make(Worlds.all[n ?? home?.world ?? 1] ?? Worlds.first, accent: look.accent)
     }
     func unit(_ n: Double) -> MathUnit? { units.first { $0.n == n } }

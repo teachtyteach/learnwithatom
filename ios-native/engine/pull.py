@@ -9,6 +9,10 @@ for m in re.finditer(r'<script(?![^>]*src=)[^>]*>(.*?)</script>',s,re.S):
     out.append(t)
 j='\n;\n'.join(out)
 n=len(j)
+if 'var PageArt' not in j:      # Reading's book worlds: the math engine draws every picture in the app
+    import os
+    k=re.search(r'(/\* =+ Book worlds.*?return \{ P: P, scene: scene, pick: pick \};\n\}\)\(\);)',open(sys.argv[1]+'/read/index.html',encoding='utf-8').read(),re.S)
+    j+='\n;\n'+(k[1] if k else open('/home/claude/rk/kit/pages-scene.js',encoding='utf-8').read())
 for a in ('unitOpen=n=>','gated=n=>','preUnits=()=>','rankedOpen=()=>'):
     assert j.count('const '+a)==1,a; j=j.replace('const '+a,'let '+a)
 

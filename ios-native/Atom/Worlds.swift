@@ -81,8 +81,14 @@ final class Sketch {
     private(set) static var all: [Double: World] = [:]
     /// The first world, for the moment before the problem makers are ready.
     static let first = World(n: 1, name: "Equations", long: "Solving equations", band: "#19a5cf", sky: ["#05233a", "#083655", "#0b5078", "#1077a2", "#19a5cf", "#66d2e8", "#cdf5f8"], hill: ["#0a4163", "#041527"])
-    /// Reading's own colors: a quiet night and one warm light.
-    static let page = World(n: -1, name: "Reading", long: "Reading", band: "#ff9a4d", sky: ["#14233a", "#1c304e", "#264168", "#335688", "#4f7fb5", "#8abaea", "#d3e1ee"], hill: ["#1c304e", "#0d182a"])
+    /// Reading's first place, before there is a book.
+    static let page = World(n: -1, name: "Snow trail", long: "Snow trail", band: "#2f5f9c", sky: ["#0e1d38", "#15294d", "#1d3b69", "#2b558c", "#4a7fbd", "#9ac5ee", "#eef7ff"], hill: ["#14284a", "#0a1428"])
+    /// Every book opens onto its own place. The same title gets the same one on the website (PageArt.pick).
+    static func place(_ title: String?) -> World {
+        guard let title, !title.isEmpty else { return all[-1] ?? page }
+        var h: UInt32 = 7; for c in title.utf16 { h = h &* 31 &+ UInt32(c) }
+        let n = all.keys.filter { $0 < 0 }.count; return n == 0 ? page : all[-1 - Double(h % UInt32(n))] ?? page
+    }
 
     private static var icons: [String: [Mark]] = [:]
     private static var made: [String: Sketch] = [:]

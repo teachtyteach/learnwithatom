@@ -261,13 +261,12 @@ private struct WorldsPicture: View {
     @Environment(\.palette) private var palette
     var body: some View {
         GeometryReader { g in
-            if model.subject == "read" { ZStack(alignment: .bottom) { Color(hex: "#33568a"); Color(hex: "#14233a").frame(height: g.size.height * 0.45); Circle().fill(Color(hex: "#ff9a4d")).frame(width: g.size.height * 0.3).offset(y: -g.size.height * 0.45) }.clipped()
-            } else if let d = picture(g.size) { ZStack { d.base; WorldPicture(d: d) }.clipped() }
+            if let d = picture(g.size) { ZStack { d.base; WorldPicture(d: d) }.clipped() }
         }
     }
     private func picture(_ s: CGSize) -> Sketch? {
         var b = Worlds.Box(); b.ph = true; b.w = s.width; b.h = s.height; b.ground = s.height * 0.85; b.fx = s.width * 0.6; b.fy = s.height * 0.45; b.s = s.height * 0.8
-        return Worlds.scene(model.home?.world ?? 1, b, Palette.make(Worlds.first))
+        return Worlds.scene(model.subject == "read" ? Worlds.place(model.reading?.book?.title).n : model.home?.world ?? 1, b, Palette.make(Worlds.first))
     }
 }
 

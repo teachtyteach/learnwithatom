@@ -237,7 +237,7 @@ struct TodaySheet: View {
                             if h.mistakes > 0 { GameTile(color: Tone.peach, name: "Fix mistakes", sub: "\(h.mistakes) waiting") { go { model.start("mist") } } art: { SignIcon(name: "wrench.and.screwdriver.fill", size: 22) }
                             } else { GameTile(color: Tone.mint, name: "Mix it all", sub: h.canReview ? "Old topics, fast" : "After 10 right") { if h.canReview { go { model.start("review") } } else { model.say("Get 10 right first") } } art: { SignIcon(name: "arrow.triangle.2.circlepath") } }
                         }.frame(height: 112)
-                        Button { go { season = true } } label: { SeasonBar(h: h) }.buttonStyle(Press())
+                        Button { go { season = true } } label: { SeasonBar(s: h.season, p: h.pass) }.buttonStyle(Press())
                     }.padding(.bottom, 20)
                 }.scrollBounceBehavior(.basedOnSize).scrollIndicators(.hidden)
             }
@@ -256,15 +256,16 @@ struct CloseButton: View {
 
 /// The season pass in one line, and the holiday pass when one is on.
 struct SeasonBar: View {
-    let h: HomeInfo
+    let s: HomeInfo.Season
+    var p: HomeInfo.Pass?
     @Environment(\.palette) private var palette
     var body: some View {
         HStack(spacing: 13) {
-            Text("\(h.season.level)").font(.a(20, 900)).foregroundStyle(.white).frame(width: 48, height: 48).background(Color(hex: h.season.color), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-            VStack(alignment: .leading, spacing: 7) { Text(h.season.name).font(.a(17, 800)).lineLimit(1); Meter(value: h.season.level >= 100 ? 1 : h.season.xp / max(1, h.season.need)) }
-            if let p = h.pass { HStack(spacing: 5) { EventMark(id: p.id, size: 28); Text("\(p.have)/\(p.of)").font(.a(14, 800)).monospacedDigit() }.accessibilityLabel("\(p.name): \(p.have) of \(p.of)") }
+            Text("\(s.level)").font(.a(20, 900)).foregroundStyle(.white).frame(width: 48, height: 48).background(Color(hex: s.color), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+            VStack(alignment: .leading, spacing: 7) { Text(s.name).font(.a(17, 800)).lineLimit(1); Meter(value: s.level >= 100 ? 1 : s.xp / max(1, s.need)) }
+            if let p { HStack(spacing: 5) { EventMark(id: p.id, size: 28); Text("\(p.have)/\(p.of)").font(.a(14, 800)).monospacedDigit() }.accessibilityLabel("\(p.name): \(p.have) of \(p.of)") }
             Image(systemName: "chevron.right").font(.system(size: 14, weight: .black)).foregroundStyle(palette.muted)
-        }.padding(12).background(palette.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous)).contentShape(Rectangle()).accessibilityElement(children: .ignore).accessibilityLabel("Season \(h.season.name), level \(h.season.level)").accessibilityAddTraits(.isButton)
+        }.padding(12).background(palette.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous)).contentShape(Rectangle()).accessibilityElement(children: .ignore).accessibilityLabel("Season \(s.name), level \(s.level)").accessibilityAddTraits(.isButton)
     }
 }
 
@@ -582,8 +583,8 @@ struct MeView: View {
             let f = Fit(g.size)
             VStack(alignment: .leading, spacing: 0) {
                 if let s, let h = model.home {
-                    if f.wide { HStack(alignment: .top, spacing: 18) { VStack(spacing: 14) { rank(h, f); numbers(s, h); tests }.frame(maxWidth: .infinity); week(s, h).frame(maxHeight: 420) }.frame(maxHeight: .infinity)
-                    } else { VStack(spacing: f.low ? 10 : 16) { rank(h, f); numbers(s, h); week(s, h).frame(maxHeight: f.big ? 420 : 250); tests; Spacer(minLength: 0) } }
+                    if f.wide { HStack(alignment: .top, spacing: 18) { VStack(spacing: 14) { rank(h, f); numbers(s, h); tests }.frame(maxWidth: .infinity); WeekChart(streak: h.streak, week: s.week).frame(maxHeight: 420) }.frame(maxHeight: .infinity)
+                    } else { VStack(spacing: f.low ? 10 : 16) { rank(h, f); numbers(s, h); WeekChart(streak: h.streak, week: s.week).frame(maxHeight: f.big ? 420 : 250); tests; Spacer(minLength: 0) } }
                 }
             }
         }
@@ -599,37 +600,9 @@ struct MeView: View {
         .onAppear { if Demo.after == "stats" { Demo.after = ""; more = true } else if Demo.after == "settings" { Demo.after = ""; settings = true } }
         #endif
     }
-    private func rank(_ h: HomeInfo, _ f: Fit) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 9) {
-                Text(h.rank).font(.big(f.low ? 32 : 42)).lineLimit(2).minimumScaleFactor(0.5).multilineTextAlignment(.leading); Meter(value: h.hi > h.lo ? (h.rp - h.lo) / (h.hi - h.lo) : 1, tall: 11)
-                Text(h.nextRank.isEmpty ? "Top rank" : "\(Int(h.hi - h.rp)) RP to \(h.nextRank)").font(.a(16, 700)).lineLimit(1).minimumScaleFactor(0.8)
-            }
-            Spacer(minLength: 0); ArtImage(name: h.img).frame(width: f.low ? 92 : 132, height: f.low ? 92 : 132)
-        }
-    }
+    private func rank(_ h: HomeInfo, _ f: Fit) -> some View { RankTop(rank: h.rank, img: h.img, value: h.hi > h.lo ? (h.rp - h.lo) / (h.hi - h.lo) : 1, text: h.nextRank.isEmpty ? "Top rank" : "\(Int(h.hi - h.rp)) RP to \(h.nextRank)", low: f.low) }
     private func numbers(_ s: StatsInfo, _ h: HomeInfo) -> some View {
-        HStack(spacing: 10) { number(s.right.formatted(), "right answers", Tone.sky); number(Int(h.rp).formatted(), "RP earned", Tone.peach) }
-    }
-    private func number(_ v: String, _ t: String, _ c: Color) -> some View {
-        Button { more = true } label: { VStack(alignment: .leading, spacing: 1) { Text(v).font(.big(36)).lineLimit(1).minimumScaleFactor(0.5); Text(t).font(.a(15, 800)) }.padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(Tone.ink).background(c, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).contentShape(Rectangle()) }.buttonStyle(TilePress()).accessibilityElement(children: .combine)
-    }
-    private func week(_ s: StatsInfo, _ h: HomeInfo) -> some View {
-        let top = CGFloat(max(8, s.week.map(\.n).max() ?? 0)), sum = s.week.map(\.n).reduce(0, +)
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) { Text(h.streak > 0 ? "\(h.streak) day\(h.streak == 1 ? "" : "s") in a row" : "This week").font(.a(20, 900, 106)).lineLimit(1).minimumScaleFactor(0.7); Spacer(minLength: 6); Text("\(sum) this week").font(.a(14.5, 800)) }
-            GeometryReader { g in
-                HStack(alignment: .bottom, spacing: 9) {
-                    ForEach(Array(s.week.enumerated()), id: \.offset) { _, d in
-                        VStack(spacing: 5) {
-                            Text(d.n > 0 ? "\(d.n)" : " ").font(.a(12.5, 800)).monospacedDigit()
-                            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Tone.ink.opacity(d.n > 0 ? 1 : 0.2)).frame(height: max(5, (g.size.height - 46) * CGFloat(d.n) / top))
-                            Text(d.d).font(.a(14, 800))
-                        }.frame(maxWidth: .infinity).accessibilityElement(children: .ignore).accessibilityLabel("\(d.d): \(d.n) right")
-                    }
-                }.frame(maxHeight: .infinity, alignment: .bottom)
-            }.frame(minHeight: 90)
-        }.padding(16).foregroundStyle(Tone.ink).background(Tone.gold, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        HStack(spacing: 10) { BigNumber(value: s.right.formatted(), text: "right answers", color: Tone.sky) { more = true }; BigNumber(value: Int(h.rp).formatted(), text: "RP earned", color: Tone.peach) { more = true } }
     }
     private var tests: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -642,5 +615,47 @@ struct MeView: View {
                 }
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The rank, big, with how far the next one is.
+struct RankTop: View {
+    let rank: String, img: String, value: Double, text: String, low: Bool
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 9) { Text(rank).font(.big(low ? 32 : 42)).lineLimit(2).minimumScaleFactor(0.5).multilineTextAlignment(.leading); Meter(value: value, tall: 11); Text(text).font(.a(16, 700)).lineLimit(1).minimumScaleFactor(0.7) }
+            Spacer(minLength: 0); ArtImage(name: img).frame(width: low ? 92 : 132, height: low ? 92 : 132)
+        }
+    }
+}
+struct BigNumber: View {
+    let value: String, text: String, color: Color, go: () -> Void
+    var body: some View {
+        Button(action: go) {
+            VStack(alignment: .leading, spacing: 1) { Text(value).font(.big(36)).lineLimit(1).minimumScaleFactor(0.5); Text(text).font(.a(15, 800)) }
+                .padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(Tone.ink).background(color, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).contentShape(Rectangle())
+        }.buttonStyle(TilePress()).accessibilityElement(children: .combine)
+    }
+}
+/// The last seven days as fat bars.
+struct WeekChart: View {
+    let streak: Int, week: [StatsInfo.Day]
+    private func short(_ n: Int) -> String { n >= 10_000 ? "\(n / 1000)k" : n >= 1000 ? String(format: "%.1fk", Double(n) / 1000) : "\(n)" }
+    var body: some View {
+        let top = CGFloat(max(8, week.map(\.n).max() ?? 0)), sum = week.map(\.n).reduce(0, +)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) { Text(streak > 0 ? "\(streak) day\(streak == 1 ? "" : "s") in a row" : "This week").font(.a(20, 900, 106)).lineLimit(1).minimumScaleFactor(0.7); Spacer(minLength: 6); Text("\(sum.formatted()) this week").font(.a(14.5, 800)) }
+            GeometryReader { g in
+                HStack(alignment: .bottom, spacing: 9) {
+                    ForEach(Array(week.enumerated()), id: \.offset) { _, d in
+                        VStack(spacing: 5) {
+                            Text(d.n > 0 ? short(d.n) : " ").font(.a(12.5, 800)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Tone.ink.opacity(d.n > 0 ? 1 : 0.2)).frame(height: max(5, (g.size.height - 46) * CGFloat(d.n) / top))
+                            Text(d.d).font(.a(14, 800))
+                        }.frame(maxWidth: .infinity).accessibilityElement(children: .ignore).accessibilityLabel("\(d.d): \(d.n)")
+                    }
+                }.frame(maxHeight: .infinity, alignment: .bottom)
+            }.frame(minHeight: 90)
+        }.padding(16).foregroundStyle(Tone.ink).background(Tone.gold, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 }
