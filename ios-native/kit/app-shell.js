@@ -130,6 +130,9 @@
 
   /* ---- fit the screen ---- */
   var typing = function () { var a = document.activeElement; return !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/checkbox|radio|range|file|button/.test(a.type) && a.inputMode !== 'none'; };
+  /* a long topic name gets smaller, then goes to two lines. It is never cut off. */
+  function name1(b) { var e = $('.ahead .ah1,.ahead h1,.bar .tn', b); if (!e) return; e.style.cssText = ''; var z = [21, 19, 17.5], i = 0; while (e.scrollWidth > e.clientWidth + 1 && i < z.length) e.style.setProperty('font-size', z[i++] + 'px', 'important');
+    if (e.scrollWidth > e.clientWidth + 1) { e.style.setProperty('white-space', 'normal', 'important'); e.style.setProperty('line-height', '1.1', 'important'); } }
   function fit() {
     var b = box(); if (!b) return;
     if (page === 'math' && $('.wown', b)) { b.style.zoom = ''; R.style.setProperty('--asz', 1); R.classList.remove('as-tight', 'as-long', 'as-min'); R.classList.add('as-lock'); return; }
@@ -137,11 +140,13 @@
     var Z = function (v) { b.style.zoom = v; R.style.setProperty('--asz', v || 1); };
     var H = window.innerHeight, y = window.scrollY, over = function () { return document.scrollingElement.scrollHeight > H + 1; };
     R.classList.remove('as-lock', 'as-tight', 'as-long', 'as-min'); Z('');
+    if (page === 'math') name1(b); var pic = page === 'math' && $('.qcard .vis svg', b); if (pic) pic.style.maxHeight = '';
     if (over()) { R.classList.add('as-tight');
       for (var i = 0, z = H < 700 ? [.94, .88, .82] : [.94, .88]; i < z.length && over(); i++) Z(z[i]);
       if (over() && page === 'home') { R.classList.add('as-min'); Z(''); for (i = 0; i < z.length && over(); i++) Z(z[i]); }   // drop the three small facts first
-      if (over()) { Z(''); R.classList.add('as-long'); } }
-    else if (window.innerWidth >= 800 && H >= 900 && !typing()) { Z(1.18); if (over() || document.scrollingElement.scrollWidth > window.innerWidth) Z(''); }   // iPad: use the room
+      if (over()) { Z(''); R.classList.add('as-long'); }
+      else if (pic && !b.style.zoom) { var h0 = pic.getBoundingClientRect().height, k = [1.8, 1.6, 1.4, 1.25, 1.12]; for (i = 0; i < k.length; i++) { pic.style.maxHeight = Math.min(340, h0 * k[i]) + 'px'; if (!over()) break; pic.style.maxHeight = ''; } } }   // a graph takes the room that is left
+    else if (window.innerWidth >= 700 && H >= 900 && !typing()) { Z(1.18); if (over() || document.scrollingElement.scrollWidth > window.innerWidth) Z(''); }   // iPad: use the room
     if (!over()) { if (!typing()) { R.classList.add('as-lock'); if (y) window.scrollTo(0, 0); } }
     else if (y !== window.scrollY) window.scrollTo(0, y);
   }

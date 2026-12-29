@@ -61,3 +61,6 @@ html.wpages .wgrid .xcard.locked{opacity:1!important;filter:none!important}html.
 @media (max-width:360px){html.wpages #rewards>header #rdNewBar :is(b,.pls){display:none}}
 @media (max-height:600px) and (max-width:700px){html.wpages .wme .wuh{margin-bottom:-4px!important}html.wpages .wme .wmr h1{font-size:30px!important}}
 @media (max-width:360px){html.wpages #rewards>header h1{font-size:18px!important;letter-spacing:-.02em}html.wpages #rewards>header #rdNewBar button{padding:6px 9px!important}}
+/* a phone on its side: the speed sits next to play, so nothing falls off the bottom */
+@media (orientation:landscape) and (max-height:500px){html.as #reader #player{max-width:none!important;width:100%!important;margin:0!important}html.as #reader #controls{max-width:none!important;grid-template-columns:minmax(0,1fr) auto!important;column-gap:18px!important}html.as #reader #controls>*{grid-column:1/-1}html.as #reader #controls>.transport{grid-column:1}html.as #reader #controls>.rdspeed{grid-column:2;align-self:center;margin:0!important}}
+

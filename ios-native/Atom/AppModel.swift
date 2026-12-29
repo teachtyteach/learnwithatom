@@ -40,16 +40,24 @@ final class Notes: ObservableObject {
 @MainActor
 final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     private let mouth = AVSpeechSynthesizer()
+    private var turn = 0
+    private(set) var said = ""
+    /// Lets the chimes let go of the speaker first. Without that, the student's own music would stay turned down.
+    var rest: (@MainActor (@escaping @Sendable () -> Void) -> Void)?
     var talking: Bool { mouth.isSpeaking }
     override init() { super.init(); mouth.delegate = self }
     func say(_ text: String, _ language: String, _ rate: Float) {
-        hush(); try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.duckOthers])
+        hush(); turn += 1; said = text; try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.duckOthers])
         let u = AVSpeechUtterance(string: text); u.voice = AVSpeechSynthesisVoice(language: language); u.rate = rate; mouth.speak(u)
     }
     func hush() { if mouth.isSpeaking { mouth.stopSpeaking(at: .immediate) } }
     private func quiet() {
-        guard !mouth.isSpeaking else { return }
-        DispatchQueue.global(qos: .utility).async { let s = AVAudioSession.sharedInstance(); try? s.setActive(false, options: .notifyOthersOnDeactivation); try? s.setCategory(.ambient) }
+        let mine = turn
+        Task {
+            try? await Task.sleep(for: .milliseconds(350))       // something new may already be starting
+            guard mine == turn, !mouth.isSpeaking else { return }
+            rest?({ let s = AVAudioSession.sharedInstance(); try? s.setActive(false, options: .notifyOthersOnDeactivation); try? s.setCategory(.ambient) })
+        }
     }
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { Task { @MainActor in quiet() } }
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) { Task { @MainActor in quiet() } }
@@ -78,7 +86,7 @@ final class AppModel: ObservableObject {
     @Published var ready = false        // the problem makers are loaded
     @Published var takeoff = true       // Atom's take-off is on screen
 
-    init() { load() }
+    init() { load(); voice.rest = { [sound] done in sound.rest(done) } }
 
     func load() {
         ready = false; Fonts.register(); Haptic.warm(); sound.warm()
@@ -131,23 +139,38 @@ final class AppModel: ObservableObject {
     func say(_ text: String) { notes.say([text]) }
 
     func speak(_ html: String, spanish: Bool = false) {
-        if voice.talking { voice.hush(); return }
-        voice.say(Self.spoken(html, spanish: spanish), spanish ? "es-MX" : "en-US", 0.46)
+        let t = Self.spoken(html, spanish: spanish)
+        if voice.talking { voice.hush(); if voice.said == t { return } }      // the same button again means stop
+        voice.say(t, spanish ? "es-MX" : "en-US", 0.46)
     }
+    private static let wordsEN: [(String, String)] = [("−", " negative "), ("–", " negative "), ("=", " equals "), ("+", " plus "), ("×", " times "), ("·", " times "), ("÷", " divided by "), ("±", " plus or minus "), ("°", " degrees "), ("≈", " is about "), ("√", " square root of "), ("∛", " cube root of "), ("π", " pi "), ("½", " one half "), ("⅓", " one third "), ("²", " squared "), ("³", " cubed "), ("′", " prime "), ("≤", " is less than or equal to "), ("≥", " is greater than or equal to "), ("→", " to ")]
+    private static let wordsES: [(String, String)] = [("−", " menos "), ("–", " menos "), ("=", " es igual a "), ("+", " más "), ("×", " por "), ("·", " por "), ("÷", " entre "), ("±", " más o menos "), ("°", " grados "), ("≈", " es aproximadamente "), ("√", " raíz cuadrada de "), ("∛", " raíz cúbica de "), ("π", " pi "), ("½", " un medio "), ("⅓", " un tercio "), ("²", " al cuadrado "), ("³", " al cubo "), ("′", " prima "), ("≤", " es menor o igual que "), ("≥", " es mayor o igual que "), ("→", " a ")]
     private static func spoken(_ html: String, spanish: Bool) -> String {
         func walk(_ n: Node) -> String {
             switch n {
             case .text(let s): return s
             case .tag("svg", _, _): return " "
             case .tag(_, _, let kids):
-                if n.cls.contains("fr"), kids.count >= 2 { return " \(walk(kids[0])) \(spanish ? "sobre" : "over") \(walk(kids[1])) " }
-                if n.name == "sup" { return (spanish ? " a la " : " to the power of ") + kids.map(walk).joined() + " " }
+                if n.cls.contains("fr"), kids.count >= 2 {
+                    let top = walk(kids[0]), sum = top.range(of: #"\S\s*[+−–]\s*\S"#, options: .regularExpression) != nil
+                    return " " + top + (sum ? (spanish ? ", todo sobre " : ", all over ") : (spanish ? " sobre " : " over ")) + walk(kids[1]) + " "
+                }
+                if n.name == "sup" {
+                    let p = kids.map(walk).joined().trimmingCharacters(in: .whitespaces)
+                    if p == "2" { return spanish ? " al cuadrado " : " squared " }; if p == "3" { return spanish ? " al cubo " : " cubed " }
+                    return (spanish ? " a la potencia de " : " to the power of ") + p + " "
+                }
                 return kids.map(walk).joined() + (Markup.isBlock(n) ? ". " : "")
             }
         }
         var t = Markup.parse(html).map(walk).joined()
-        for (a, b) in spanish ? [("−", " menos "), ("=", " igual a "), ("+", " más "), ("×", " por "), ("÷", " entre "), ("°", " grados ")] : [("−", " minus "), ("=", " equals "), ("+", " plus "), ("×", " times "), ("÷", " divided by "), ("°", " degrees "), ("≈", " is about "), ("√", " square root of ")] { t = t.replacingOccurrences(of: a, with: b) }
-        return t
+        // a minus between two things is "minus". A minus in front of a number is "negative".
+        let minus = spanish ? " menos " : " minus "
+        t = t.replacingOccurrences(of: #"([0-9A-Za-z)²³′]\s*)[−–](?=\s)"#, with: "$1" + minus, options: .regularExpression)
+        t = t.replacingOccurrences(of: #"([0-9)a-z²³])[−–](?=[0-9(a-z])"#, with: "$1" + minus, options: .regularExpression)
+        t = t.replacingOccurrences(of: #"(\d)\s*/\s*(\d)"#, with: spanish ? "$1 sobre $2" : "$1 over $2", options: .regularExpression)
+        for (a, b) in spanish ? Self.wordsES : Self.wordsEN { t = t.replacingOccurrences(of: a, with: b) }
+        return t.replacingOccurrences(of: #"\s+([.,?!:;)])"#, with: "$1", options: .regularExpression).replacingOccurrences(of: #"([?!.:])\s*\."#, with: "$1", options: .regularExpression)
     }
 
     // MARK: Settings and rewards
@@ -244,6 +267,7 @@ final class AppModel: ObservableObject {
     private let maker = SoundMaker(), line = DispatchQueue(label: "atom.sound", qos: .userInteractive)
     func warm() { let m = maker; line.async { m.warm() } }
     func play(_ kind: String) { guard on else { return }; let m = maker, s = style, w = win; line.async { m.play(kind, s, w) } }
+    func rest(_ done: @escaping @Sendable () -> Void) { let m = maker; line.async { m.pause(); done() } }
 }
 private final class SoundMaker: @unchecked Sendable {
     private var style = Look().sound, win: [[Double]] = []
@@ -258,6 +282,7 @@ private final class SoundMaker: @unchecked Sendable {
         engine.attach(player); engine.connect(player, to: engine.mainMixerNode, format: format); engine.prepare()
     }
 
+    func pause() { guard ready, engine.isRunning else { return }; player.stop(); engine.pause() }
     private static func wave(_ shape: Int, _ p: Double) -> Double {
         switch shape { case 0: return sin(2 * Double.pi * p); case 2: return p < 0.5 ? 0.6 : -0.6; case 3: return 2 * p - 1; default: return 4 * abs(p - 0.5) - 1 }
     }

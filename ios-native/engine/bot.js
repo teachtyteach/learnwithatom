@@ -4,6 +4,7 @@ const solve=v=>{ // answers right with chance k
 function turn(v,acc){n++;modes[v.mode]=(modes[v.mode]||0)+1;const ok=Math.random()<acc;
   if(v.canHint&&Math.random()<.1)return J('NAT.hint()');
   if(v.q.type==='choice')return J(`NAT.choose(${ok?v.q.right:(v.q.right+1)%v.q.choices.length})`);
+  if(v.q.type==='multi')return J(`NAT.multi('${JSON.stringify(ok?v.q.rights:[0,1,2,3])}')`);
   if(v.q.type==='drag'){const H=(ok?v.drag.ans:v.drag.h.map(p=>({x:p.x===v.drag.box[1]?p.x-1:p.x+1,y:p.y}))).map(p=>[p.x,p.y]);return J(`NAT.drag(${JSON.stringify(JSON.stringify(H))})`)}
   const a=ev('JSON.stringify(st.p.a)');const A=JSON.parse(a);const f=x=>ok?String(x):String(Math.round(x)+3);
   return Array.isArray(A)?J(`NAT.answer(${JSON.stringify(f(A[0]))},${JSON.stringify(f(A[1]))})`):J(`NAT.answer(${JSON.stringify(f(A))})`)}
@@ -19,7 +20,7 @@ run('rapid',"NAT.go('rapid')",.8);run('rapid',"NAT.go('rapid',1)",.8);run('boss'
 const ids=JSON.parse(ev("JSON.stringify(UNITS.flatMap(u=>u.topics.map(t=>t[0])))"));
 for(const id of ids){run('lesson',`NAT.go('lesson','${id}')`,.8);run('practice',`NAT.go('practice','${id}')`,.85,24)}
 run('mix',"NAT.go('practice','mix','1')",.9,30);
-for(const m of ['warm','review','mist','mystery','boss','rapid'])for(let k=0;k<3;k++)run(m,`NAT.go('${m}')`,.8);
+for(const m of ['ftest','warm','review','mist','mystery','boss','rapid'])for(let k=0;k<3;k++)run(m,`NAT.go('${m}')`,.8);
 for(const u of [1,2,7.5,10])run('test',`NAT.go('test',${u})`,.95);
 for(const k of ['home','units','stats','badges','cats','look','season','settings'])try{J(`NAT.${k}()`)}catch(e){errs[k]=e.message}
 for(const x of J('NAT.cats()'))J(`NAT.items('${x.id}')`);

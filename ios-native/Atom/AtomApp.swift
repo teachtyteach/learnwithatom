@@ -182,6 +182,10 @@ struct WelcomeView: View {
         case "lesson": m.start("lesson", "bothSides"); m.call("step", true)
         case "boss": m.start("boss")
         case "test": m.start("test", 1.0)
+        case "multi", "multi2": for _ in 0..<400 { m.start("practice", shot == "multi" ? "checkSol" : "zeroNeg"); if m.session?.q?.type == "multi" { break } }; if shot == "multi2" { m.call("multi", "[0,1]"); m.call("multi", "[0,2]") }
+        case "ftest", "ftestr", "formulas": Engine.math.debug("UNITS.forEach(function(u){S.opened[u.n]=1})"); m.start("ftest")
+            if shot == "ftestr" { for k in 0..<90 where m.session?.screen == "question" { if m.session?.done == true { m.call("next") } else if m.session?.q?.type == "choice" { m.call("choose", k % 3 == 0 ? 0 : m.session?.q?.right ?? 0) } else if let d = m.session?.drag { m.call("drag", "[" + d.ans.map { "[\($0.x),\($0.y)]" }.joined(separator: ",") + "]") } else if m.session?.q?.type == "multi" { m.call("multi", "[0,1]") } else { m.call("answer", "1", "2") } } }
+            if shot == "formulas" { Demo.open = "formulas"; for _ in 0..<60 { m.start("practice", "cone"); if m.session?.q?.type == "num" { break } } }
         case "pre": m.start("pre", "[1,2,3]")
         case "result": m.start("pre", "[1,2]"); for _ in 0..<60 where m.session?.screen == "question" { m.call("skip") }
         case "rank": m.celebration = Celebration(rank: "Gold III", img: "rk_3_III", unlocks: ["Butter", "Ocean"])

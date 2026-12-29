@@ -15,7 +15,8 @@ struct HomeInfo: Decodable {
     var name: String; var hello: String; var rp: Double; var rank: String; var img: String; var lo: Double; var hi: Double; var nextRank: String
     var title: String; var stamp: String; var streak: Int; var shields: Int; var warm: Bool; var started: Bool
     var go: Go?; var pre: Int; var missions: [Mission]; var weekly: Weekly; var mistakes: Int; var canReview: Bool; var mystery: String
-    var boss: Boss; var season: Season; var pass: Pass?; var best: Int; var t10: Ten?; var world: Double
+    var boss: Boss; var season: Season; var pass: Pass?; var best: Int; var t10: Ten?; var world: Double; var ftest: FullTest
+    struct FullTest: Decodable { var ready: Bool; var sub: String; var going: Bool; var last: Int }
     struct Ten: Decodable { var have: Int; var of: Int; var done: Bool }
 }
 
@@ -29,8 +30,10 @@ struct MathUnit: Decodable, Identifiable, Hashable {
 
 struct Question: Decodable, Equatable {
     var ask: String; var askES: String; var eq: String; var eq2: String; var vis: String; var type: String; var fmt: String
-    var choices: [String]; var choicesES: [String]; var topic: String; var right: Int; var show: String
+    var choices: [String]; var choicesES: [String]; var topic: String; var right: Int; var show: String; var rights: [Int]?
 }
+/// A formula and its picture.
+struct Formula: Decodable, Identifiable { var name: String; var text: String; var pic: String; var id: String { name } }
 struct Solution: Decodable, Equatable { var lead: String; var steps: [String]; var work: String }
 struct Feedback: Decodable, Equatable { var kind: String; var title: String; var note: String; var rp: String; var sol: Solution?; var why: String; var final: Bool; var answer: String? }
 
@@ -49,7 +52,7 @@ struct SessionView: Decodable {
     var q: Question?; var done: Bool?; var tries: Int?; var hint: String?; var hintES: String?; var hintSteps: [String]?; var hintWork: String?
     var canHint: Bool?; var hintLabel: String?; var skip: Bool?; var lives: Int?; var hp: Double?; var boss: String?; var until: Double?
     var score: Int?; var correct: Int?; var total: Int?; var streak: Int?; var rp: Double?; var mastered: Bool?; var need: Int?; var have: Int?; var warmStart: Bool?
-    var fb: Feedback?; var next: String?; var lnKind: String?; var ln: LineInfo?; var drag: DragInfo?; var gapOffer: String?; var skipLabel: String?; var track: [Bool]?
+    var fb: Feedback?; var next: String?; var lnKind: String?; var ln: LineInfo?; var drag: DragInfo?; var gapOffer: String?; var skipLabel: String?; var track: [Bool]?; var ms: [Int]?; var fm: Bool?
     var lesson: LessonInfo?; var result: ResultInfo?
     var toasts: [[String]]?; var sounds: [String]?; var celeb: Celebration?
 }

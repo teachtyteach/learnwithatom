@@ -15,7 +15,7 @@
 
   function words() {
     var b = book(), n = unit(), rr = $('rank-read').textContent.trim(), rm = $('rank-math').textContent.trim(), s = +$('stkN').textContent || 0, no = /^Not/;
-    D.querySelector('.dr small').textContent = b ? b.title : no.test(rr) ? 'Pick a story' : rr; D.querySelector('.dm small').textContent = no.test(rm) ? 'Start anywhere' : W.P[n].name + '. ' + rm; D.querySelector('.dday span').textContent = s + ' day' + (s === 1 ? '' : 's'); D.querySelector('.dday').setAttribute('aria-label', s + ' day streak. Open today');
+    D.querySelector('.dr small').textContent = b ? b.title : no.test(rr) ? 'Pick a story' : rr; D.querySelector('.dm small').innerHTML = no.test(rm) ? '<span>Start anywhere</span>' : '<span>' + W.P[n].name + '.</span> <span>' + rm + '</span>'; D.querySelector('.dday span').textContent = s + ' day' + (s === 1 ? '' : 's'); D.querySelector('.dday').setAttribute('aria-label', s + ' day streak. Open today');
     var left = document.querySelectorAll('#mList .mrow:not(.done)').length, t = D.querySelector('.ddock [data-d=today]'), e = t.querySelector('em'); if (left && !e) { e = document.createElement('em'); t.appendChild(e); } if (e) { if (left) e.textContent = left; else e.remove(); }
   }
   var last = '';
@@ -36,7 +36,7 @@
     nodes.forEach(function (n) { if (!n) return; var mark = document.createComment('lent'); n.parentNode.replaceChild(mark, n); lent.push([n, mark]); s.lastChild.appendChild(n); }); document.body.appendChild(c); document.body.appendChild(s); sheet = { s: s, c: c, lent: lent }; c.onclick = shut; s.querySelector('.wx').onclick = shut;
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
-  D.addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (!b) return; var k = b.dataset.d; if (k === 'locker') $('czBtn').click(); else if (k === 'today') open('Today', [wrap.querySelector('.missions'), wrap.querySelector('.facts')]); else if (k === 'badge') $('bdgBtn').click(); else open('More', [wrap.querySelector('footer')]); });
+  D.addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (!b) return; var k = b.dataset.d; if (k === 'locker') $('czBtn').click(); else if (k === 'today') { open('Today', [wrap.querySelector('.missions'), wrap.querySelector('.facts')]); var sn = +$('stkN').textContent || 0, sk = document.createElement('div'); sk.className = 'dstk'; sk.innerHTML = FL + '<span><b>' + (sn ? sn + ' day streak' : 'Start a streak') + '</b><small></small></span>'; sk.querySelector('small').textContent = sn || /done/i.test($('stkSub').textContent) ? $('stkSub').textContent : 'Do Reading and Math on the same day.'; sheet.s.lastChild.prepend(sk); } else if (k === 'badge') $('bdgBtn').click(); else open('More', [wrap.querySelector('footer')]); });
 
   words(); draw(); var t = 0, again = function () { cancelAnimationFrame(t); t = requestAnimationFrame(function () { words(); draw(); }); };
   addEventListener('resize', again); addEventListener('focus', again); addEventListener('pageshow', again); addEventListener('storage', again); [$('rank-read'), $('rank-math'), $('stkN'), $('mList')].forEach(function (n) { if (n) new MutationObserver(again).observe(n, { childList: true, characterData: true, subtree: true }); }); setTimeout(again, 700);

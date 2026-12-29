@@ -1939,17 +1939,21 @@ function applyExtras() {
 }
 /* reward sounds, made in code */
 let actx = null;
-function audioInit() { try { if (!actx) { const A = window.AudioContext || window.webkitAudioContext; if (A) actx = new A(); } if (actx && actx.state === "suspended") actx.resume(); } catch (e) {} }
+function audioInit() { try { if (!actx) { const A = window.AudioContext || window.webkitAudioContext; if (A) actx = new A(); } if (actx && actx.state !== "running") actx.resume().catch(() => {}); } catch (e) {} }
+let chAt = 0, chVol = 1;   // when the last win chime started, and how loud
 document.addEventListener("pointerdown", audioInit, { passive: true });
-function tone(f, t, d, type, g) { const o = actx.createOscillator(), v = actx.createGain(); o.type = type; o.frequency.value = f; o.connect(v); v.connect(actx.destination); v.gain.setValueAtTime(0.0001, t); v.gain.linearRampToValueAtTime(g, t + .01); v.gain.exponentialRampToValueAtTime(.0001, t + d); o.start(t); o.stop(t + d + .05); }
+function tone(f, t, d, type, g) { const o = actx.createOscillator(), v = actx.createGain(); o.type = type; o.frequency.value = f; o.connect(v); v.connect(actx.destination); v.gain.setValueAtTime(0.0001, t); v.gain.linearRampToValueAtTime(g * chVol, t + .01); v.gain.exponentialRampToValueAtTime(.0001, t + d); o.start(t); o.stop(t + d + .05); }
 function chime(kind) {
   try {
+    const own = !kind; if (own && settings.sfx === false) return;   // Reward sounds off means off
     kind = kind || xGet("chime"); if (!kind || !actx) return; audioInit(); const t = actx.currentTime + .02;
+    if (own) chAt = performance.now(); chVol = Math.max(0, Math.min(2, (settings.sfxVol ?? 50) / 50));
     if (kind === "bell") { tone(880, t, 1.1, "sine", .18); tone(1320, t, .8, "sine", .1); tone(1760, t, .5, "sine", .05); }
     else if (kind === "blip") [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .07, .12, "square", .06));
     else if (SPCH[kind]) SPCH[kind](t);
     else if (kind === "harp") [392, 494, 587, 784, 988].forEach((f, i) => tone(f, t + i * .09, .7, "triangle", .14));
   } catch (e) {}
+  chVol = 1;
 }
 const XGROUPS = [
   { id: "look", name: "Looks", sub: "Wallpapers, covers, titles, frames", ic: "look", keys: ["bd", "wfx", "bm", "cov", "bar", "stat", "title", "nflair", "pframe", "stamp", "plate"] },
@@ -3341,9 +3345,12 @@ function openQuests() {
   $("#qDlg").showModal();
 }
 /* ---------- sounds made in code ---------- */
+const SFXP = { legend: 6, level: 5, badge: 4, goal: 3, box: 3, quest: 2, tap: 1 }; let sfxNow = { p: 0, t: 0 };
 function sfx(kind) {
   try {
     if (settings.sfx === false || !actx) return; audioInit();
+    const nowT = performance.now(); if (nowT - chAt < 1500) return;   // the student's own win chime is already playing
+    if (nowT < sfxNow.t && (SFXP[kind] || 1) <= sfxNow.p) return; sfxNow = { p: SFXP[kind] || 1, t: nowT + (kind === "tap" ? 40 : 450) };
     const t = actx.currentTime + .02, v = Math.max(0, Math.min(1, (settings.sfxVol ?? 50) / 100)) * 0.22, T = (f, at, d, ty, g) => tone(f, t + at, d, ty, v * g);
     if (kind === "level") { [523, 659, 784, 1047].forEach((f, i) => T(f, i * .09, .35, "triangle", 1)); T(1568, .38, .5, "sine", .5); }
     else if (kind === "quest") { T(784, 0, .16, "sine", .9); T(1175, .1, .28, "sine", .8); }
