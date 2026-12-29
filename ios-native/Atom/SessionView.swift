@@ -591,13 +591,13 @@ struct FormulaGrid: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 12)], spacing: 12) {
                 ForEach(list) { f in
                     VStack(spacing: 6) {
-                        RichView(f.pic, size: 16, center: true).environment(\.pictureRoom, CGSize(width: 130, height: 104)).frame(height: 104).accessibilityHidden(true)
+                        RichView(f.pic, size: 16, center: true).environment(\.pictureRoom, CGSize(width: 130, height: 90)).frame(height: 90).accessibilityHidden(true)
                         Text(f.name).font(.a(14, 700)).foregroundStyle(palette.muted)
                         RichView(f.text, size: 21, weight: .bold, center: true).frame(height: 44)
                     }.padding(.vertical, 14).padding(.horizontal, 8).frame(maxWidth: .infinity).background(palette.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
             }
-            Text("c is the longest side. It sits across from the right angle.").font(.a(15, 550)).foregroundStyle(palette.muted).multilineTextAlignment(.center)
+            Text("c is the longest side. It sits across from the right angle.").font(.a(15, 550)).foregroundStyle(palette.muted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }.frame(maxWidth: 640)
     }
 }
