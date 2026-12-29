@@ -200,10 +200,12 @@ const S8=(()=>{
   /* a unit test and the practice test can both be paused. S.testing is the one on the screen. */
   const settle=()=>{if(st.mode!=='test'&&S.testing&&S.testing.unit==='full'){S.ftT=S.testing;S.testing=S.utT||null;delete S.utT;save()}};
   const ftQ=()=>S.testing&&S.testing.unit==='full'?S.testing:S.ftT||null,ftGoing=()=>!!ftQ(),ftHist=()=>S.ftH||[];
+  /* left right after answering: that question is used up, so it never counts twice. True when it was the last one. */
+  const caught=q=>{const n=Object.values(q.res||{}).reduce((a,b)=>a+b.length,0);if(n>q.i)q.i=n;if(q.i<q.queue.length)return false;q.i=q.queue.length-1;return true};
   const ftReady=()=>ftUnits().length>1;
   const ftPart=i=>{const q=ftQ().queue,c=q.findIndex(id=>CALC.has(id));return c<0||i<c?1:c===0?2:2};
   const ftSub=()=>{const Q=ftQ();if(Q)return `Question ${Q.i+1} of ${Q.queue.length}`;const L=ftHist()[0];return L?`Last time: ${L.r} of ${L.t}`:'Everything so far'};
-  function ftStart(){settle();const q=S.ftT||{unit:'full',queue:ftPick(),i:0,res:{},rp:0,first:false};delete S.ftT;if(S.testing&&S.testing.unit!=='full')S.utT=S.testing;S.testing=q;save();clearInterval(st.timer);st.mode='test';st.screen='practice';st.sess={c:0,t:0,streak:0,rp:0};newProblem();window.scrollTo(0,0);return true}
+  function ftStart(){settle();const q=S.ftT||{unit:'full',queue:ftPick(),i:0,res:{},rp:0,first:false};delete S.ftT;if(S.testing&&S.testing.unit!=='full')S.utT=S.testing;S.testing=q;save();clearInterval(st.timer);st.mode='test';st.screen='practice';st.sess={c:0,t:0,streak:0,rp:0};if(caught(q))nextTest();else newProblem();window.scrollTo(0,0);return true}
   function ftDone(){const q=S.testing,by={};Object.keys(q.res).forEach(id=>{const u=unitOfTopic(id).n,b=by[u]||(by[u]={r:0,t:0,miss:[]});q.res[id].forEach(v=>{b.t++;if(v)b.r++});if(q.res[id].some(v=>!v))b.miss.push(id)});const r=Object.values(by).reduce((a,b)=>a+b.r,0),t=Object.values(by).reduce((a,b)=>a+b.t,0),R={d:today(),r,t,by},old=ftHist()[0]||null;S.ftH=[R,...ftHist()].slice(0,12);S.testing=S.utT||null;delete S.utT;st.mode=null;streakToday();save();return [R,old]}
   /* rows: one for each unit, weakest first, with the topic to practice */
   const ftRows=R=>UNITS.filter(u=>R.by[u.n]).map(u=>{const b=R.by[u.n];return {u,r:b.r,t:b.t,miss:b.miss,ok:!b.miss.length}}).sort((a,b)=>a.r/a.t-b.r/b.t||a.u.n-b.u.n);
@@ -215,7 +217,7 @@ const S8=(()=>{
   const tpName=id=>{const u=unitOfTopic(id),t=u&&u.topics.find(x=>x[0]===id);return t?t[1]:id};
   {const n0=newProblem;newProblem=function(){if(inFT())st.unit=unitOfTopic(S.testing.queue[S.testing.i]).n;return n0.apply(this,arguments)};
    const x0=nextTest;nextTest=function(){if(!inFT())return x0.apply(this,arguments);const q=S.testing;q.i++;save();if(q.i<q.queue.length){newProblem();return}const [R,o]=ftDone();S8.ends(R,o)};
-const c0=testCard;testCard=function(){settle();return c0.apply(this,arguments)};const s0=startTest;startTest=function(){settle();return s0.apply(this,arguments)};
+const c0=testCard;testCard=function(){settle();return c0.apply(this,arguments)};const s0=startTest;startTest=function(){settle();const q=S.testing;if(q&&q.unit===uOf(st.unit).n&&caught(q)){st.mode='test';st.screen='practice';return nextTest()}return s0.apply(this,arguments)};
    const h0=home;home=function(){settle();const r=h0.apply(this,arguments);try{const w=[...app.querySelectorAll('.card.list')].map(c=>c.querySelector('[data-act="review"],[data-act="sprmap"]')||c.querySelector('[data-act="warm"]')).find(Boolean);if(w&&ftReady()&&!app.querySelector('[data-act="ftest"]'))w.insertAdjacentHTML('afterend',rowBtn({icon:AI.check||AI.bolt,t:'Practice test',s:ftSub(),attr:'data-act="ftest"',end:AI.chev}))}catch(e){}return r};const g0=goTab;goTab=function(){st.mode=null;settle();return g0.apply(this,arguments)}}
   setTimeout(settle,0);
 

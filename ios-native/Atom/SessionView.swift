@@ -70,6 +70,7 @@ struct QuestionScreen: View {
         GeometryReader { g in
             let wide = g.size.width > 700 && g.size.width > g.size.height
             let snug = g.size.height < 700      // iPhone SE and a closed iPhone Duo
+            let large = !wide && g.size.width > 700 && g.size.height > 880      // an iPad held upright
             VStack(spacing: snug ? 8 : 10) {
                 header
                 if wide {
@@ -85,9 +86,10 @@ struct QuestionScreen: View {
                             bottom(tall: g.size.height > 560, key: g.size.height > 600 ? 64 : 54)
                         }.frame(width: side)
                     }.frame(maxHeight: 780)
+                } else if large, s.drag == nil, s.ln == nil { centered; bottom(tall: true, key: 72)
                 } else { turning(snug); bottom(tall: g.size.height > 740) }
             }
-            .pageSides().padding(.top, 4).padding(.bottom, 8).frame(maxWidth: wide ? 1100 : 640).frame(maxWidth: .infinity)
+            .pageSides().padding(.top, 4).padding(.bottom, 8).frame(maxWidth: wide ? 1100 : large ? 780 : 640).frame(maxWidth: .infinity)
         }
         .onChange(of: s.id, initial: true) { _, _ in fresh() }
         #if DEBUG
@@ -164,6 +166,19 @@ struct QuestionScreen: View {
         ZStack(alignment: .top) {
             middle(snug).id(s.id ?? 0).transition(.asymmetric(insertion: .offset(x: 46).combined(with: .opacity), removal: .offset(x: -46).combined(with: .opacity)))
         }.frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    /// The problem on a tall iPad: bigger, and in the middle of the page instead of far away from its answers.
+    private var centered: some View {
+        ZStack {
+            ViewThatFits(in: .vertical) {
+                page(460); page(340); page(240)
+                ScrollView { VStack(spacing: 14) { card(false, big: true); notes } }.environment(\.pictureRoom, CGSize(width: 560, height: 240)).scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
+            }.id(s.id ?? 0).transition(.asymmetric(insertion: .offset(x: 46).combined(with: .opacity), removal: .offset(x: -46).combined(with: .opacity)))
+        }.frame(maxHeight: .infinity)
+    }
+    private func page(_ height: CGFloat) -> some View {
+        VStack(spacing: 14) { card(false, big: true); if done || s.fb != nil || !(s.hint ?? "").isEmpty { notes } }.fixedSize(horizontal: false, vertical: true).environment(\.pictureRoom, CGSize(width: 560, height: height))
     }
 
     /// The problem on a wide screen. It fills its side, with the math in the middle.
@@ -245,15 +260,15 @@ struct QuestionScreen: View {
     private func list(_ c: [String], _ lead: String) -> String { done || c.isEmpty ? "" : lead + " " + c.joined(separator: ". ") }
 
     /// The question, right on the world. Over a photo it gets a card, so it can be read.
-    private func card(_ snug: Bool, fill: Bool = false) -> some View {
-        Board(padding: fill ? 22 : snug ? 13 : 18) {
-            VStack(alignment: .leading, spacing: snug ? 8 : 15) {
+    private func card(_ snug: Bool, fill: Bool = false, big: Bool = false) -> some View {
+        Board(padding: fill || big ? 22 : snug ? 13 : 18) {
+            VStack(alignment: .leading, spacing: big ? 26 : snug ? 8 : 15) {
                 VStack(alignment: .leading, spacing: 8) {
-                    if let g = s.ln?.story { StoryText(segs: g.segs, size: snug ? 18.5 : 21, live: !done) } else { RichView(q.ask, size: fill ? 26 : snug ? 19.5 : 22.5, weight: .medium, words: !game) }
-                    if !askES.isEmpty { RichView(askES, size: snug ? 15 : 17, serif: false).foregroundStyle(palette.muted) }
+                    if let g = s.ln?.story { StoryText(segs: g.segs, size: snug ? 18.5 : 21, live: !done) } else { RichView(q.ask, size: big ? 30 : fill ? 26 : snug ? 19.5 : 22.5, weight: .medium, words: !game) }
+                    if !askES.isEmpty { RichView(askES, size: big ? 21 : snug ? 15 : 17, serif: false).foregroundStyle(palette.muted) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 if fill { Spacer(minLength: 0) }
-                if !q.eq.isEmpty, s.ln?.blocks.isEmpty != false { equation(fill ? 40 : snug ? 27 : 32).frame(maxWidth: .infinity) }
+                if !q.eq.isEmpty, s.ln?.blocks.isEmpty != false { equation(big ? 50 : fill ? 40 : snug ? 27 : 32).frame(maxWidth: .infinity) }
                 if !q.vis.isEmpty { RichView(q.vis, size: 18, center: true).frame(maxWidth: .infinity) }
                 if let l = s.ln {
                     if let g = l.story, !g.rows.isEmpty { StoryRows(rows: g.rows) }
@@ -746,7 +761,7 @@ struct ResultScreen: View {
                     ForEach(Array(r.rows.enumerated()), id: \.element.id) { k, row in
                         if k > 0 { Divider().padding(.leading, 48) }
                         Button { model.swap(row.ok ? "practice" : "lesson", row.id) } label: {
-                            HStack(spacing: 12) { Image(systemName: row.ok ? "checkmark.circle.fill" : "arrow.right.circle").foregroundStyle(row.ok ? palette.good : palette.accent).font(.title3); Text(row.name).lineLimit(1).minimumScaleFactor(0.7); Spacer(minLength: 4); Text(row.text).font(.a(13, 550)).foregroundStyle(palette.muted) }
+                            HStack(spacing: 12) { Image(systemName: row.ok ? "checkmark.circle.fill" : "arrow.right.circle").foregroundStyle(row.ok ? palette.good : palette.accent).font(.title3); Text(row.name).lineLimit(1).minimumScaleFactor(0.7); Spacer(minLength: 4); Text(row.text).font(.a(13, 550)).foregroundStyle(palette.muted) }.fixedSize(horizontal: false, vertical: true)
                                 .padding(.horizontal, 14).padding(.vertical, 11).contentShape(Rectangle())
                         }.buttonStyle(Press())
                     }
