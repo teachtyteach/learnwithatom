@@ -9,9 +9,10 @@ for m in re.finditer(r'class="tgroup"[^>]*>([^<]+)|<button[^>]*data-theme="([^"]
     else: groups[m[2]]=re.sub(r'\s*\(.*\)','',g)
 for m in re.finditer(r'<script(?![^>]*src=)[^>]*>(.*?)</script>',s,re.S):
     t=m[1]
-    if any(k in t[:400] for k in ('serviceWorker"in navigator','App layout (Dec 2026)','One fly-in Atom','atom_locker_copy','atom:load:','drawn by Tyler',"Tyler's own drawings",'Atom, alive','Where Atom lives','QR Code Generator','classList.add("firstrun")')): continue
+    if any(k in t[:400] for k in ('serviceWorker"in navigator','App layout (Dec 2026)','One fly-in Atom','atom_locker_copy','atom:load:','drawn by Tyler',"Tyler's own drawings",'Atom, alive','Where Atom lives','QR Code Generator','Book worlds (Dec 28 2026)','classList.add("firstrun")')): continue
     if len(t)>800000:
         t=re.sub(r'/\*ATOM-PLACES\*/.*?/\*END-ATOM-PLACES\*/','',t,flags=re.S)      # the app draws Atom itself (AtomLive.swift)
+        t=re.sub(r'/\*PAGES\*/.*?/\*END-PAGES\*/','',t,flags=re.S)      # so are the website's screens
         a=t.index('/* ===================== One update button for all of Atom'); b=t.index('/* =====================',a+30) if '/* =====================' in t[a+30:] else None
         k=t.rindex('})();'); t=t[:k]+'\n/*APP*/\n'+api+'\n'+t[k:]
         t=t.replace('const themeName = t => {','const themeName = t => { if (__TN[t]) return __TN[t];',1)

@@ -33,9 +33,11 @@ enum Fonts {
     private static var done = false
     @MainActor static func register() {
         guard !done else { return }; done = true
-        for (n, e) in [("Lexend-Regular", "ttf"), ("Lexend-Bold", "ttf"), ("OpenDyslexic-Regular", "otf"), ("OpenDyslexic-Bold", "otf")] {
+        for (n, e) in [("Lexend-Regular", "ttf"), ("Lexend-Bold", "ttf"), ("OpenDyslexic-Regular", "otf"), ("OpenDyslexic-Bold", "otf"), ("Archivo", "ttf")] {
             if let url = Bundle.main.url(forResource: n, withExtension: e) { CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil) }
         }
+        UINavigationBar.appearance().titleTextAttributes = [.font: Archivo.ui(18, 800)]; UINavigationBar.appearance().largeTitleTextAttributes = [.font: Archivo.ui(38, 900, 113)]
+        UITabBarItem.appearance().setTitleTextAttributes([.font: Archivo.ui(10.5, 700)], for: .normal)
     }
     static func ui(_ id: String, _ size: CGFloat, bold: Bool = false) -> UIFont {
         func system(_ d: UIFontDescriptor.SystemDesign) -> UIFont {

@@ -36,7 +36,7 @@ struct TakeoffView: View {
                 Color("Night")
                 VStack(spacing: 0) {
                     SpaceStage(side: side, look: look) { stage = max(stage, $0) }
-                    Text("Atom\(Text(".").foregroundColor(Color(hex: "#ff5a45")))").font(.system(size: 46, weight: .bold, design: .serif)).foregroundStyle(.white)
+                    Text("Atom\(Text(".").foregroundColor(Color(hex: "#ff5a45")))").font(.a(46, 800)).foregroundStyle(.white)
                         .animation(.easeOut(duration: 0.45).delay(still ? 0 : 0.8)) { v in v.opacity(name ? 1 : 0).offset(y: name ? 0 : 8) }.padding(.top, -side * 0.08)
                 }
             }
@@ -114,18 +114,18 @@ struct BigWin: View {
     /// Everything that comes in once the badge is there, one after the other.
     private func words(_ big: Bool) -> some View {
         VStack(spacing: big ? 9 : 6) {
-            Text(kick.uppercased()).font(big ? .callout.weight(.bold) : .footnote.weight(.bold)).kerning(1.6).foregroundStyle(Color(hex: "#FBE7A6")).modifier(Pop(on: here, wait: 0, from: 1, rise: 10))
-            Text(title).font(.system(size: title.count > 22 ? (big ? 42 : 27) : big ? 56 : 38, weight: .bold, design: .serif)).lineLimit(2).minimumScaleFactor(0.6).modifier(Pop(on: here, wait: 0.05, from: 1.9, rise: 0))
-            if !sub.isEmpty { Text(sub).font(big ? .title3.weight(.medium) : .body.weight(.medium)).foregroundStyle(Color(hex: "#D9E2FB")).modifier(Pop(on: here, wait: 0.24, from: 1, rise: 10)) }
+            Text(kick.uppercased()).font(big ? .a(16, 800) : .a(13, 800)).kerning(1.6).foregroundStyle(Color(hex: "#FBE7A6")).modifier(Pop(on: here, wait: 0, from: 1, rise: 10))
+            Text(title).font(.a(title.count > 22 ? (big ? 42 : 27) : big ? 56 : 38, 800)).lineLimit(2).minimumScaleFactor(0.6).modifier(Pop(on: here, wait: 0.05, from: 1.9, rise: 0))
+            if !sub.isEmpty { Text(sub).font(big ? .a(20, 600) : .a(17, 600)).foregroundStyle(Color(hex: "#D9E2FB")).modifier(Pop(on: here, wait: 0.24, from: 1, rise: 10)) }
             if !prizes.isEmpty {
                 HStack(spacing: big ? 14 : 8) {
                     ForEach(Array(cards.enumerated()), id: \.element.key) { k, p in card(p, big).modifier(Deal(on: here, wait: 0.32 + Double(k) * 0.11)) }
-                    if prizes.count > 4 { VStack(spacing: 2) { Text("+\(prizes.count - 3)").font(.title2.weight(.heavy)); Text("more").font(.caption.weight(.semibold)) }.frame(width: big ? 122 : 82).frame(maxHeight: .infinity).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous)).modifier(Deal(on: here, wait: 0.65)) }
+                    if prizes.count > 4 { VStack(spacing: 2) { Text("+\(prizes.count - 3)").font(.a(22, 900)); Text("more").font(.a(12.5, 700)) }.frame(width: big ? 122 : 82).frame(maxHeight: .infinity).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous)).modifier(Deal(on: here, wait: 0.65)) }
                 }
                 .fixedSize(horizontal: false, vertical: true).padding(.top, big ? 14 : 6)
-                Text(said.isEmpty ? "Tap one to put it on" : said + " is on").font(big ? .callout : .footnote).foregroundStyle(Color(hex: "#C6D2F6")).contentTransition(.opacity).padding(.top, 2).modifier(Pop(on: here, wait: 0.85, from: 1, rise: 6))
+                Text(said.isEmpty ? "Tap one to put it on" : said + " is on").font(big ? .a(16, 550) : .a(13, 550)).foregroundStyle(Color(hex: "#C6D2F6")).contentTransition(.opacity).padding(.top, 2).modifier(Pop(on: here, wait: 0.85, from: 1, rise: 6))
             }
-            Button { withAnimation(.easeOut(duration: 0.3)) { done() } } label: { Text(button).font(big ? .title3.weight(.bold) : .body.weight(.bold)).foregroundStyle(Color(hex: "#1B2550")).padding(.horizontal, 34).frame(minWidth: big ? 230 : 180, minHeight: big ? 60 : 50).background(.white, in: Capsule()) }
+            Button { withAnimation(.easeOut(duration: 0.3)) { done() } } label: { Text(button).font(big ? .a(20, 800) : .a(17, 800)).foregroundStyle(Color(hex: "#1B2550")).padding(.horizontal, 34).frame(minWidth: big ? 230 : 180, minHeight: big ? 60 : 50).background(.white, in: Capsule()) }
                 .buttonStyle(Press()).padding(.top, big ? 18 : 10).modifier(Pop(on: here, wait: 0.6, from: 1, rise: 10))
         }
         .multilineTextAlignment(.center).padding(.horizontal, 18)
@@ -137,7 +137,7 @@ struct BigWin: View {
         return Button { model.equip(p.cat, p.id); withAnimation(.snappy(duration: 0.2)) { on[p.cat] = p.id; said = p.name } } label: {
             VStack(spacing: 5) {
                 RewardPicture(cat: p.cat, id: p.id, img: p.img, colors: p.c).frame(height: tall).frame(maxWidth: .infinity).background(Color(hex: "#F5F3EC")).clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous)).environment(\.palette, Palette.make("light"))
-                Text(p.name).font(big ? .subheadline.weight(.semibold) : .caption.weight(.semibold)).lineLimit(2, reservesSpace: true).minimumScaleFactor(0.8).foregroundStyle(.white)
+                Text(p.name).font(big ? .a(15, 700) : .a(12.5, 700)).lineLimit(2, reservesSpace: true).minimumScaleFactor(0.8).foregroundStyle(.white)
             }
             .padding(6).frame(width: wide).background(.white.opacity(lit ? 0.26 : 0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(lit ? Color(hex: "#FBE7A6") : .white.opacity(0.18), lineWidth: lit ? 2.5 : 1.5)).contentShape(Rectangle())
@@ -169,7 +169,7 @@ private struct CountUp: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30)) { t in
             let k = still ? 1 : min(1, t.date.timeIntervalSince(start) / 0.9)
-            Text("\(Int((Double(to) * (1 - pow(1 - k, 3))).rounded()))%").font(.system(size: size, weight: .heavy, design: .rounded)).monospacedDigit().padding(.horizontal, size * 0.5).padding(.vertical, size * 0.16)
+            Text("\(Int((Double(to) * (1 - pow(1 - k, 3))).rounded()))%").font(.a(size, 900)).monospacedDigit().padding(.horizontal, size * 0.5).padding(.vertical, size * 0.16)
                 .background(Color(hex: "#1B2550"), in: Capsule()).overlay(Capsule().strokeBorder(Color(hex: "#FBE7A6"), lineWidth: 3))
         }
     }

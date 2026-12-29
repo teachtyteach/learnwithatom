@@ -1,0 +1,20 @@
+<!--ATOM-LOAD--><style>
+#__ID__{position:fixed;inset:0;z-index:9990;display:grid;place-items:center;align-content:center;background:__BG__;transition:opacity .3s}
+#__ID__.out{opacity:0;pointer-events:none}
+#__ID__ .tk{width:min(100vw,62vh,470px);aspect-ratio:1;display:block}
+#__ID__ b{font:700 clamp(34px,6vh,46px)/1 Georgia,serif;color:__INK__;margin-top:-7vh}
+#__ID__ b i{color:__DOT__;font-style:normal}
+</style><div id="__ID__" aria-hidden="true"><div class="tk"></div><b>Atom<i>.</i></b></div><script>(function(){
+  /* Atom takes off as soon as the page is ready, wearing what he wore last time. A tap skips it. */
+  var s=document.getElementById('__ID__'),b=s.querySelector('b'),K='atom:load:__APP__',L=window.AtomLive,t0=performance.now(),a=null;
+  if(!L||L.still()){s.remove();return}
+  document.documentElement.style.background='';
+  // the page's theme is not ready yet, so start in the colors it had last time
+  try{var c=(localStorage.getItem(K)||'').split('|');if(c.length===3){s.style.background=c[0];b.style.color=c[1];b.firstElementChild.style.color=c[2]}}catch(e){}
+  addEventListener('pagehide',function(){try{var d=document.createElement('div');d.style.cssText='background:__BG__;color:__INK__;border-color:__DOT__';document.body.appendChild(d);var g=getComputedStyle(d);localStorage.setItem(K,[g.backgroundColor,g.color,g.borderTopColor].join('|'));d.remove()}catch(e){}});
+  L.wait=true;
+  function end(){if(!s)return;var x=s;s=null;L.wait=false;x.classList.add('out');setTimeout(function(){if(a)a.stop();x.remove()},320);L.go()}
+  // a slow device has waited long enough already
+  function go(){if(!s)return;if(!s.isConnected||performance.now()-t0>1900)return end();a=L.mount(s.querySelector('.tk'),{flight:'fy',gear:L.worn,tap:false,speed:1.15,onstage:function(n){if(n===1)setTimeout(end,230)}});if(!a)end();setTimeout(end,2600)}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(go)});else go();
+  s.addEventListener('click',end)})();</script><!--/ATOM-LOAD-->

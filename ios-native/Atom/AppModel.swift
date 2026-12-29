@@ -15,7 +15,8 @@ final class Notes: ObservableObject {
         line.append(Note(text: first, more: list.count - 1)); if line.count > 2 { line.removeFirst(line.count - 2) }
         if running == nil { running = Task { await run() } }
     }
-    private func run() async {
+    private func run(after: Double = 0) async {
+        if after > 0 { try? await Task.sleep(for: .seconds(after)) }
         while !line.isEmpty, !Task.isCancelled {
             let n = line.removeFirst(); withAnimation(.spring(duration: 0.35, bounce: 0.18)) { now = n }
             UIAccessibility.post(notification: .announcement, argument: n.text)
@@ -23,7 +24,13 @@ final class Notes: ObservableObject {
             if now == n { withAnimation(.easeOut(duration: 0.25)) { now = nil } }
             try? await Task.sleep(for: .seconds(0.3))
         }
-        running = nil
+        if !Task.isCancelled { running = nil }
+    }
+    /// His big moment plays first. Anything waiting to be said comes after it.
+    func wait(_ seconds: Double) {
+        guard now != nil || !line.isEmpty else { return }
+        running?.cancel(); if let n = now { line.insert(n, at: 0); now = nil }
+        running = Task { await run(after: seconds) }
     }
     func hide() { withAnimation(.easeOut(duration: 0.2)) { now = nil } }
     func clear() { running?.cancel(); running = nil; line = []; now = nil }
@@ -88,14 +95,19 @@ final class AppModel: ObservableObject {
     }
 
     func refresh() {
-        look = engine.get(Look.self, "look") ?? Look(); look.remember()
+        Worlds.load(); look = engine.get(Look.self, "look") ?? Look(); look.remember()
         prefs = Engine.math.get(Prefs.self, "settings") ?? Prefs(); Puppet.buzz = prefs.haptics
         if subject == "read" { reading = Engine.read.get(ReadHome.self, "home"); if let r = reading { news(r.toasts, r.celeb) } } else { home = Engine.math.get(HomeInfo.self, "home") }
         if subject == "math" || units.isEmpty { units = Engine.math.get([MathUnit].self, "units") ?? [] }
         sound.style = look.sound; sound.win = look.win ?? []; sound.on = prefs.sound
     }
 
-    func palette(_ scheme: ColorScheme) -> Palette { Palette.make(look.theme == "auto" ? (scheme == .dark ? "dark" : "light") : look.theme, accent: look.accent) }
+    /// The colors of the whole app. In the Worlds theme they are the colors of the unit he is in, or of unit n.
+    func palette(_ scheme: ColorScheme, at n: Double? = nil) -> Palette {
+        guard look.theme == "auto" else { return Palette.make(look.theme, accent: look.accent) }
+        if subject == "read" { return Palette.make(Worlds.place(reader?.title ?? reading?.book?.title), accent: look.accent) }
+        return Palette.make(Worlds.all[n ?? home?.world ?? 1] ?? Worlds.first, accent: look.accent)
+    }
     func unit(_ n: Double) -> MathUnit? { units.first { $0.n == n } }
 
     // MARK: Practice sessions
@@ -107,7 +119,7 @@ final class AppModel: ObservableObject {
         guard let v else { return }
         voice.hush()
         for s in v.sounds ?? [] { sound.play(s); if prefs.haptics { Haptic.play(s) } }
-        notes.say((v.toasts ?? []).compactMap(\.first))
+        notes.say((v.toasts ?? []).compactMap(\.first)); if v.screen == "result" { notes.wait(3.4) }
         if let c = v.celeb { celebration = c }
         if v.screen == "none" { session = nil; refresh() } else { lastSession = v; session = v }
     }

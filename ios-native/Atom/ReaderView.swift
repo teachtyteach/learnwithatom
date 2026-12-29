@@ -268,7 +268,7 @@ struct ReaderScreen: View {
             round("xmark", "Close") { model.closeBook() }
             Button { r.pause(); sheet = .contents } label: {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(r.title).font(.system(.headline, design: .serif)).lineLimit(1)
+                    Text(r.title).font(.a(17, 800)).lineLimit(1)
                     if let c = r.chapter { HStack(spacing: 4) { Text(c.title).lineLimit(1); Image(systemName: "chevron.down").font(.caption2.weight(.bold)) }.font(.footnote).foregroundStyle(palette.muted) }
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityHint("Chapters and bookmarks")
@@ -283,7 +283,7 @@ struct ReaderScreen: View {
     private func stage(_ size: CGSize) -> some View {
         ZStack {
             if let c = r.card { ChapterCard(title: c.title).transition(.opacity) } else { WordStage(r: r, look: model.look, still: model.prefs.simple).transaction { $0.animation = nil } }
-            if hints < 3, !r.playing { Text("Tap to play. Swipe to step.").font(.footnote).foregroundStyle(palette.muted).frame(maxHeight: .infinity, alignment: .bottom).accessibilityHidden(true) }
+            if hints < 3, !r.playing { Text("Tap to play. Swipe to step.").font(.a(13, 550)).foregroundStyle(palette.muted).frame(maxHeight: .infinity, alignment: .bottom).accessibilityHidden(true) }
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
             .onTapGesture { if !r.playing, hints < 3 { hints += 1 }; r.toggle() }
@@ -298,7 +298,7 @@ struct ReaderScreen: View {
     private var context: some View {
         let v = r.around, id = model.look.font ?? "serif"
         let text = VStack(alignment: .leading, spacing: 9) {
-            if r.chapters.count > 1, let c = r.chapter, v.a == c.start { Text(c.title).font(.system(.headline, design: .serif)) } else if v.a > 0, r.breaks.contains(v.a - 1) { SceneBreak() }
+            if r.chapters.count > 1, let c = r.chapter, v.a == c.start { Text(c.title).font(.a(17, 800)) } else if v.a > 0, r.breaks.contains(v.a - 1) { SceneBreak() }
             ForEach(Para.split(r, v.a, v.b)) { p in
                 Text(line(p, v.sent, id)).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
                 if r.breaks.contains(p.b), p.b < v.b { SceneBreak() }
@@ -323,9 +323,9 @@ struct ReaderScreen: View {
 
     private func coach(_ t: Int) -> some View {
         HStack(spacing: 10) {
-            Text(t > r.wpm ? "Smooth reading. Try \(t) words a minute?" : "Lots of going back. Try \(t) words a minute?").font(.subheadline).fixedSize(horizontal: false, vertical: true)
+            Text(t > r.wpm ? "Smooth reading. Try \(t) words a minute?" : "Lots of going back. Try \(t) words a minute?").font(.a(15, 550)).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Button("Try it") { r.speed(t); r.state.tryWpm = 0 }.font(.subheadline.weight(.bold)).buttonStyle(.borderless)
+            Button("Try it") { r.speed(t); r.state.tryWpm = 0 }.font(.a(15, 800)).buttonStyle(.borderless)
             Button { r.state.tryWpm = 0 } label: { Image(systemName: "xmark").font(.footnote.weight(.bold)).foregroundStyle(palette.muted).padding(6) }.accessibilityLabel("No thanks")
         }.padding(.leading, 14).padding(.trailing, 8).padding(.vertical, 8).background(palette.surface.opacity(0.95), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
@@ -337,7 +337,7 @@ struct ReaderScreen: View {
             HStack {
                 Text(r.chapters.count > 1 ? "Chapter: \(BookInfo.time(r.state.chapterLeft ?? 0)) left" : "\(BookInfo.time(r.state.minsLeft ?? 0)) left"); Spacer()
                 HStack(spacing: 5) { Image(systemName: day >= goal ? "checkmark.circle.fill" : "target").foregroundStyle(day >= goal ? palette.good : palette.muted); Text(day >= goal ? "Goal reached" : "\(Int(day)) of \(Int(goal)) words today") }
-            }.font(.footnote.monospacedDigit()).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.8)
+            }.font(.a(13, 550).monospacedDigit()).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.8)
         }
     }
 
@@ -352,13 +352,13 @@ struct ReaderScreen: View {
             }
             HStack(spacing: 14) {
                 step("minus", "Slower") { r.speed(r.wpm - 25) }.disabled(r.wpm <= 50)
-                Button { r.pause(); sheet = .look } label: { VStack(spacing: 0) { Text("\(r.wpm)").font(.system(.title3, design: .rounded, weight: .bold)).monospacedDigit(); Text("words a minute").font(.caption2).foregroundStyle(palette.muted) }.frame(maxWidth: 150) }.buttonStyle(.plain).accessibilityLabel("\(r.wpm) words a minute. Change words and speed.")
+                Button { r.pause(); sheet = .look } label: { VStack(spacing: 0) { Text("\(r.wpm)").font(.a(20, 900)).monospacedDigit(); Text("words a minute").font(.a(11.5, 550)).foregroundStyle(palette.muted) }.frame(maxWidth: 150) }.buttonStyle(.plain).accessibilityLabel("\(r.wpm) words a minute. Change words and speed.")
                 step("plus", "Faster") { if r.wpm >= (r.state.cap ?? 250) { model.say(r.prefs.next.isEmpty ? "That is the top speed" : r.prefs.next) } else { r.speed(r.wpm + 25) } }
             }
         }.frame(maxWidth: 520)
     }
     private func small(_ i: String, _ t: String, _ go: @escaping () -> Void) -> some View {
-        Button(action: go) { VStack(spacing: 4) { Image(systemName: i).font(.system(size: 19, weight: .semibold)).frame(height: 24); Text(t).font(.caption2) }.frame(maxWidth: .infinity, minHeight: 50).contentShape(Rectangle()) }.buttonStyle(Press())
+        Button(action: go) { VStack(spacing: 4) { Image(systemName: i).font(.system(size: 19, weight: .semibold)).frame(height: 24); Text(t).font(.a(11.5, 550)) }.frame(maxWidth: .infinity, minHeight: 50).contentShape(Rectangle()) }.buttonStyle(Press())
     }
     private func step(_ i: String, _ l: String, _ go: @escaping () -> Void) -> some View {
         Button(action: go) { Image(systemName: i).font(.system(size: 16, weight: .bold)).frame(width: 46, height: 36).background(palette.ink.opacity(0.08), in: Capsule()).contentShape(Capsule()) }.buttonStyle(Press()).accessibilityLabel(l)
@@ -373,8 +373,8 @@ struct ChapterCard: View {
         let cut = title.range(of: #"^(chapter|part|book|act|stave)?\s*[\w-]+([ -]\w+)?\s*[:.–—]\s+"#, options: [.regularExpression, .caseInsensitive])
         let small = cut.map { title[$0].trimmingCharacters(in: CharacterSet(charactersIn: " :.–—")) }, big = cut.map { String(title[$0.upperBound...]) } ?? title
         VStack(spacing: 6) {
-            if let small { Text(small).font(.subheadline.weight(.semibold)).foregroundStyle(palette.accent) }
-            Text(big).font(.system(.largeTitle, design: .serif, weight: .bold)).foregroundStyle(palette.ink).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6)
+            if let small { Text(small).font(.a(15, 700)).foregroundStyle(palette.accent) }
+            Text(big).font(.a(34, 900, 108)).foregroundStyle(palette.ink).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6)
         }.padding(.horizontal, 12)
     }
 }
@@ -459,7 +459,7 @@ struct ContentsSheet: View {
                     if !r.marks.isEmpty {
                         Section("Bookmarks") {
                             ForEach(r.marks, id: \.self) { m in
-                                Button { r.jump(m); dismiss() } label: { VStack(alignment: .leading, spacing: 2) { Text("“" + r.words[m..<min(r.words.count, m + 12)].joined(separator: " ") + "…”").font(.system(.body, design: .serif)).lineLimit(2); Text("\(m * 100 / max(1, r.words.count - 1))%").font(.caption).foregroundStyle(palette.muted) } }
+                                Button { r.jump(m); dismiss() } label: { VStack(alignment: .leading, spacing: 2) { Text("“" + r.words[m..<min(r.words.count, m + 12)].joined(separator: " ") + "…”").font(.a(17, 800)).lineLimit(2); Text("\(m * 100 / max(1, r.words.count - 1))%").font(.a(12.5, 550)).foregroundStyle(palette.muted) } }
                             }
                         }
                     }
@@ -467,7 +467,7 @@ struct ContentsSheet: View {
                         if r.chapters.isEmpty { Button("Start over") { r.jump(r.start); dismiss() } }
                         ForEach(r.chapters) { c in
                             Button { r.jump(c.start); dismiss() } label: {
-                                HStack { Text(c.title).fontWeight(c.i == r.chapter?.i ? .bold : .regular).foregroundStyle(c.i == r.chapter?.i ? palette.accent : palette.ink); Spacer(); if c.mins > 0 { Text(BookInfo.time(c.mins)).font(.footnote.monospacedDigit()).foregroundStyle(palette.muted) } }.contentShape(Rectangle())
+                                HStack { Text(c.title).fontWeight(c.i == r.chapter?.i ? .bold : .regular).foregroundStyle(c.i == r.chapter?.i ? palette.accent : palette.ink); Spacer(); if c.mins > 0 { Text(BookInfo.time(c.mins)).font(.a(13, 550).monospacedDigit()).foregroundStyle(palette.muted) } }.contentShape(Rectangle())
                             }.id(c.i)
                         }
                     }
@@ -487,7 +487,7 @@ struct Para: Identifiable {
 }
 struct SceneBreak: View {
     @Environment(\.palette) private var palette
-    var body: some View { Text("•  •  •").font(.footnote.weight(.bold)).foregroundStyle(palette.muted).frame(maxWidth: .infinity).accessibilityHidden(true) }
+    var body: some View { Text("•  •  •").font(.a(13, 800)).foregroundStyle(palette.muted).frame(maxWidth: .infinity).accessibilityHidden(true) }
 }
 
 /// The chapter as a normal page. Tap a word to start there.
@@ -553,10 +553,10 @@ struct MeaningSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                HStack { Text(m.word).font(.system(.largeTitle, design: .serif, weight: .bold)).lineLimit(1).minimumScaleFactor(0.5); Spacer(); Button { model.hear(m.word) } label: { Image(systemName: "speaker.wave.2.fill").frame(width: 44, height: 44).background(palette.accent.opacity(0.12), in: Circle()) }.accessibilityLabel("Hear it") }
+                HStack { Text(m.word).font(.a(34, 900, 108)).lineLimit(1).minimumScaleFactor(0.5); Spacer(); Button { model.hear(m.word) } label: { Image(systemName: "speaker.wave.2.fill").frame(width: 44, height: 44).background(palette.accent.opacity(0.12), in: Circle()) }.accessibilityLabel("Hear it") }
                 if !m.base.isEmpty { Text("Form of “\(m.base)”").foregroundStyle(palette.muted) }
                 if m.defs.isEmpty { Text("Atom’s dictionary doesn’t have this one.").foregroundStyle(palette.muted) }
-                ForEach(Array(m.defs.enumerated()), id: \.offset) { _, d in VStack(alignment: .leading, spacing: 1) { Text(d.kind).font(.footnote.italic()).foregroundStyle(palette.muted); Text(d.text) } }
+                ForEach(Array(m.defs.enumerated()), id: \.offset) { _, d in VStack(alignment: .leading, spacing: 1) { Text(d.kind).font(.a(13, 550).italic()).foregroundStyle(palette.muted); Text(d.text) } }
             }.padding(24).frame(maxWidth: .infinity, alignment: .leading)
         }.background(palette.surface.ignoresSafeArea())
     }
@@ -570,10 +570,10 @@ struct RecapSheet: View {
     @FocusState private var typing: Bool
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(q.chapter.isEmpty ? "You finished it" : "You finished: \(q.chapter)").font(.subheadline).foregroundStyle(palette.muted).lineLimit(2)
-            Text(q.ask).font(.system(.title2, design: .serif, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+            Text(q.chapter.isEmpty ? "You finished it" : "You finished: \(q.chapter)").font(.a(15, 550)).foregroundStyle(palette.muted).lineLimit(2)
+            Text(q.ask).font(.a(22, 900, 108)).fixedSize(horizontal: false, vertical: true)
             TextField("One sentence is enough", text: $text, axis: .vertical).lineLimit(3...6).focused($typing).padding(14).background(palette.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            if short { Text("Write a full sentence first.").font(.footnote).foregroundStyle(palette.bad) }
+            if short { Text("Write a full sentence first.").font(.a(13, 550)).foregroundStyle(palette.bad) }
             Spacer(minLength: 0)
             HStack(spacing: 10) { Button("Skip") { r.skipRecap() }.buttonStyle(QuietButton()); Button("Save") { short = !r.answer(text) }.buttonStyle(PrimaryButton()) }
         }.padding(22).background(palette.surface.ignoresSafeArea()).onAppear { typing = true }
@@ -590,7 +590,7 @@ struct FinishedSheet: View {
         ZStack {
             VStack(spacing: 12) {
                 AtomView(look: model.look, float: true, part: .init(enter: "arrive", then: "proud", mood: "happy")).frame(height: 116)
-                Text("You finished it!").font(.system(.title, design: .serif, weight: .bold))
+                Text("You finished it!").font(.a(28, 900, 108))
                 Text(f.title).foregroundStyle(palette.muted).multilineTextAlignment(.center).lineLimit(2)
                 HStack(spacing: 10) { num(f.words.formatted(), "words"); num("\(f.days)", f.days == 1 ? "day" : "days"); num("\(f.books)", f.books == 1 ? "book" : "books") }
                 Button("Back to my books") { dismiss(); close() }.buttonStyle(PrimaryButton()).padding(.top, 6)
@@ -598,5 +598,5 @@ struct FinishedSheet: View {
             if !model.prefs.simple { ConfettiView(emoji: "").allowsHitTesting(false) }
         }.frame(maxWidth: .infinity, maxHeight: .infinity).background(palette.surface.ignoresSafeArea()).onAppear { model.sound.play("rank") }
     }
-    private func num(_ v: String, _ t: String) -> some View { VStack(spacing: 0) { Text(v).font(.system(.title2, design: .rounded, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6); Text(t).font(.caption).foregroundStyle(palette.muted) }.frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+    private func num(_ v: String, _ t: String) -> some View { VStack(spacing: 0) { Text(v).font(.a(22, 900)).lineLimit(1).minimumScaleFactor(0.6); Text(t).font(.a(12.5, 550)).foregroundStyle(palette.muted) }.frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
 }

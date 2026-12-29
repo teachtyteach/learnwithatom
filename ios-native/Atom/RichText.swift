@@ -110,12 +110,12 @@ struct InlineMath: View {
     private enum Bit { case word(AttributedString), frac([Node], [Node]) }
     private struct Chunk: Identifiable { let id: Int; var bits: [Bit] }
 
-    private func font(_ s: CGFloat, _ w: Font.Weight) -> Font { .system(size: s, weight: w, design: serif ? .serif : .default) }
+    private func font(_ s: CGFloat, _ w: Font.Weight) -> Font { .a(s, w) }
     private var hasFraction: Bool { func look(_ n: Node) -> Bool { n.cls.split(separator: " ").contains("fr") || n.kids.contains(where: look) }; return nodes.contains(where: look) }
 
     private func styled(_ text: String, bold: Bool, sup: Bool, italic: Bool) -> AttributedString {
         var a = AttributedString(text)
-        var f = font(sup ? size * 0.66 : size, bold ? .bold : weight); if italic { f = f.italic() }
+        let f = font(sup ? size * 0.66 : size, bold ? .bold : weight); 
         a.font = f; if sup { a.baselineOffset = size * 0.38 }
         return a
     }
@@ -330,7 +330,7 @@ struct WorkView: View {
                 } else if cells.count >= 3 {
                     GridRow {
                         side(cells[0]).gridColumnAlignment(.trailing)
-                        Text(cells[1].plain).font(.system(size: size, weight: .semibold, design: .serif))
+                        Text(cells[1].plain).font(.a(size, 700))
                         side(cells[2]).gridColumnAlignment(.leading)
                         if labels { Text(cells.count > 3 ? cells[3].plain : "").font(.caption.weight(.bold)).foregroundStyle(palette.muted).fixedSize() }
                     }
@@ -433,7 +433,7 @@ struct Drawing: View {
     private func text(_ n: Node, _ ctx: GraphicsContext) {
         let size = n.attr("font-size").flatMap(Double.init) ?? 12
         let weight: Font.Weight = (Int(n.attr("font-weight") ?? "") ?? (n.attr("font-weight") == "bold" ? 700 : 400)) >= 600 ? .bold : .regular
-        var font = Font.system(size: size, weight: weight); if n.attr("font-style") == "italic" { font = .system(size: size, weight: weight, design: .serif).italic() }
+        let font = Font.a(size, weight)
         let words = n.plain, at = CGPoint(x: num(n, "x"), y: num(n, "y"))
         func put(_ c: Color, _ d: CGSize) {
             let t = ctx.resolve(Text(words).font(font).foregroundColor(c)), s = t.measure(in: CGSize(width: 1000, height: 1000)), base = t.firstBaseline(in: s)

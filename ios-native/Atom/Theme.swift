@@ -16,10 +16,22 @@ struct Palette: Equatable {
     var bg = Color(hex: "#f6f4ef"), surface = Color(hex: "#fffdf8"), ink = Color(hex: "#1d1b18"), muted = Color(hex: "#6f6a61"), line = Color(hex: "#d9d4c9"), accent = Color(hex: "#d7372b")
     var dark = false
     var picture = false
-    var good: Color { dark ? Color(hex: "#5fd08a") : Color(hex: "#1f7a45") }
-    var bad: Color { dark ? Color(hex: "#ff8a80") : Color(hex: "#b3261e") }
-    var onAccent: Color { dark ? Color.black.opacity(0.88) : .white }
-    let flame = Color(hex: "#f08a24")
+    var world: Double?                      // Worlds: which one
+    /// Darker than the page (tab bar, key pad), a soft tint, a stronger tint, and the unit's own color.
+    var night = Color(hex: "#e6e2d9"), soft = Color(hex: "#efd9d1"), hi = Color(hex: "#ebc8bf"), band = Color(hex: "#d7372b")
+    var btn = Color(hex: "#d7372b"), btnInk = Color.white, btnEdge = Color(hex: "#982218")
+    var glow: [Color] = []                  // the big circles behind a plain page
+    var raw: [String] = []                  // background, accent and ink, for drawing a world in this theme's colors
+    var good: Color { world != nil ? Color(hex: "#7ff0b0") : dark ? Color(hex: "#5fd08a") : Color(hex: "#1f7a45") }
+    var bad: Color { world != nil ? Color(hex: "#ffa196") : dark ? Color(hex: "#ff8a80") : Color(hex: "#b3261e") }
+    var onAccent: Color { btnInk }
+    /// Keys and answer boxes.
+    var key: Color { dark ? Tone.cream : surface }
+    var keyInk: Color { dark ? Tone.ink : ink }
+    /// The two equations of a system, so each is easy to follow.
+    var one: Color { world != nil ? Tone.sky : ink }
+    var two: Color { world != nil ? Tone.cream : ink }
+    let flame = Color(hex: "#ff9a3d")
 
     struct Row: Decodable { var bg: String; var surface: String; var ink: String; var muted: String; var line: String; var accent: String; var dark: Bool; var img: Bool }
     static let all: [String: Row] = {
@@ -30,7 +42,19 @@ struct Palette: Equatable {
     static func make(_ id: String, accent: [String] = []) -> Palette {
         guard let row = all[id] else { return Palette() }
         var p = Palette(id: id, bg: Color(hex: row.bg), surface: Color(hex: row.surface), ink: Color(hex: row.ink), muted: Color(hex: row.muted), line: Color(hex: row.line), accent: Color(hex: row.accent), dark: row.dark, picture: row.img)
-        if accent.count == 2 { p.accent = Color(hex: row.dark ? accent[1] : accent[0]) }
+        let a = accent.count == 2 ? (row.dark ? accent[1] : accent[0]) : row.accent
+        p.accent = Color(hex: a); p.btn = p.accent; p.band = p.accent; p.btnInk = row.dark ? Tone.ink : .white; p.btnEdge = Color(hex: Hex.mix(a, "#000000", 0.3))
+        p.night = Color(hex: row.dark ? Hex.mix(row.bg, "#000000", 0.24) : Hex.mix(row.surface, row.ink, 0.09)); p.soft = Color(hex: Hex.mix(row.bg, row.accent, row.dark ? 0.22 : 0.13)); p.hi = Color(hex: Hex.mix(row.bg, row.accent, row.dark ? 0.34 : 0.22))
+        p.raw = [row.bg, row.accent, row.ink]
+        return p
+    }
+    /// The colors of a unit's world.
+    static func make(_ w: World, accent: [String] = []) -> Palette {
+        let s = w.sky, main = w.n < 0 ? "#ff9a4d" : "#ffd34d"
+        var p = Palette(id: "auto", bg: Color(hex: s[0]), surface: Color(hex: s[1]), ink: .white, muted: Color(hex: Hex.mix(s[5], "#ffffff", 0.62)), line: Color(hex: s[2]), accent: Color(hex: accent.count == 2 ? accent[1] : main), dark: true, picture: false)
+        p.world = w.n; p.night = Color(hex: w.hill[1]); p.soft = Color(hex: s[2]); p.hi = Color(hex: s[3]); p.band = Color(hex: w.band)
+        p.btn = Color(hex: main); p.btnInk = Color(hex: w.hill[1]); p.btnEdge = Color(hex: Hex.mix(main, "#5a2c00", 0.28))
+        p.glow = [Hex.mix(s[0], s[1], 0.5), s[1], Hex.mix(s[1], s[2], 0.6)].map { Color(hex: $0) }
         return p
     }
 }
@@ -78,6 +102,14 @@ struct ThemeBackground: View {
     @Environment(\.palette) private var palette
     var body: some View {
         palette.bg.overlay {
+            if !palette.glow.isEmpty {
+                let rings = palette.glow
+                Canvas { c, s in
+                    let k = min(1.5, max(1, s.width / 700)), m = CGPoint(x: s.width * 0.95, y: 100)
+                    let sizes: [CGFloat] = [330, 236, 150]
+                    for (i, r) in sizes.enumerated() where i < rings.count { let q = r * k; c.fill(Path(ellipseIn: CGRect(x: m.x - q, y: m.y - q, width: q * 2, height: q * 2)), with: .color(rings[i])) }
+                }
+            }
             if palette.picture, let image = Art.image("th_" + palette.id) {
                 Image(uiImage: image).resizable().scaledToFill()
             }
@@ -146,7 +178,7 @@ struct OptionRow: View {
     var body: some View {
         HStack(spacing: 13) {
             Glyph(icon: icon, size: 38)
-            VStack(alignment: .leading, spacing: 1) { Text(title).font(.body.weight(.semibold)); Text(text).font(.subheadline).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.85) }
+            VStack(alignment: .leading, spacing: 1) { Text(title).font(.a(17, 700)); Text(text).font(.a(15, 550)).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.85) }
             Spacer(minLength: 0); Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(palette.muted.opacity(0.7))
         }.padding(.horizontal, 14).padding(.vertical, 10).contentShape(Rectangle())
     }
@@ -160,7 +192,7 @@ struct EventMark: View {
     private static let icons = ["halloween": "moon.stars.fill", "thanksgiving": "leaf.fill", "winter": "snowflake", "spring": "camera.macro", "patch": "leaf.fill", "spooky": "moon.stars.fill", "thanks": "book.fill", "snow": "snowflake", "fresh": "star.fill", "hearts": "heart.fill", "bloom": "camera.macro", "earth": "globe.americas.fill", "summer": "sun.max.fill"]
     var body: some View {
         if Art.ready("st_r_e_" + id) != nil || Bundle.main.url(forResource: "st_r_e_" + id, withExtension: "webp") != nil { ArtImage(name: "st_r_e_" + id).frame(width: size, height: size)
-        } else if id == "piday" { Text("π").font(.system(size: size * 0.6, weight: .bold, design: .serif)).foregroundStyle(palette.accent).frame(width: size, height: size).background(palette.accent.opacity(palette.dark ? 0.2 : 0.12), in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+        } else if id == "piday" { Text("π").font(.a(size * 0.6, 800)).foregroundStyle(palette.accent).frame(width: size, height: size).background(palette.accent.opacity(palette.dark ? 0.2 : 0.12), in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
         } else { Glyph(icon: Self.icons[id] ?? "star.fill", size: size) }
     }
 }
@@ -171,8 +203,16 @@ struct Card<Content: View>: View {
     @Environment(\.palette) private var palette
     var body: some View {
         content.padding(padding).frame(maxWidth: .infinity, alignment: .leading)
-            .background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(palette.surface.opacity(palette.picture ? 0.94 : 1), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
+}
+
+/// Holds a question. In a world it needs no card at all.
+struct Board<Content: View>: View {
+    var padding: CGFloat = 16
+    @ViewBuilder var content: Content
+    @Environment(\.palette) private var palette
+    var body: some View { if palette.picture { Card(padding: padding) { content } } else { content.padding(.horizontal, 5).padding(.top, 5).frame(maxWidth: .infinity, alignment: .leading) } }
 }
 
 struct Bar: View {
@@ -191,25 +231,29 @@ struct Bar: View {
     }
 }
 
+/// The big button. It has a thick edge, and it goes down when it is pressed.
 struct PrimaryButton: ButtonStyle {
     var color: Color?
     @Environment(\.palette) private var palette
     @Environment(\.isEnabled) private var on
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
+        let down = configuration.isPressed && on, face = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        configuration.label.font(.a(19, 900, 108)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(color == nil ? palette.btnInk : .white)
             .frame(maxWidth: .infinity, minHeight: 50).padding(.horizontal, 14)
-            .background(color ?? palette.accent, in: Capsule()).foregroundStyle(palette.dark && color == nil ? Color.black.opacity(0.88) : .white)
-            .opacity(on ? 1 : 0.4).scaleEffect(configuration.isPressed ? 0.97 : 1).brightness(configuration.isPressed ? -0.05 : 0).animation(configuration.isPressed ? nil : .easeOut(duration: 0.22), value: configuration.isPressed)
+            .background(color ?? palette.btn, in: face).offset(y: down ? 4 : 0).padding(.bottom, 5)
+            .background { face.fill(color ?? palette.btnEdge).brightness(color == nil ? 0 : -0.16).padding(.top, 8) }
+            .opacity(on ? 1 : 0.42).animation(down ? nil : .easeOut(duration: 0.14), value: down).contentShape(face)
     }
 }
 
 struct QuietButton: ButtonStyle {
     @Environment(\.palette) private var palette
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
+        let face = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        configuration.label.font(.a(17, 800)).lineLimit(1).minimumScaleFactor(0.75)
             .frame(maxWidth: .infinity, minHeight: 50).padding(.horizontal, 14)
-            .background(palette.ink.opacity(0.08), in: Capsule()).foregroundStyle(palette.ink)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1).brightness(configuration.isPressed ? -0.05 : 0).animation(configuration.isPressed ? nil : .easeOut(duration: 0.22), value: configuration.isPressed)
+            .background(palette.world == nil ? palette.ink.opacity(0.09) : palette.soft, in: face).foregroundStyle(palette.ink).padding(.bottom, 5).contentShape(face)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1).brightness(configuration.isPressed ? 0.05 : 0).animation(configuration.isPressed ? nil : .easeOut(duration: 0.2), value: configuration.isPressed)
     }
 }
 
@@ -223,7 +267,7 @@ struct Press: ButtonStyle {
 extension View {
     /// The background, colors and light/dark setting for a full screen.
     func themed(_ palette: Palette) -> some View {
-        environment(\.palette, palette).tint(palette.accent).foregroundStyle(palette.ink).preferredColorScheme(palette.id == "light" || palette.id == "dark" ? nil : (palette.dark ? .dark : .light))
+        environment(\.palette, palette).tint(palette.accent).foregroundStyle(palette.ink).font(.a(17)).preferredColorScheme(palette.dark ? .dark : .light)
     }
 }
 
