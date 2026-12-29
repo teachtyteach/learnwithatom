@@ -50,7 +50,7 @@ var NAT = (function () {
   function solution(p) { var o = solution0(p); return { lead: pw(o.lead), steps: pw(o.steps), work: o.work }; }
   function solution0(p) { if (p.fixRight) return { lead: p.steps[0], steps: p.fixRight, work: '' }; if (p.fix) return { lead: p.steps[0], steps: [], work: work(p.work) }; if (p.work) return { lead: '', steps: [], work: work(p.work) }; return { lead: '', steps: p.steps || [], work: '' }; }
   function es(h) { if (!S.pref.esq || !window.AtomES) return ''; try { return AtomES.tr(h) || ''; } catch (e) { return ''; } }
-  function qjson(p) { return { ask: pw(p.ask), askES: pw(es(p.ask)), eq: pw(p.eq || ''), eq2: pw(p.eq2 || ''), vis: p.vis || '', type: p.type, fmt: p.fmt || '', choices: pw(p.choices || []), choicesES: pw((p.choices || []).map(es)), topic: p.topic, right: p.type === 'choice' ? p.choices.indexOf(p.a) : -1, show: pw(String(p.show)) }; }
+  function qjson(p) { return { ask: pw(p.ask), askES: pw(es(p.ask)), eq: pw(p.eq || ''), eq2: pw(p.eq2 || ''), vis: p.vis || '', type: p.type, fmt: p.fmt || '', choices: pw(p.choices || []), choicesES: pw((p.choices || []).map(es)), topic: p.topic, right: p.type === 'choice' ? p.choices.indexOf(p.a) : -1, rights: p.right || [], show: pw(String(p.show)) }; }
   var MODE = function () { return st.mode === null ? (st.p && st.p.mystery ? 'mystery' : 'practice') : st.mode; };
   function view() {
     if (res) return pack({ screen: 'result', result: res });
@@ -60,7 +60,7 @@ var NAT = (function () {
     var m = MODE(), v = { screen: 'question', mode: m, id: seq, un: (m === 'practice' || m === 'lesson' || m === 'test' || m === 'mystery') && st.unit != null && WorldArt.P[st.unit] ? st.unit : null, title: tname(p.topic), unit: st.unit ? unitLabel(st.unit) : 'Foundations', sub: '', i: 0, n: 0, q: qjson(p), done: !!st.done, tries: st.tries, hint: '', hintSteps: [], hintWork: '', canHint: false, hintLabel: '', skip: false, lives: -1, hp: -1, boss: '', until: 0, score: -1, correct: st.sess ? st.sess.c : 0, total: st.sess ? st.sess.t : 0, streak: st.sess ? st.sess.streak : 0, rp: st.sess ? st.sess.rp : 0, mastered: topicMastered(p.topic), need: goalOf(p.topic)[0], have: goalRight(p.topic), warmStart: p.ramp === 0, fb: null, next: 'Next' };
     if (m === 'practice' || m === 'mist' || m === 'lesson') { v.canHint = !st.done && (st.hintLevel === 0 || (st.hintLevel === 1 && !!firstStep(p))); v.hintLabel = st.hintLevel ? 'First step' : 'Hint'; }
     if (st.hintLevel > 0) { v.hint = pw(p.hint); v.hintES = pw(es(p.hint)); if (st.hintLevel > 1) { var fs = firstStep(p); if (p.work) { v.hintWork = work(p.work, 1); } else v.hintSteps = pw(fs || []); } }
-    if (m === 'test') { v.i = S.testing.i; v.n = S.testing.queue.length; v.sub = 'Unit test'; v.next = v.i >= v.n - 1 ? 'See results' : 'Next'; }
+    if (m === 'test') { v.i = S.testing.i; v.n = S.testing.queue.length; v.sub = 'Unit test'; v.next = v.i >= v.n - 1 ? 'See results' : 'Next'; if (S8.inFT()) { v.sub = 'Practice test · Part ' + S8.part(v.i); v.unit = S8.part(v.i) === 1 ? 'No calculator' : 'Calculator is OK'; } }
     if (m === 'warm') { v.i = st.warm.i; v.n = WARM_N; v.sub = 'Daily warm-up'; v.next = !st.warm.ok ? 'Try a new one' : v.i >= WARM_N - 1 ? 'Finish' : 'Next'; }
     if (m === 'mist') { v.i = st.mq.i; v.n = st.mq.q.length; v.sub = st.mq.rv ? 'Smart Review' : 'Fix my mistakes'; v.next = v.i >= v.n - 1 ? 'Finish' : 'Next'; }
     if (m === 'lesson') { v.i = st.lesson.got; v.n = LESSON_NEED; v.sub = 'Your turn'; v.next = st.lesson.got >= LESSON_NEED ? 'Finish lesson' : 'Next'; }
@@ -71,6 +71,8 @@ var NAT = (function () {
     if (m === 'gap') { v.sub = 'Finding the gap'; v.title = 'For ' + tname(S.gapC.from); v.i = S.gapC.n; v.n = GAP_MAX; v.skip = true; v.skipLabel = 'I don’t know this one'; }
     if (m === 'mist' && st.mq.t10) { v.sub = 'Today’s 10'; v.track = st.mq.res.map(function (x) { return !!x[1]; }); v.next = v.i >= v.n - 1 ? 'See results' : 'Next'; }
     if (p.type === 'drag') v.drag = drag(p);
+    if (p.type === 'multi') v.ms = st.done ? st.ms || [] : [];
+    v.fm = S8.fm();
     if (st.done && fb && fb.kind === 'bad' && (m === 'practice' || m === 'mist') && gapWant(p.topic)) v.gapOffer = p.topic;
     if (typeof LN !== 'undefined') { v.lnKind = LN.sync(); v.ln = LN.on && LN.L.p === p && (!st.done || LN.L.done) ? LN.view() : null; }
     if (fb) v.fb = feed(p, m); return pack(v);
@@ -84,20 +86,28 @@ var NAT = (function () {
   gapDraw = function () {};
   gapResults = function () { var g = gapPlan(); if (!g) return; st.mode = null; st.screen = 'results'; sfx('mission');
     result('gap', { good: false, title: g.gap ? 'Found it: ' + g.gapName : 'Your basics are strong', text: g.gap ? g.name + ' gets easier once this one is solid. It takes about 5 minutes.' : 'So the tricky part is ' + g.name + ' itself. A quick lesson should clear it up.', again: g.gap ? 'Fix ' + g.gapName : 'Start the lesson', topic: g.id, path: g.gap ? g.path : [], solid: g.ok }); };
+  /* plain text that still looks like math: 3², 10⁻⁴, 1/9 */
+  var UP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '−': '⁻', '-': '⁻', 'n': 'ⁿ', 'x': 'ˣ', '+': '⁺' };
+  function flat(h) { return strip(String(h || '').replace(/<span class="fr"><span>([\s\S]*?)<\/span><span>([\s\S]*?)<\/span><\/span>/g, '$1/$2').replace(/<sup>([\s\S]*?)<\/sup>/g, function (m, a) { var t = strip(a); return /^[0-9−\-nx+]+$/.test(t) ? t.replace(/./g, function (c) { return UP[c]; }) : '^' + t; })); }
   function feed(p, m) {
     var h = fb.html, rp = (h.match(/rptag[^>]*>([+−-]?\d+) RP/) || [])[1] || '', o = { kind: fb.kind, title: '', note: '', rp: rp, sol: null, why: '', final: !!st.done };
     if (fb.kind === 'hint') { if (/^(Type a number|Fill in|Drag )/.test(h)) { o.kind = 'info'; o.title = strip(h); return o; } return null; }
     if (fb.kind === 'good') { o.title = strip(h.split('<span class="rptag')[0]) || 'Correct!'; if (st.sess && st.sess.streak >= 3 && (m === 'practice' || m === 'mist')) o.note = st.sess.streak + ' in a row'; if (st.justMastered) o.note = 'Topic mastered!'; return o; }
     if (!st.done) { o.title = 'Not quite'; o.note = strip(h).replace(/^Not quite\. /, '').replace(' Tap Hint if you are stuck.', ''); }
     else { o.title = /Time is up/.test(h) ? 'Time is up' : m === 'test' ? 'Not this time' : 'Let’s look at it'; o.answer = pw(String(p.show)); if (m !== 'test' && m !== 'rapid') o.sol = solution(p); if (/Too fast/.test(h)) o.note = 'Too fast. Quick misses cost double.'; if (/warm start/.test(h)) o.note = 'Warm start: no RP lost.'; }
-    if (m !== 'test' && m !== 'pre') try { o.why = strip(whyWrong(p, st.typed == null ? null : [].concat(st.typed)) || ''); } catch (e) {} if (!o.why && p.type !== 'choice' && st.typed != null && m !== 'test') try { o.why = strip(whyWrong(p, st.typed) || ''); } catch (e) {}
+    if (m !== 'test' && m !== 'pre') try { o.why = flat(whyWrong(p, st.typed == null ? null : [].concat(st.typed)) || ''); } catch (e) {} if (!o.why && p.type !== 'choice' && st.typed != null && m !== 'test') try { o.why = flat(whyWrong(p, st.typed) || ''); } catch (e) {}
     return o;
   }
-  function pack(v) { v.toasts = out.toasts; v.sounds = out.sounds; v.celeb = out.celeb; out = { toasts: [], sounds: [], celeb: null }; return JSON.stringify(v); }
+  /* one sound at a time: the biggest one. The rank sound waits for him to land. */
+  var LOUD = { rank: 6, badge: 5, mission: 4, end: 3, good: 2, bad: 2, tick: 1 };
+  function loudest(L, c) { var b = null; L.forEach(function (k) { if (c && LOUD[k] > 3) return; if (!b || (LOUD[k] || 0) > (LOUD[b] || 0)) b = k; }); return b ? [b] : []; }
+  function pack(v) { v.toasts = out.toasts; v.sounds = loudest(out.sounds, out.celeb); v.celeb = out.celeb; out = { toasts: [], sounds: [], celeb: null }; return JSON.stringify(v); }
   function fresh() { seq++; fb = null; }
   function result(kind, o) { o.kind = kind; o.rows = o.rows || []; o.unit = o.unit || 0; o.topic = o.topic || ''; o.again = o.again || ''; o.good = !!o.good; ['big', 'title', 'text'].forEach(function (k) { o[k] = o[k] == null ? '' : String(o[k]); }); res = o; }
   testResults = function (u, r) { st.screen = 'results'; var L = S.tests[u.n].lastRes || {};
     result('test', { good: r.passed, big: Math.round(r.pct * 100) + '%', title: r.passed ? (r.pct === 1 ? 'Perfect score' : 'Unit complete') : 'Not yet', text: r.right + ' of ' + r.tot + ' right. 80% passes.', rp: r.rp || 0, unlocks: names(r.fresh), prizes: prizes(r.fresh || []), pct: Math.round(r.pct * 100), unit: u.n, note: r.passed ? (r.missed.length ? 'Practice the missed topics, then go for 100%.' : '') : 'Get 4 of 5 right on each marked topic. Then take it again tomorrow.', rows: u.topics.map(function (t) { var a = L[t[0]] || []; return { id: t[0], name: t[1], ok: a.every(Boolean), text: a.filter(Boolean).length + ' of ' + a.length }; }) }); };
+  S8.ends = function (R, old) { st.screen = 'results'; var L = S8.rows(R), pc = Math.round(100 * R.r / R.t), up = old ? pc - Math.round(100 * old.r / old.t) : 0; sfx(pc >= 80 ? 'rank' : 'end'); checkBadges();
+    result('ftest', { good: pc >= 80, big: pc + '%', title: S8.title(R), text: R.r + ' of ' + R.t + ' right' + (old ? up > 0 ? ', up ' + up + ' points' : up < 0 ? ', down ' + -up + ' points' : ', the same as last time' : ''), pct: pc, rows: L.map(function (x) { return { id: x.miss[0] || x.u.topics[0][0], name: x.u.name, ok: x.ok, text: x.r + ' of ' + x.t }; }) }); };
   masteredScreen = function (id) { var u = unitOfTopic(id), left = u.topics.filter(function (t) { return !topicMastered(t[0]); }), T0 = S.tests[u.n]; st.screen = 'mastered'; st.mode = null; sfx('mission');
     result('mastered', { good: true, big: '', title: tname(id), text: left.length ? (u.topics.length - left.length) + ' of ' + u.topics.length + ' topics mastered in ' + unitLabel(u.n) + '.' : 'Every topic in this unit is mastered.', rp: Math.round(topicBudget(id)), unit: u.n, topic: left.length ? left[0][0] : '', again: left.length ? 'Next: ' + left[0][1] : (T0 && T0.passed ? '' : 'Take the unit test') }); };
   finishLesson = function () { var F = S.gapFix; if (F && F.id === st.lesson.id) { S.lessons[F.id] = S.lessons[F.id] || today(); save(); if (F.from === F.id) { gapBack(); return; } st.mode = null; sfx('mission'); var fresh = !(T(F.from).gapGoal || topicMastered(F.from)); gapGrant();
@@ -117,7 +127,7 @@ var NAT = (function () {
       res = null; fresh(); st.mode = null; st.screen = 'home'; st.p = null; st.justMastered = null; st.focusBack = null; st.sess = { c: 0, t: 0, streak: 0, rp: 0 };
       if (mode === 'practice') { var u = arg === 'mix' ? U(arg2) : unitOfTopic(arg); st.unit = u.n; st.topic = arg; if (arg !== 'mix') S.last = { unit: u.n, topic: arg }; save(); st.screen = 'practice'; newProblem(); }
       else if (mode === 'lesson') { st.unit = unitOfTopic(arg).n; startLesson(arg); }
-      else if (mode === 'test') { st.unit = +arg; startTest(); }
+      else if (mode === 'test') { st.unit = +arg; startTest(); } else if (mode === 'ftest') S8.start();
       else if (mode === 'warm') startWarm(); else if (mode === 'review') startReview(); else if (mode === 'mist') startMist(); else if (mode === 'mystery') mysteryStart();
       else if (mode === 'boss') startQR('boss');
       else if (mode === 't10') t10Start(); else if (mode === 't10more') t10Start(true); else if (mode === 'gap') gapStart(arg); else if (mode === 'gapfix') gapFix(); else if (mode === 'gapback') gapBack();
@@ -134,6 +144,7 @@ var NAT = (function () {
     _ln: function () { if (LN.L.done) LN.finish(); else sfx(LN.L.mk === 'bad' ? 'bad' : 'tick'); return view(); },
     choose: function (i) { if (st.done) return view(); fb = null; st.typed = st.p && st.p.whys ? st.p.choices[i] : null; if (st.mode === 'gap') return gapTake(st.p.choices[i] === st.p.a); if (st.mode === 'pre') { preAnswer({ dataset: { choice: String(i) } }); fresh(); } else grade(st.p.choices[i] === st.p.a, i); return view(); },
     hint: function () { if (!st.done) { st.hintLevel++; fb = null; } return view(); },
+    multi: function (t) { if (st.done || !st.p || st.p.type !== 'multi') return view(); fb = null; S8.check(JSON.parse(t)); return view(); },
     drag: function (t) { if (st.done || !st.p || st.p.type !== 'drag') return view(); fb = null; DG.check(JSON.parse(t)); return view(); },
     skip: function () { if (st.mode === 'gap') { if (!st.done) { st.done = true; out.sounds.push('tick'); gapMark(false, true); fresh(); } return view(); } if (st.mode === 'pre' && !st.done) { st.done = true; preMark(S.pre, st.p.topic, false, true); save(); preAsk(); fresh(); } return view(); },
     timeUp: function () { if (st.mode === 'rapid') endRun(); else if (st.mode === 'boss' && !st.done) gradeQR(false, null, true); return view(); },
@@ -144,17 +155,19 @@ var NAT = (function () {
       else newProblem(); return view(); },
     step: function (all) { st.lesson.shown = all ? exTotal(st.lesson.ex) : Math.min(exTotal(st.lesson.ex), st.lesson.shown + 1); return view(); },
     example: function () { st.lesson.ex = lessonExample(st.lesson.id); st.lesson.shown = 0; return view(); },
-    leave: function () { S.gapC = null; if (st.mode === 'lesson') S.gapFix = null; res = null; fb = null; if (st.mode === 'rapid') { st.run = null; } st.mode = null; st.screen = 'home'; st.p = null; save(); return pack({ screen: 'none' }); },
+    leave: function () { S.gapC = null; if (st.mode === 'lesson') S.gapFix = null; res = null; fb = null; if (st.mode === 'rapid') { st.run = null; } st.mode = null; st.screen = 'home'; st.p = null; S8.settle(); save(); return pack({ screen: 'none' }); },
     word: function (w) { var k = String(w).toLowerCase(), g = GLOSS[k] || GLOSS[k.replace(/s$/, '')] || GLOSS[k.replace(/es$/, '')], e = GLOSS_ES[k] || GLOSS_ES[k.replace(/s$/, '')] || GLOSS_ES[k.replace(/es$/, '')]; return JSON.stringify({ def: g || '', es: e ? e[0] : '', esDef: e ? e[1] : '' }); },
     words: function () { return JSON.stringify(GKEYS); },
 
-    home: function () { try { applyShields(); checkMissions(); } catch (e) {} var rp = rpNow(), r = rankInfo(rp), l = null, d = D(), w = weekNow(), se = seaNow(), lv = seaLevel(seaXP(se)), cs = curSeason();
+    /* the four formulas a grade 8 test hands out */
+    forms: function () { return JSON.stringify(S8.forms().map(function (f) { return { name: f[0], text: f[1], pic: f[2] }; })); },
+    home: function () { try { if (st.mode === null) S8.settle(); applyShields(); checkMissions(); } catch (e) {} var rp = rpNow(), r = rankInfo(rp), l = null, d = D(), w = weekNow(), se = seaNow(), lv = seaLevel(seaXP(se)), cs = curSeason();
       if (S.last && !topicMastered(S.last.topic)) l = S.last; var nx = null; if (!l) { var H = (S.preHist || []).length && preNextTopic(); if (H) l = { unit: H.unit, topic: H.topic }; else for (var i = 0; i < UNITS.length && !l; i++) for (var j = 0; j < UNITS[i].topics.length; j++) if (!topicMastered(UNITS[i].topics[j][0])) { l = { unit: UNITS[i].n, topic: UNITS[i].topics[j][0] }; break; } }
       return pack({ name: S.name || '', hello: greeting(), rp: rp, rank: S.master ? 'Master of 8th Grade' : r.full, img: rankImg(), lo: r.lo, hi: r.hi || rp, nextRank: r.next || '', title: strip(lookItem('title')[1]), stamp: S.look.stamp && S.look.stamp !== 'none' ? 'st_' + S.look.stamp : '', t10: (function () { var s = t10Now(); return { have: s ? s.res.length : 0, of: s ? s.q.length : T10_N, done: !!(s && s.done) }; })(), streak: dayStreak(), shields: S.shields || 0, warm: warmDone(), started: totalSolved() > 0,
         go: l ? { topic: l.topic, unit: l.unit, name: tname(l.topic), label: unitLabel(l.unit), first: totalSolved() === 0 } : null, pre: S.pre ? 1 : (S.preHist || []).length ? 0 : 2,
         missions: todaysMissions().map(function (m) { return { id: m.id, text: m.txt, have: Math.min(m.val(d), m.goal), of: m.goal }; }), weekly: { name: w.c.name, text: w.c.txt, have: w.v, of: w.c.goal },
         mistakes: mistTotal(), review: rvPool().due.length + rvPool().weak.length, canReview: rvPick().length > 0 && totalSolved() >= 10, mystery: mysteryState() || '', boss: { name: bossNow().name, color: bossNow().col, beat: !!S.bosses[bossNow().wk], unit: bossNow().unit },
-        season: { name: se.name, color: SEA_COL[se.idx], level: lv, xp: seaXP(se) - seaNeed(lv), need: SEA_STEP }, pass: cs && seasonStateOf(cs) === 'active' ? { id: cs.id, name: cs.name, emoji: cs.emoji, have: Math.min(seasonTasks(cs.id), 15), of: 15 } : null, best: S.stats.rapidBest || 0, world: S.last && WorldArt.P[S.last.unit] ? S.last.unit : l && WorldArt.P[l.unit] ? l.unit : 1 }); },
+        season: { name: se.name, color: SEA_COL[se.idx], level: lv, xp: seaXP(se) - seaNeed(lv), need: SEA_STEP }, pass: cs && seasonStateOf(cs) === 'active' ? { id: cs.id, name: cs.name, emoji: cs.emoji, have: Math.min(seasonTasks(cs.id), 15), of: 15 } : null, best: S.stats.rapidBest || 0, ftest: { ready: S8.ready(), sub: S8.sub(), going: S8.going(), last: S8.hist()[0] ? Math.round(100 * S8.hist()[0].r / S8.hist()[0].t) : -1 }, world: S.last && WorldArt.P[S.last.unit] ? S.last.unit : l && WorldArt.P[l.unit] ? l.unit : 1 }); },
     /* Worlds: every unit is a place. The website and the app draw the very same shapes (WorldArt) */
     worlds: function () { var F = { 1: 'Solving equations', 4: 'Linear equations' }; return JSON.stringify(Object.keys(WorldArt.P).map(function (n) { var p = WorldArt.P[n]; return { n: +n, name: p.name, long: F[n] || p.name, band: p.band, sky: p.sky, hill: p.hill }; }).concat(PageArt.P.map(function (p, k) { return { n: -1 - k, name: p.name, long: p.name, band: p.band, sky: p.sky, hill: p.hill }; }))); },     // below zero: Reading's book worlds
     scene: function (n, box, th) { n = +n; var A = n < 0 ? PageArt : WorldArt; if (n < 0) n = -1 - n; var b = JSON.parse(box), t = th ? JSON.parse(th) : null, old = A.P[n], s; if (!old) return '';
@@ -165,7 +178,7 @@ var NAT = (function () {
       return JSON.stringify({ base: s.base, list: WorldArt.pack(s.list), atom: s.atom }); },
     map: function (w, h, rows) { var M = WorldArt.map(+w, +h, JSON.parse(rows)); return JSON.stringify({ base: M.base, list: WorldArt.pack(M.list), atom: M.atom }); },
     icons: function () { var o = {}; Object.keys(WorldArt.ICON).forEach(function (k) { o[k] = WorldArt.pack(WorldArt.icon(k, '@a', '@b')); }); return JSON.stringify(o); },
-    units: function () { return JSON.stringify(UNITS.map(function (u) { var t = S.tests[u.n], m = um(u.n); return { n: u.n, label: unitLabel(u.n), name: u.name, color: m[0], glyph: m[1], mastered: u.topics.filter(function (x) { return topicMastered(x[0]); }).length, passed: !!(t && t.passed), perfect: !!(t && t.perfect), best: t ? Math.round((t.best || 0) * 100) : 0, ready: u.topics.every(function (x) { return topicMastered(x[0]); }) || !!(t && t.passed), testing: !!(S.testing && S.testing.unit === u.n), test: u.topics.length * TEST_PER_TOPIC, wait: !!(t && !t.passed && t.last === today()), flags: flaggedIn(u).length,
+    units: function () { if (st.mode === null) S8.settle(); return JSON.stringify(UNITS.map(function (u) { var t = S.tests[u.n], m = um(u.n); return { n: u.n, label: unitLabel(u.n), name: u.name, color: m[0], glyph: m[1], mastered: u.topics.filter(function (x) { return topicMastered(x[0]); }).length, passed: !!(t && t.passed), perfect: !!(t && t.perfect), best: t ? Math.round((t.best || 0) * 100) : 0, ready: u.topics.every(function (x) { return topicMastered(x[0]); }) || !!(t && t.passed), testing: !!(S.testing && S.testing.unit === u.n), test: u.topics.length * TEST_PER_TOPIC, wait: !!(t && !t.passed && t.last === today()), flags: flaggedIn(u).length,
       topics: u.topics.map(function (x) { var id = x[0]; return { id: id, name: x[1], mastered: topicMastered(id), have: Math.min(goalRight(id), goalOf(id)[0]), need: goalOf(id)[0], flag: !!T(id).flag, right: T(id).c, lesson: !!S.lessons[id] }; }) }; })); },
     stats: function () { var days = S.days || {}, wk = [], now = new Date(); for (var i = 6; i >= 0; i--) { var d = new Date(now); d.setDate(d.getDate() - i); wk.push({ d: ['S', 'M', 'T', 'W', 'T', 'F', 'S'][d.getDay()], n: days[dayKey(d)] || 0, today: i === 0 }); }
       var c = {}; Object.keys(days).forEach(function (k) { c[k] = days[k]; });

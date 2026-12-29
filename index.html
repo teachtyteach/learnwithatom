@@ -279,7 +279,7 @@
 .sheet .xcard .xrar[data-r=uncommon]{color:#46d17f}.sheet .xcard .xrar[data-r=rare]{color:#4aa3ff}.sheet .xcard .xrar[data-r=epic]{color:#b86bff}.sheet .xcard .xrar[data-r=legendary]{color:#ffbf45}.sheet .xcard .xrar[data-r=limited]{color:#ff5fa8}
 </style>
 <style id="lookCss"></style>
-<meta name="atom-build" content="f4c499e0e7"><!--ATOM-GEAR--><script>/* Season pass gear, second take (Dec 2026). Drawn on Atom's head itself: 0,0 is the middle of his face, his head runs -37 to 37.
+<meta name="atom-build" content="ab4a8eb1f4"><!--ATOM-GEAR--><script>/* Season pass gear, second take (Dec 2026). Drawn on Atom's head itself: 0,0 is the middle of his face, his head runs -37 to 37.
    Eyes sit near (-16,0) and (16,0). Anything with opacity under .45 is a glow and gets no outline. */
 var NEWG = (function () {
   var lg = function (id, a, st) { return '<linearGradient id="' + id + '" ' + (a || 'x1="0" y1="0" x2="0" y2="1"') + '>' + st.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"' + (s[2] != null ? ' stop-opacity="' + s[2] + '"' : '') + '/>'; }).join('') + '</linearGradient>'; };
@@ -2911,6 +2911,10 @@ html.wdoors .mrow.r{--c:#ff9a4d}html.wdoors .mrow.m{--c:#ffd34d}html.wdoors .mro
 html.wdoors{--serif:var(--display)!important;--sans:var(--body)!important}html.wdoors :is(.bdgd,#bdgDlg,.sheet,.shd,.as-sheet) :is(h2,h3,b){font-family:var(--body)}html.wdoors #bdgDlg h2{font:900 30px/1 var(--display)!important}
 html.dwide .dt b{font-size:clamp(36px,5.200vw,88px)}html.dwide .dr .dgo{right:142px}html.dwide .dr .dt{right:240px}
 html .welcome input[type=text]::placeholder{color:#aab3ea!important;opacity:1!important;-webkit-text-fill-color:#aab3ea!important}
+.dm .dt small{white-space:normal;max-height:1.2em;text-overflow:clip}.dm .dt small span{display:inline-block;white-space:nowrap}
+.dstk{display:flex;align-items:center;gap:14px;padding:12px 16px;margin:0 0 12px;border-radius:20px;background:color-mix(in srgb,var(--ink) 9%,transparent)}.dstk svg{width:30px;height:36px;flex:none}.dstk b{display:block;font:800 18px/1.2 var(--body)}.dstk small{display:block;font-size:14px;line-height:1.3;opacity:.85}
+.xtag{font-size:11.5px!important}
+
 </style><script>/* ===================== Worlds (Dec 28 2026): every unit is a place built out of its math =====================
    WorldArt.scene(unit, box) gives a plain list of shapes. The website turns it into SVG, the iPhone app draws the same list.
    box: { w, h, top, ground, fx, fy, s }  top = under the title, ground = where the hills start
@@ -3153,7 +3157,7 @@ var PageArt = (function () {
 
   function words() {
     var b = book(), n = unit(), rr = $('rank-read').textContent.trim(), rm = $('rank-math').textContent.trim(), s = +$('stkN').textContent || 0, no = /^Not/;
-    D.querySelector('.dr small').textContent = b ? b.title : no.test(rr) ? 'Pick a story' : rr; D.querySelector('.dm small').textContent = no.test(rm) ? 'Start anywhere' : W.P[n].name + '. ' + rm; D.querySelector('.dday span').textContent = s + ' day' + (s === 1 ? '' : 's'); D.querySelector('.dday').setAttribute('aria-label', s + ' day streak. Open today');
+    D.querySelector('.dr small').textContent = b ? b.title : no.test(rr) ? 'Pick a story' : rr; D.querySelector('.dm small').innerHTML = no.test(rm) ? '<span>Start anywhere</span>' : '<span>' + W.P[n].name + '.</span> <span>' + rm + '</span>'; D.querySelector('.dday span').textContent = s + ' day' + (s === 1 ? '' : 's'); D.querySelector('.dday').setAttribute('aria-label', s + ' day streak. Open today');
     var left = document.querySelectorAll('#mList .mrow:not(.done)').length, t = D.querySelector('.ddock [data-d=today]'), e = t.querySelector('em'); if (left && !e) { e = document.createElement('em'); t.appendChild(e); } if (e) { if (left) e.textContent = left; else e.remove(); }
   }
   var last = '';
@@ -3174,7 +3178,7 @@ var PageArt = (function () {
     nodes.forEach(function (n) { if (!n) return; var mark = document.createComment('lent'); n.parentNode.replaceChild(mark, n); lent.push([n, mark]); s.lastChild.appendChild(n); }); document.body.appendChild(c); document.body.appendChild(s); sheet = { s: s, c: c, lent: lent }; c.onclick = shut; s.querySelector('.wx').onclick = shut;
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
-  D.addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (!b) return; var k = b.dataset.d; if (k === 'locker') $('czBtn').click(); else if (k === 'today') open('Today', [wrap.querySelector('.missions'), wrap.querySelector('.facts')]); else if (k === 'badge') $('bdgBtn').click(); else open('More', [wrap.querySelector('footer')]); });
+  D.addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (!b) return; var k = b.dataset.d; if (k === 'locker') $('czBtn').click(); else if (k === 'today') { open('Today', [wrap.querySelector('.missions'), wrap.querySelector('.facts')]); var sn = +$('stkN').textContent || 0, sk = document.createElement('div'); sk.className = 'dstk'; sk.innerHTML = FL + '<span><b>' + (sn ? sn + ' day streak' : 'Start a streak') + '</b><small></small></span>'; sk.querySelector('small').textContent = sn || /done/i.test($('stkSub').textContent) ? $('stkSub').textContent : 'Do Reading and Math on the same day.'; sheet.s.lastChild.prepend(sk); } else if (k === 'badge') $('bdgBtn').click(); else open('More', [wrap.querySelector('footer')]); });
 
   words(); draw(); var t = 0, again = function () { cancelAnimationFrame(t); t = requestAnimationFrame(function () { words(); draw(); }); };
   addEventListener('resize', again); addEventListener('focus', again); addEventListener('pageshow', again); addEventListener('storage', again); [$('rank-read'), $('rank-math'), $('stkN'), $('mList')].forEach(function (n) { if (n) new MutationObserver(again).observe(n, { childList: true, characterData: true, subtree: true }); }); setTimeout(again, 700);
@@ -3466,6 +3470,9 @@ html.as-read #shelf .shelfbar{margin:8px 0 10px}html.as-wide.as-read #shelfGrid{
 
   /* ---- fit the screen ---- */
   var typing = function () { var a = document.activeElement; return !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/checkbox|radio|range|file|button/.test(a.type) && a.inputMode !== 'none'; };
+  /* a long topic name gets smaller, then goes to two lines. It is never cut off. */
+  function name1(b) { var e = $('.ahead .ah1,.ahead h1,.bar .tn', b); if (!e) return; e.style.cssText = ''; var z = [21, 19, 17.5], i = 0; while (e.scrollWidth > e.clientWidth + 1 && i < z.length) e.style.setProperty('font-size', z[i++] + 'px', 'important');
+    if (e.scrollWidth > e.clientWidth + 1) { e.style.setProperty('white-space', 'normal', 'important'); e.style.setProperty('line-height', '1.1', 'important'); } }
   function fit() {
     var b = box(); if (!b) return;
     if (page === 'math' && $('.wown', b)) { b.style.zoom = ''; R.style.setProperty('--asz', 1); R.classList.remove('as-tight', 'as-long', 'as-min'); R.classList.add('as-lock'); return; }
@@ -3473,11 +3480,13 @@ html.as-read #shelf .shelfbar{margin:8px 0 10px}html.as-wide.as-read #shelfGrid{
     var Z = function (v) { b.style.zoom = v; R.style.setProperty('--asz', v || 1); };
     var H = window.innerHeight, y = window.scrollY, over = function () { return document.scrollingElement.scrollHeight > H + 1; };
     R.classList.remove('as-lock', 'as-tight', 'as-long', 'as-min'); Z('');
+    if (page === 'math') name1(b); var pic = page === 'math' && $('.qcard .vis svg', b); if (pic) pic.style.maxHeight = '';
     if (over()) { R.classList.add('as-tight');
       for (var i = 0, z = H < 700 ? [.94, .88, .82] : [.94, .88]; i < z.length && over(); i++) Z(z[i]);
       if (over() && page === 'home') { R.classList.add('as-min'); Z(''); for (i = 0; i < z.length && over(); i++) Z(z[i]); }   // drop the three small facts first
-      if (over()) { Z(''); R.classList.add('as-long'); } }
-    else if (window.innerWidth >= 800 && H >= 900 && !typing()) { Z(1.18); if (over() || document.scrollingElement.scrollWidth > window.innerWidth) Z(''); }   // iPad: use the room
+      if (over()) { Z(''); R.classList.add('as-long'); }
+      else if (pic && !b.style.zoom) { var h0 = pic.getBoundingClientRect().height, k = [1.8, 1.6, 1.4, 1.25, 1.12]; for (i = 0; i < k.length; i++) { pic.style.maxHeight = Math.min(340, h0 * k[i]) + 'px'; if (!over()) break; pic.style.maxHeight = ''; } } }   // a graph takes the room that is left
+    else if (window.innerWidth >= 700 && H >= 900 && !typing()) { Z(1.18); if (over() || document.scrollingElement.scrollWidth > window.innerWidth) Z(''); }   // iPad: use the room
     if (!over()) { if (!typing()) { R.classList.add('as-lock'); if (y) window.scrollTo(0, 0); } }
     else if (y !== window.scrollY) window.scrollTo(0, y);
   }

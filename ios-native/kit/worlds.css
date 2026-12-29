@@ -119,6 +119,7 @@ html.as-math .toast{top:calc(10px + env(safe-area-inset-top))!important;bottom:a
 html.as-rail body #tabbar{background:var(--w-night)!important;border-radius:28px;width:calc(var(--rr) - 8px)!important;right:4px!important;bottom:auto!important;padding:8px 0!important;top:168px!important}html.as-rail-l body #tabbar{right:auto!important;left:4px!important;width:calc(var(--rl) - 8px)!important}
 .wmap h1{color:#fff!important}.wmap .wpill{color:#fff!important}
 .wband.cur>span.lg{font-size:20px!important}
+@media (max-width:374px){.wown .wseg button{font-size:13px;padding:0 5px}.wseg{gap:4px}}
 @media (max-width:359px){.wown .wseg button{font-size:13px;padding:0 5px}.wseg{gap:4px}.wrank .wbar{width:74px}.whome .wday{padding:0 11px 0 8px;font-size:16px}}
 @media (max-height:600px) and (max-width:700px){.wme{gap:6px}.wme .wuh{margin-bottom:-22px}.wown .wn{padding:7px 12px;gap:3px}.wown .wn b{font-size:27px}.wown .wn span{font-size:14px}.wdays{min-height:84px;padding:8px 12px}.wut span{height:30px;font-size:16px}.wown .wpill.big{min-height:42px;font-size:14.500px}}
 /* a phone on its side: the tabs stand on the left, long screens scroll */

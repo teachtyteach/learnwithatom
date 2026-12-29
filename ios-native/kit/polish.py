@@ -341,7 +341,7 @@ def worlds(app, t):   # every unit is a place built out of its math (worlds-scen
     t = re.sub(r'<!--ATOM-WORLDS-->.*?<!--/ATOM-WORLDS-->\n?', '', t, flags=re.S)
     if app != 'math': return t
     t = rep(t, 'window.__rw={openSheet,closeSheet};', 'window.__rw={openSheet,closeSheet,gridHTML,tryOn,endTry,seenAdd,newIn,GROUPS};', 'locker doors') if 'gridHTML,tryOn,endTry' not in t else t
-    t = t.replace("const WHATS_VER='2026-12-27a'", "const WHATS_VER='2026-12-28a'")
+    t = re.sub(r"const WHATS_VER='2026-12-2\d[a-z]'", "const WHATS_VER='2026-12-28b'", t)
     t = t.replace("'Passed '+Math.round(t.best||0)+'%'", "'Passed '+Math.round((t.best||0)*100)+'%'")   # the report said 1% for a perfect test
     k = t.rindex('</body>')
     return t[:k] + '<!--ATOM-WORLDS--><style>' + R(f'{KIT}/worlds.css') + R(f'{KIT}/worlds-rest.css') + '</style><script>' + R(f'{KIT}/worlds-scene.js') + R(f'{KIT}/worlds-icons.js') + '</script><script>' + R(f'{KIT}/worlds.js') + '</script><!--/ATOM-WORLDS-->\n' + t[k:]
@@ -359,6 +359,16 @@ def typeface(t):   # Reading's own rules name Georgia and system-ui in a hundred
             seen.add((x, d)); out.append((d, x))
     f = lambda x: 'html.wpages ' + (x if not x.startswith('body') else x)
     return ''.join('%s{font-family:var(--%s)%s}' % (','.join(f(x) for d, x in out if d == k), k, ';font-weight:900;letter-spacing:-.01em' if k == 'display' else '') for k in ('body', 'display'))
+
+def std8(app, t):
+    """Atom Math: the grade 8 standards pack (new problem kinds, Select all, the Practice Test). Goes right after the LINES block."""
+    if app != 'math': return t
+    a = t.find('/*STD8*/')
+    if a >= 0:
+        e = '/*END-SOUND8*/\n' if '/*END-SOUND8*/' in t else '/*END-STD8*/\n'; b = t.index(e, a) + len(e); t = t[:a] + t[b:]
+    k = t.index('/*END-LINES*/\n') + len('/*END-LINES*/\n')
+    return t[:k] + '/*STD8*/\n' + R(f'{KIT}/std8.js') + R(f'{KIT}/sound8.js') + t[k:]   # sound8: one sound at a time, and reading out loud done right
+
 
 def pages(app, t):   # Reading: every book is a place (pages-scene.js draws them, pages.js has the screens, inside Reading's own code)
     if app != 'read': return t
@@ -389,6 +399,7 @@ def main(site):
     rt = R(f'{site}/read/index.html'); a = rt.index('/* Atom Locker'); locker = rt[a:rt.index('</script>', a)]
     for app, f, fn in (('home', 'index.html', home), ('math', 'math/index.html', math), ('read', 'read/index.html', read)):
         p = f'{site}/{f}'; old = R(p); t = gear2.patch(app, fn(common(gear2.before(old), app, gear, locker)), BAD)
+        t = std8(app, t)
         t = doors(app, pages(app, worlds(app, scenes(boost(app, alive(app, tidy(app, wow(app, loader(app, t)))))))))
         # the app layout: only wakes up inside the iPhone/iPad app
         t = t.replace('Quick Play', 'Speed Run')   # one name for the 60 second game, the one on the home screen
@@ -402,7 +413,7 @@ def main(site):
         if t != old: W(p, t); print(app, m[1], '->', new)
     W(f'{site}/version.json', json.dumps(V) + '\n')
     W(f'{site}/sw.js', sw('learnwithatom.org main page', 'atom-home-fast1', 'atom-home-', '/', ['/archivo.woff2', '/atom-rocket.png', '/atom-rocket.webp', '/atom-rocket-body.webp', '/atom-head-c.webp', '/atom-head-b.webp', '/manifest.json'], r' || /^\/(read|math)(\/|$)/.test(u.pathname)'))
-    W(f'{site}/math/launch-pad-sw.js', sw('Atom Math', 'lpm-fast1', 'lpm-', '/math/', ['spanish.js?v=3', 'launch-pad-manifest.json', 'lpm-icon-192.png', '/atom-rocket.webp', '/archivo.woff2', '/space-bg.webp', '/atom-head-c.webp', '/atom-head-b.webp']))
+    W(f'{site}/math/launch-pad-sw.js', sw('Atom Math', 'lpm-fast1', 'lpm-', '/math/', ['spanish.js?v=4', 'launch-pad-manifest.json', 'lpm-icon-192.png', '/atom-rocket.webp', '/archivo.woff2', '/space-bg.webp', '/atom-head-c.webp', '/atom-head-b.webp']))
     s = R(f'{site}/read/sw.js'); s = re.sub(r'const CACHE = "[^"]*"', f'const CACHE = "{V["read"]}"', s)
     s = s.replace('"atom-head.webp", ', '"/atom-head-c.webp", "/atom-head-b.webp", ')
     if '/archivo.woff2' not in s: s = s.replace('const ASSETS = [', 'const ASSETS = ["/archivo.woff2", ', 1)

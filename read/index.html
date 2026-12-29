@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><script>try{document.documentElement.style.background=localStorage.getItem('atom:load:read').split('|')[0]}catch(e){}</script>
 <meta name="atom-app" content="1">
-<meta name="atom-build" content="atom-v247-kd70a2b"><!-- keep the same as CACHE in sw.js -->
+<meta name="atom-build" content="atom-v252-kf96006"><!-- keep the same as CACHE in sw.js -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atom</title>
 <meta name="description" content="Atom is a free speed reader. Words show up one at a time so your eyes stay still. No account, no ads, works offline. Made for STEM Launch.">
@@ -7190,17 +7190,21 @@ function applyExtras() {
 }
 /* reward sounds, made in code */
 let actx = null;
-function audioInit() { try { if (!actx) { const A = window.AudioContext || window.webkitAudioContext; if (A) actx = new A(); } if (actx && actx.state === "suspended") actx.resume(); } catch (e) {} }
+function audioInit() { try { if (!actx) { const A = window.AudioContext || window.webkitAudioContext; if (A) actx = new A(); } if (actx && actx.state !== "running") actx.resume().catch(() => {}); } catch (e) {} }
+let chAt = 0, chVol = 1;   // when the last win chime started, and how loud
 document.addEventListener("pointerdown", audioInit, { passive: true });
-function tone(f, t, d, type, g) { const o = actx.createOscillator(), v = actx.createGain(); o.type = type; o.frequency.value = f; o.connect(v); v.connect(actx.destination); v.gain.setValueAtTime(0.0001, t); v.gain.linearRampToValueAtTime(g, t + .01); v.gain.exponentialRampToValueAtTime(.0001, t + d); o.start(t); o.stop(t + d + .05); }
+function tone(f, t, d, type, g) { const o = actx.createOscillator(), v = actx.createGain(); o.type = type; o.frequency.value = f; o.connect(v); v.connect(actx.destination); v.gain.setValueAtTime(0.0001, t); v.gain.linearRampToValueAtTime(g * chVol, t + .01); v.gain.exponentialRampToValueAtTime(.0001, t + d); o.start(t); o.stop(t + d + .05); }
 function chime(kind) {
   try {
+    const own = !kind; if (own && settings.sfx === false) return;   // Reward sounds off means off
     kind = kind || xGet("chime"); if (!kind || !actx) return; audioInit(); const t = actx.currentTime + .02;
+    if (own) chAt = performance.now(); chVol = Math.max(0, Math.min(2, (settings.sfxVol ?? 50) / 50));
     if (kind === "bell") { tone(880, t, 1.1, "sine", .18); tone(1320, t, .8, "sine", .1); tone(1760, t, .5, "sine", .05); }
     else if (kind === "blip") [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .07, .12, "square", .06));
     else if (SPCH[kind]) SPCH[kind](t);
     else if (kind === "harp") [392, 494, 587, 784, 988].forEach((f, i) => tone(f, t + i * .09, .7, "triangle", .14));
   } catch (e) {}
+  chVol = 1;
 }
 const XGROUPS = [
   { id: "look", name: "Looks", sub: "Wallpapers, covers, titles, frames", ic: "look", keys: ["bd", "wfx", "bm", "cov", "bar", "stat", "title", "nflair", "pframe", "stamp", "plate"] },
@@ -8592,9 +8596,12 @@ function openQuests() {
   $("#qDlg").showModal();
 }
 /* ---------- sounds made in code ---------- */
+const SFXP = { legend: 6, level: 5, badge: 4, goal: 3, box: 3, quest: 2, tap: 1 }; let sfxNow = { p: 0, t: 0 };
 function sfx(kind) {
   try {
     if (settings.sfx === false || !actx) return; audioInit();
+    const nowT = performance.now(); if (nowT - chAt < 1500) return;   // the student's own win chime is already playing
+    if (nowT < sfxNow.t && (SFXP[kind] || 1) <= sfxNow.p) return; sfxNow = { p: SFXP[kind] || 1, t: nowT + (kind === "tap" ? 40 : 450) };
     const t = actx.currentTime + .02, v = Math.max(0, Math.min(1, (settings.sfxVol ?? 50) / 100)) * 0.22, T = (f, at, d, ty, g) => tone(f, t + at, d, ty, v * g);
     if (kind === "level") { [523, 659, 784, 1047].forEach((f, i) => T(f, i * .09, .35, "triangle", 1)); T(1568, .38, .5, "sine", .5); }
     else if (kind === "quest") { T(784, 0, .16, "sine", .9); T(1175, .1, .28, "sine", .8); }
@@ -13640,6 +13647,7 @@ html.wpages .toast{top:calc(10px + env(safe-area-inset-top))!important;bottom:au
 html.as-rail body #tabbar{background:var(--w-night)!important;border-radius:28px;width:calc(var(--rr) - 8px)!important;right:4px!important;bottom:auto!important;padding:8px 0!important;top:168px!important}html.as-rail-l body #tabbar{right:auto!important;left:4px!important;width:calc(var(--rl) - 8px)!important}
 .wmap h1{color:#fff!important}.wmap .wpill{color:#fff!important}
 .wband.cur>span.lg{font-size:20px!important}
+@media (max-width:374px){.wown .wseg button{font-size:13px;padding:0 5px}.wseg{gap:4px}}
 @media (max-width:359px){.wown .wseg button{font-size:13px;padding:0 5px}.wseg{gap:4px}.wrank .wbar{width:74px}.whome .wday{padding:0 11px 0 8px;font-size:16px}}
 @media (max-height:600px) and (max-width:700px){.wme{gap:6px}.wme .wuh{margin-bottom:-22px}.wown .wn{padding:7px 12px;gap:3px}.wown .wn b{font-size:27px}.wown .wn span{font-size:14px}.wdays{min-height:84px;padding:8px 12px}.wut span{height:30px;font-size:16px}.wown .wpill.big{min-height:42px;font-size:14.500px}}
 /* a phone on its side: the tabs stand on the left, long screens scroll */
@@ -13711,6 +13719,9 @@ html.wpages .wgrid .xcard.locked{opacity:1!important;filter:none!important}html.
 @media (max-width:360px){html.wpages #rewards>header #rdNewBar :is(b,.pls){display:none}}
 @media (max-height:600px) and (max-width:700px){html.wpages .wme .wuh{margin-bottom:-4px!important}html.wpages .wme .wmr h1{font-size:30px!important}}
 @media (max-width:360px){html.wpages #rewards>header h1{font-size:18px!important;letter-spacing:-.02em}html.wpages #rewards>header #rdNewBar button{padding:6px 9px!important}}
+/* a phone on its side: the speed sits next to play, so nothing falls off the bottom */
+@media (orientation:landscape) and (max-height:500px){html.as #reader #player{max-width:none!important;width:100%!important;margin:0!important}html.as #reader #controls{max-width:none!important;grid-template-columns:minmax(0,1fr) auto!important;column-gap:18px!important}html.as #reader #controls>*{grid-column:1/-1}html.as #reader #controls>.transport{grid-column:1}html.as #reader #controls>.rdspeed{grid-column:2;align-self:center;margin:0!important}}
+
 </style><!--/ATOM-PAGES-->
 <!--ATOM-SHELL--><style>html.as-app{-webkit-user-select:none;user-select:none}
 html.as{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:pan-y}
@@ -13998,6 +14009,9 @@ html.as-read #shelf .shelfbar{margin:8px 0 10px}html.as-wide.as-read #shelfGrid{
 
   /* ---- fit the screen ---- */
   var typing = function () { var a = document.activeElement; return !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/checkbox|radio|range|file|button/.test(a.type) && a.inputMode !== 'none'; };
+  /* a long topic name gets smaller, then goes to two lines. It is never cut off. */
+  function name1(b) { var e = $('.ahead .ah1,.ahead h1,.bar .tn', b); if (!e) return; e.style.cssText = ''; var z = [21, 19, 17.5], i = 0; while (e.scrollWidth > e.clientWidth + 1 && i < z.length) e.style.setProperty('font-size', z[i++] + 'px', 'important');
+    if (e.scrollWidth > e.clientWidth + 1) { e.style.setProperty('white-space', 'normal', 'important'); e.style.setProperty('line-height', '1.1', 'important'); } }
   function fit() {
     var b = box(); if (!b) return;
     if (page === 'math' && $('.wown', b)) { b.style.zoom = ''; R.style.setProperty('--asz', 1); R.classList.remove('as-tight', 'as-long', 'as-min'); R.classList.add('as-lock'); return; }
@@ -14005,11 +14019,13 @@ html.as-read #shelf .shelfbar{margin:8px 0 10px}html.as-wide.as-read #shelfGrid{
     var Z = function (v) { b.style.zoom = v; R.style.setProperty('--asz', v || 1); };
     var H = window.innerHeight, y = window.scrollY, over = function () { return document.scrollingElement.scrollHeight > H + 1; };
     R.classList.remove('as-lock', 'as-tight', 'as-long', 'as-min'); Z('');
+    if (page === 'math') name1(b); var pic = page === 'math' && $('.qcard .vis svg', b); if (pic) pic.style.maxHeight = '';
     if (over()) { R.classList.add('as-tight');
       for (var i = 0, z = H < 700 ? [.94, .88, .82] : [.94, .88]; i < z.length && over(); i++) Z(z[i]);
       if (over() && page === 'home') { R.classList.add('as-min'); Z(''); for (i = 0; i < z.length && over(); i++) Z(z[i]); }   // drop the three small facts first
-      if (over()) { Z(''); R.classList.add('as-long'); } }
-    else if (window.innerWidth >= 800 && H >= 900 && !typing()) { Z(1.18); if (over() || document.scrollingElement.scrollWidth > window.innerWidth) Z(''); }   // iPad: use the room
+      if (over()) { Z(''); R.classList.add('as-long'); }
+      else if (pic && !b.style.zoom) { var h0 = pic.getBoundingClientRect().height, k = [1.8, 1.6, 1.4, 1.25, 1.12]; for (i = 0; i < k.length; i++) { pic.style.maxHeight = Math.min(340, h0 * k[i]) + 'px'; if (!over()) break; pic.style.maxHeight = ''; } } }   // a graph takes the room that is left
+    else if (window.innerWidth >= 700 && H >= 900 && !typing()) { Z(1.18); if (over() || document.scrollingElement.scrollWidth > window.innerWidth) Z(''); }   // iPad: use the room
     if (!over()) { if (!typing()) { R.classList.add('as-lock'); if (y) window.scrollTo(0, 0); } }
     else if (y !== window.scrollY) window.scrollTo(0, y);
   }

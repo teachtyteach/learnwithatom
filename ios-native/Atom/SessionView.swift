@@ -48,6 +48,7 @@ struct QuestionScreen: View {
     @State private var b = ""
     @State private var second = false
     @State private var picked: Int?
+    @State private var picks: Set<Int> = []       // Select ALL
     @State private var crossed: Set<Int> = []
     @State private var word: WordInfo?
     @State private var tools = false
@@ -60,7 +61,8 @@ struct QuestionScreen: View {
 
     private var q: Question { s.q ?? Question(ask: "", askES: "", eq: "", eq2: "", vis: "", type: "num", fmt: "", choices: [], choicesES: [], topic: "", right: -1, show: "") }
     private var done: Bool { s.done ?? false }
-    private var typed: Bool { q.type != "choice" }
+    private var multi: Bool { q.type == "multi" }
+    private var typed: Bool { q.type != "choice" && !multi }
     private var game: Bool { s.mode == "rapid" || s.mode == "boss" }
     private var tests: Bool { ["test", "pre", "warm"].contains(s.mode ?? "") }
 
@@ -88,6 +90,9 @@ struct QuestionScreen: View {
             .pageSides().padding(.top, 4).padding(.bottom, 8).frame(maxWidth: wide ? 1100 : 640).frame(maxWidth: .infinity)
         }
         .onChange(of: s.id, initial: true) { _, _ in fresh() }
+        #if DEBUG
+        .onAppear { if Demo.open == "formulas" { Demo.open = ""; tools = true } }
+        #endif
         .onChange(of: s.ln, initial: true) { old, new in fill(old, new) }
         .onChange(of: s.fb) { _, f in
             guard let f else { return }
@@ -98,7 +103,7 @@ struct QuestionScreen: View {
             if s.mode == "rapid", done { try? await Task.sleep(for: .milliseconds(s.fb?.kind == "good" ? 260 : 1200)); if !Task.isCancelled { move("next") } }
         }
         .sheet(item: $word) { WordSheet(w: $0).presentationDetents([.height(260)]).presentationDragIndicator(.visible).themed(palette) }
-        .sheet(isPresented: $tools) { ToolsSheet().presentationDetents([.large]).themed(palette) }
+        .sheet(isPresented: $tools) { ToolsSheet(forms: s.fm == true, only: s.mode == "test").presentationDetents([.large]).themed(palette) }
         .environment(\.openURL, OpenURLAction { url in
             if url.scheme == "atomnum", let n = Int(url.absoluteString.dropFirst("atomnum:".count)) { withAnimation(.snappy) { model.call("lnTap", n) }; return .handled }
             guard url.scheme == "atomword" else { return .systemAction }
@@ -115,7 +120,7 @@ struct QuestionScreen: View {
     /// Goes to a new question. Everything typed for the old one is cleared in the same step, so it never flashes on the new one.
     private func move(_ name: String) { withAnimation(.snappy(duration: 0.3)) { model.call(name); fresh() } }
     private func fresh() {
-        a = ""; b = ""; second = false; picked = nil; crossed = []
+        a = ""; b = ""; second = false; picked = nil; picks = []; crossed = []
         spots = model.session?.drag?.start ?? []
         if let l = model.session?.ln { vals = l.boxes.map(\.typed); at = l.boxes.firstIndex { !$0.ok } ?? 0 } else { vals = [] }
     }
@@ -227,15 +232,17 @@ struct QuestionScreen: View {
     /// Reading out loud, Spanish, the tools and the lesson.
     private var help: some View {
         Menu {
-            Button { model.speak(q.ask + ". " + q.eq + ". " + q.eq2) } label: { Label("Read it to me", systemImage: "speaker.wave.2") }
-            if !askES.isEmpty { Button { model.speak(askES, spanish: true) } label: { Label("Escuchar en español", systemImage: "speaker.wave.2") } }
+            Button { model.speak([q.ask, q.eq, q.eq2, list(q.choices, "The choices are:")].filter { !$0.isEmpty }.joined(separator: ". ")) } label: { Label("Read it to me", systemImage: "speaker.wave.2") }
+            if !askES.isEmpty { Button { model.speak([askES, q.eq, q.eq2, list(q.choicesES.allSatisfy(\.isEmpty) ? q.choices : q.choicesES, "Las opciones son:")].filter { !$0.isEmpty }.joined(separator: ". "), spanish: true) } label: { Label("Escuchar en español", systemImage: "speaker.wave.2") } }
             Button { model.set("spanish", !model.prefs.spanish); model.call("view") } label: { Label(model.prefs.spanish ? "Hide Spanish" : "Show Spanish", systemImage: "globe") }
             if !done, let k = s.lnKind, !k.isEmpty { Button { flip() } label: { Label(s.ln != nil ? (s.lnKind == "build" ? "Just pick the answer" : "Just type the answer") : flipName, systemImage: s.ln != nil ? "number" : "list.number") } }
-            if !tests { Button { tools = true } label: { Label("Number line and graph", systemImage: "chart.xyaxis.line") } }
+            if !tests || s.fm == true { Button { tools = true } label: { Label(s.fm == true ? "Formulas" : "Number line and graph", systemImage: s.fm == true ? "function" : "chart.xyaxis.line") } }
             if s.mode == "practice" { Button { model.swap("lesson", q.topic) } label: { Label("Open the lesson", systemImage: "book") } }
         } label: { Image(systemName: "ellipsis").font(.system(size: 18, weight: .black)).frame(width: 44, height: 44).background(palette.night, in: Circle()).contentShape(Circle()) }
         .foregroundStyle(palette.ink).accessibilityLabel("Help with this question")
     }
+
+    private func list(_ c: [String], _ lead: String) -> String { done || c.isEmpty ? "" : lead + " " + c.joined(separator: ". ") }
 
     /// The question, right on the world. Over a photo it gets a card, so it can be read.
     private func card(_ snug: Bool, fill: Bool = false) -> some View {
@@ -303,6 +310,12 @@ struct QuestionScreen: View {
                     LinePicks(picks: l.picks, snug: !tall) { k in withAnimation(.snappy) { model.call("lnPick", k) } }
                     if s.canHint == true { HStack(spacing: 10) { extras }.buttonStyle(Pill()) }
                 }
+            } else if multi {
+                let short = q.choices.allSatisfy { Markup.nodes($0).map(\.plain).joined().count <= 7 }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: short ? 2 : 1), spacing: 8) {
+                    ForEach(Array(q.choices.enumerated()), id: \.offset) { k, c in ChoiceButton(html: c, es: q.choicesES.indices.contains(k) ? q.choicesES[k] : "", state: .idle, box: picks.contains(k), low: tall ? 54 : 46) { toggle(k) } }
+                }
+                HStack(spacing: 10) { extras.buttonStyle(QuietButton()); Button("Check") { checkAll() }.buttonStyle(PrimaryButton()).disabled(picks.isEmpty).keyboardShortcut(.defaultAction) }
             } else if typed {
                 HStack(spacing: 10) { extras }.buttonStyle(Pill())
                 Keypad(tall: tall, pair: q.type == "pair", high: key, ready: !(a.isEmpty || q.type == "pair" && b.isEmpty), check: check, press: press)
@@ -311,7 +324,7 @@ struct QuestionScreen: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 9), count: short ? 2 : 1), spacing: 9) {
                     ForEach(Array(q.choices.enumerated()), id: \.offset) { k, c in ChoiceButton(html: c, es: q.choicesES.indices.contains(k) ? q.choicesES[k] : "", state: state(k)) { choose(k) }.disabled(done || crossed.contains(k)) }
                 }
-                if s.skip == true || s.canHint == true { HStack(spacing: 10) { extras }.buttonStyle(Pill()) }
+                if s.skip == true || s.canHint == true || s.fm == true { HStack(spacing: 10) { extras }.buttonStyle(Pill()) }
             }
         }.animation(.snappy(duration: 0.25), value: done)
     }
@@ -320,6 +333,12 @@ struct QuestionScreen: View {
         if s.skip == true { Button(s.skipLabel ?? "Not learned yet") { move("skip") } }
         if s.ln == nil, !done, let k = s.lnKind, !k.isEmpty, (s.hint ?? "").isEmpty { Button(k == "story" ? "Coach me" : k == "build" ? "Step by step" : "Line by line") { flip() } }
         else if s.canHint == true { Button(s.hintLabel ?? "Hint") { withAnimation(.snappy) { model.call("hint") } } }
+        if s.fm == true, !done { Button("Formulas") { tools = true } }
+    }
+    private func toggle(_ k: Int) { if model.prefs.haptics { Haptic.play("key") }; withAnimation(.snappy(duration: 0.16)) { if picks.contains(k) { picks.remove(k) } else { picks.insert(k) } } }
+    private func checkAll() {
+        guard let d = try? JSONEncoder().encode(picks.sorted()), let t = String(data: d, encoding: .utf8) else { return }
+        withAnimation(.snappy) { model.call("multi", t) }
     }
 
     private func state(_ k: Int) -> ChoiceButton.Look {
@@ -474,19 +493,27 @@ struct Brace: Shape {
 
 struct ChoiceButton: View {
     enum Look { case idle, right, wrong }
-    let html: String, es: String, state: Look, tap: () -> Void
+    let html: String, es: String, state: Look
+    var box: Bool? = nil          // Select ALL: the box in front, filled in or not
+    var low: CGFloat = 60
+    let tap: () -> Void
     @Environment(\.palette) private var palette
     var body: some View {
         Button(action: tap) {
-            HStack(spacing: 10) {
+            HStack(spacing: box == nil ? 10 : 13) {
+                if let on = box {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous).fill(on ? palette.accent : .clear).frame(width: 27, height: 27)
+                        .overlay { if on { Image(systemName: "checkmark").font(.system(size: 14, weight: .black)).foregroundStyle(palette.onAccent) } else { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(palette.ink.opacity(0.6), lineWidth: 2.4) } }
+                }
                 VStack(alignment: .leading, spacing: 2) { RichView(html, size: 19, weight: .semibold); if !es.isEmpty { RichView(es, size: 15, serif: false).foregroundStyle(palette.muted) } }
                 Spacer(minLength: 0)
                 if state != .idle { Image(systemName: state == .right ? "checkmark.circle.fill" : "xmark.circle.fill").foregroundStyle(state == .right ? palette.good : palette.bad).font(.title3) }
             }
-            .padding(.horizontal, 18).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+            .padding(.horizontal, 18).padding(.vertical, low < 60 ? 6 : 10).frame(maxWidth: .infinity, minHeight: low, alignment: .leading)
             .background(state == .right ? palette.good.opacity(0.24) : state == .wrong ? palette.bad.opacity(0.2) : palette.dark ? palette.soft : palette.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(state == .right ? palette.good : state == .wrong ? palette.bad : palette.dark ? .clear : palette.line, lineWidth: state == .idle ? 1 : 3)).contentShape(Rectangle())
-        }.buttonStyle(Press())
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(state == .right ? palette.good : state == .wrong ? palette.bad : palette.dark ? .clear : palette.line, lineWidth: state == .idle ? 1 : 3))
+            .overlay { if box == true { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(palette.accent, lineWidth: 2.5) } }.contentShape(Rectangle())
+        }.buttonStyle(Press()).accessibilityAddTraits(box == true ? .isSelected : [])
     }
 }
 
@@ -540,18 +567,43 @@ struct WordSheet: View {
     }
 }
 
-/// A blank number line and graph to work things out on.
+/// Cylinder, cone, sphere and the Pythagorean theorem, each with its picture.
+struct FormulaGrid: View {
+    @Environment(\.palette) private var palette
+    @State private var list: [Formula] = Engine.math.get([Formula].self, "forms") ?? []
+    var body: some View {
+        VStack(spacing: 14) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 12)], spacing: 12) {
+                ForEach(list) { f in
+                    VStack(spacing: 6) {
+                        RichView(f.pic, size: 16, center: true).environment(\.pictureRoom, CGSize(width: 130, height: 104)).frame(height: 104).accessibilityHidden(true)
+                        Text(f.name).font(.a(14, 700)).foregroundStyle(palette.muted)
+                        RichView(f.text, size: 21, weight: .bold, center: true).frame(height: 44)
+                    }.padding(.vertical, 14).padding(.horizontal, 8).frame(maxWidth: .infinity).background(palette.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                }
+            }
+            Text("c is the longest side. It sits across from the right angle.").font(.a(15, 550)).foregroundStyle(palette.muted).multilineTextAlignment(.center)
+        }.frame(maxWidth: 640)
+    }
+}
+
+/// The formulas a grade 8 test hands out, and a blank number line and graph to work things out on.
 struct ToolsSheet: View {
+    var forms = false            // this problem can use a formula
+    var only = false             // in the Practice Test there is nothing but the formulas
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
     @State private var graph = true
+    @State private var sheet = true
     @State private var points: [CGPoint] = []
     @State private var dots: Set<Int> = []
     var body: some View {
         NavigationStack {
             VStack(spacing: 18) {
-                Picker("Tool", selection: $graph) { Text("Graph").tag(true); Text("Number line").tag(false) }.pickerStyle(.segmented)
-                if graph {
+                if !only { Picker("Tool", selection: Binding(get: { forms && sheet ? 0 : graph ? 1 : 2 }, set: { sheet = $0 == 0; graph = $0 != 2 })) { if forms { Text("Formulas").tag(0) }; Text("Graph").tag(1); Text("Number line").tag(2) }.pickerStyle(.segmented) }
+                if forms, sheet || only {
+                    FormulaGrid()
+                } else if graph {
                     GeometryReader { g in
                         let w = min(g.size.width, g.size.height), step = w / 22
                         Canvas { c, _ in
@@ -579,8 +631,8 @@ struct ToolsSheet: View {
                 Spacer(minLength: 0)
             }
             .padding(20).frame(maxWidth: .infinity).background(palette.bg.ignoresSafeArea())
-            .navigationTitle("Tools").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Clear") { points = []; dots = [] } }; ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .navigationTitle(forms && (sheet || only) ? "Formulas" : "Tools").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { if !points.isEmpty || !dots.isEmpty { Button("Clear") { points = []; dots = [] } } }; ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
     }
     private var info: String {

@@ -237,15 +237,30 @@ struct TodaySheet: View {
                             if h.mistakes > 0 { GameTile(color: Tone.peach, name: "Fix mistakes", sub: "\(h.mistakes) waiting") { go { model.start("mist") } } art: { SignIcon(name: "wrench.and.screwdriver.fill", size: 22) }
                             } else { GameTile(color: Tone.mint, name: "Mix it all", sub: h.canReview ? "Old topics, fast" : "After 10 right") { if h.canReview { go { model.start("review") } } else { model.say("Get 10 right first") } } art: { SignIcon(name: "arrow.triangle.2.circlepath") } }
                         }.frame(height: 112)
+                        if h.ftest.ready { Button { go { model.start("ftest") } } label: { TestBar(t: h.ftest) }.buttonStyle(Press()) }
                         Button { go { season = true } } label: { SeasonBar(s: h.season, p: h.pass) }.buttonStyle(Press())
                     }.padding(.bottom, 20)
                 }.scrollBounceBehavior(.basedOnSize).scrollIndicators(.hidden)
             }
         }
         .padding(.horizontal, 18).frame(maxHeight: .infinity, alignment: .top).background(palette.bg.ignoresSafeArea())
-        .presentationDetents([.height(590), .large]).presentationCornerRadius(30)
+        .presentationDetents([.height(model.home?.ftest.ready == true ? 676 : 590), .large]).presentationCornerRadius(30)
     }
     private func go(_ f: @escaping () -> Void) { then = f; dismiss() }
+}
+
+/// The Practice Test in one line: everything the class has had, with no points on it.
+struct TestBar: View {
+    let t: HomeInfo.FullTest
+    @Environment(\.palette) private var palette
+    var body: some View {
+        HStack(spacing: 13) {
+            Image(systemName: "checklist").font(.system(size: 21, weight: .black)).foregroundStyle(palette.btnInk).frame(width: 48, height: 48).background(palette.btn, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) { Text(t.going ? "Finish the practice test" : "Practice test").font(.a(17, 800)).lineLimit(1).minimumScaleFactor(0.8); Text(t.sub).font(.a(14, 550)).foregroundStyle(palette.muted).lineLimit(1) }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.system(size: 14, weight: .black)).foregroundStyle(palette.muted)
+        }.padding(12).background(palette.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous)).contentShape(Rectangle())
+    }
 }
 
 struct CloseButton: View {
@@ -299,6 +314,9 @@ struct MapView: View {
         }
     }
 
+    @ViewBuilder private var mapPill: some View {
+        if let t = model.home?.ftest, t.ready { Button(t.going ? "Finish the test" : "Practice test") { model.start("ftest") } } else { Button("Mix it all") { if model.home?.canReview == true { model.start("review") } else { model.say("Get 10 right first") } } }
+    }
     private func map(_ p: Plan, _ g: GeometryProxy) -> some View {
         let e = g.safeAreaInsets, W = g.size.width + e.leading + e.trailing, H = p.total + e.top + e.bottom + 40
         let d = Worlds.map(W.rounded(), H.rounded(), p.rows.map { var r = $0; r.y = (r.y + e.top).rounded(); r.h = r.h.rounded(.up); return r })
@@ -311,7 +329,7 @@ struct MapView: View {
                 }
             }
             VStack(spacing: 0) {
-                HStack { Text("Map").font(.big(40)); Spacer(); Button("Mix it all") { if model.home?.canReview == true { model.start("review") } else { model.say("Get 10 right first") } }.buttonStyle(Pill(fill: Color(hex: "#262c70"), ink: .white)) }
+                HStack { Text("Map").font(.big(40)); Spacer(); mapPill.buttonStyle(Pill(fill: Color(hex: "#262c70"), ink: .white)) }
                     .pageSides().frame(height: 60).frame(height: p.head, alignment: .top)
                 ForEach(p.rows, id: \.n) { r in row(r) }
             }.frame(width: g.size.width)
