@@ -46,7 +46,7 @@ var NAT = (function () {
 
   /* ---- the question on screen ---- */
   function work(w, n) { return w ? workHTML(w, n) : ''; }
-  function pw(s) { return typeof s === 'string' ? s.replace(/\^\(?([\u2212-]?(?:\d+|[a-z?]))\)?/g, '<sup>$1</sup>') : Array.isArray(s) ? s.map(pw) : s; }   // 10^6 is written the way it looks on paper
+  function pw(s) { return typeof s === 'string' ? s.replace(/\(([\u2212-]?[\d.]+), (?=[\u2212-]?[\d.]+\))/g, '($1,\u00a0').replace(/\^\(?([\u2212-]?(?:\d+|[a-z?]))\)?/g, '<sup>$1</sup>') : Array.isArray(s) ? s.map(pw) : s; }   // 10^6 is written the way it looks on paper
   function solution(p) { var o = solution0(p); return { lead: pw(o.lead), steps: pw(o.steps), work: o.work }; }
   function solution0(p) { if (p.fixRight) return { lead: p.steps[0], steps: p.fixRight, work: '' }; if (p.fix) return { lead: p.steps[0], steps: [], work: work(p.work) }; if (p.work) return { lead: '', steps: [], work: work(p.work) }; return { lead: '', steps: p.steps || [], work: '' }; }
   function es(h) { if (!S.pref.esq || !window.AtomES) return ''; try { return AtomES.tr(h) || ''; } catch (e) { return ''; } }
