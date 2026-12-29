@@ -86,13 +86,16 @@ var NAT = (function () {
   gapDraw = function () {};
   gapResults = function () { var g = gapPlan(); if (!g) return; st.mode = null; st.screen = 'results'; sfx('mission');
     result('gap', { good: false, title: g.gap ? 'Found it: ' + g.gapName : 'Your basics are strong', text: g.gap ? g.name + ' gets easier once this one is solid. It takes about 5 minutes.' : 'So the tricky part is ' + g.name + ' itself. A quick lesson should clear it up.', again: g.gap ? 'Fix ' + g.gapName : 'Start the lesson', topic: g.id, path: g.gap ? g.path : [], solid: g.ok }); };
+  /* plain text that still looks like math: 3², 10⁻⁴, 1/9 */
+  var UP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '−': '⁻', '-': '⁻', 'n': 'ⁿ', 'x': 'ˣ', '+': '⁺' };
+  function flat(h) { return strip(String(h || '').replace(/<span class="fr"><span>([\s\S]*?)<\/span><span>([\s\S]*?)<\/span><\/span>/g, '$1/$2').replace(/<sup>([\s\S]*?)<\/sup>/g, function (m, a) { var t = strip(a); return /^[0-9−\-nx+]+$/.test(t) ? t.replace(/./g, function (c) { return UP[c]; }) : '^' + t; })); }
   function feed(p, m) {
     var h = fb.html, rp = (h.match(/rptag[^>]*>([+−-]?\d+) RP/) || [])[1] || '', o = { kind: fb.kind, title: '', note: '', rp: rp, sol: null, why: '', final: !!st.done };
     if (fb.kind === 'hint') { if (/^(Type a number|Fill in|Drag )/.test(h)) { o.kind = 'info'; o.title = strip(h); return o; } return null; }
     if (fb.kind === 'good') { o.title = strip(h.split('<span class="rptag')[0]) || 'Correct!'; if (st.sess && st.sess.streak >= 3 && (m === 'practice' || m === 'mist')) o.note = st.sess.streak + ' in a row'; if (st.justMastered) o.note = 'Topic mastered!'; return o; }
     if (!st.done) { o.title = 'Not quite'; o.note = strip(h).replace(/^Not quite\. /, '').replace(' Tap Hint if you are stuck.', ''); }
     else { o.title = /Time is up/.test(h) ? 'Time is up' : m === 'test' ? 'Not this time' : 'Let’s look at it'; o.answer = pw(String(p.show)); if (m !== 'test' && m !== 'rapid') o.sol = solution(p); if (/Too fast/.test(h)) o.note = 'Too fast. Quick misses cost double.'; if (/warm start/.test(h)) o.note = 'Warm start: no RP lost.'; }
-    if (m !== 'test' && m !== 'pre') try { o.why = strip(whyWrong(p, st.typed == null ? null : [].concat(st.typed)) || ''); } catch (e) {} if (!o.why && p.type !== 'choice' && st.typed != null && m !== 'test') try { o.why = strip(whyWrong(p, st.typed) || ''); } catch (e) {}
+    if (m !== 'test' && m !== 'pre') try { o.why = flat(whyWrong(p, st.typed == null ? null : [].concat(st.typed)) || ''); } catch (e) {} if (!o.why && p.type !== 'choice' && st.typed != null && m !== 'test') try { o.why = flat(whyWrong(p, st.typed) || ''); } catch (e) {}
     return o;
   }
   /* one sound at a time: the biggest one. The rank sound waits for him to land. */

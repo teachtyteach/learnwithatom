@@ -311,7 +311,7 @@ struct QuestionScreen: View {
                     if s.canHint == true { HStack(spacing: 10) { extras }.buttonStyle(Pill()) }
                 }
             } else if multi {
-                let short = q.choices.allSatisfy { Markup.nodes($0).map(\.plain).joined().count <= 13 }
+                let short = q.choices.allSatisfy { Markup.nodes($0).map(\.plain).joined().count <= 7 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: short ? 2 : 1), spacing: 8) {
                     ForEach(Array(q.choices.enumerated()), id: \.offset) { k, c in ChoiceButton(html: c, es: q.choicesES.indices.contains(k) ? q.choicesES[k] : "", state: .idle, box: picks.contains(k), low: tall ? 54 : 46) { toggle(k) } }
                 }
@@ -578,7 +578,7 @@ struct FormulaGrid: View {
                     VStack(spacing: 6) {
                         RichView(f.pic, size: 16, center: true).environment(\.pictureRoom, CGSize(width: 130, height: 104)).frame(height: 104).accessibilityHidden(true)
                         Text(f.name).font(.a(14, 700)).foregroundStyle(palette.muted)
-                        RichView(f.text, size: 21, weight: .bold, center: true)
+                        RichView(f.text, size: 21, weight: .bold, center: true).frame(height: 44)
                     }.padding(.vertical, 14).padding(.horizontal, 8).frame(maxWidth: .infinity).background(palette.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
             }
