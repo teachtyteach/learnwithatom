@@ -436,7 +436,7 @@ struct UnitPage: View {
         let left = u.topics.count - u.mastered, open = u.ready && !u.wait || u.testing
         let text = u.testing ? "Finish it" : u.wait ? "Try again tomorrow" : u.perfect ? "100%" : u.passed ? "Passed, \(u.best)%" : u.ready ? "\(u.test) questions" : "\(left) topic\(left == 1 ? "" : "s") to go"
         return Button { if open { model.start("test", u.n) } else { model.say(u.wait ? "Practice today. Try again tomorrow." : "Master every topic to open the test") } } label: {
-            HStack { Tx("Unit test").font(.big(20)); Spacer(); Tx(text).font(.a(15, 800)) }.padding(.horizontal, 20).frame(height: 58).foregroundStyle(open ? palette.btnInk : palette.ink)
+            HStack { Text(Lang.now.es ? "Examen" : "Unit test").font(.big(20)).lineLimit(1); Spacer(); Tx(text).font(.a(15, 800)) }.padding(.horizontal, 20).frame(height: 58).foregroundStyle(open ? palette.btnInk : palette.ink)
                 .background { let r = RoundedRectangle(cornerRadius: 20, style: .continuous); if open { r.fill(palette.btn) } else { r.fill(palette.bg.opacity(0.5)); r.strokeBorder(palette.btn, lineWidth: 2.5) } }.contentShape(Rectangle())
         }.buttonStyle(TilePress()).accessibilityLabel(L("Unit test, \(text)"))
     }

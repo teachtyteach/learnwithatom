@@ -95,7 +95,7 @@ struct QuestionScreen: View {
             .accessibilityHidden(tool == "pad")
             .overlay(alignment: wide ? .bottomTrailing : .bottom) {
                 if tool == "calc" {
-                    CalcPanel(canUse: typed && s.drag == nil && !done, keyHeight: min(50, max(33, (wide ? g.size.height - 150 : g.size.height * 0.62 - 120) / 6)), use: fillIn, close: shut)
+                    CalcPanel(canUse: typed && s.drag == nil && !done, keyHeight: min(wide ? 50 : 45, max(33, (wide ? g.size.height - 150 : g.size.height * 0.58 - 120) / 6)), use: fillIn, close: shut)
                         .frame(maxWidth: wide ? min(430, g.size.width * 0.46) : 520).padding(.horizontal, 12).padding(.bottom, 6).transition(.move(edge: .bottom).combined(with: .opacity))
                 } else if tool == "pad" {
                     PadPanel(box: paper, from: g.size.height * (wide ? 0.3 : snug ? 0.4 : 0.42), close: shut).transition(.move(edge: .bottom).combined(with: .opacity))
@@ -149,8 +149,8 @@ struct QuestionScreen: View {
     }
     /// The scratch pad and the calculator, when this problem allows them.
     @ViewBuilder private var tray: some View {
-        if s.pad == true, !done { ToolButton(icon: "pencil.and.outline", name: "Scratch pad") { open("pad") } }
-        if s.calc == true, !done { ToolButton(icon: "plus.forwardslash.minus", name: "Calculator") { open("calc") } }
+        if s.pad == true, !done { ToolButton(icon: "pencil", name: "Scratch pad") { open("pad") } }
+        if s.calc == true, !done { ToolButton(icon: "calc", name: "Calculator") { open("calc") } }
     }
 
     // MARK: Top

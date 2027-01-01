@@ -8,8 +8,20 @@ struct ToolButton: View {
     let icon: String, name: String, go: () -> Void
     @Environment(\.palette) private var palette
     var body: some View {
-        Button(action: go) { Image(systemName: icon).font(.system(size: 18, weight: .bold)).frame(width: 46, height: 46).background(palette.night, in: Circle()).contentShape(Circle()) }
+        Button(action: go) { Group { if icon == "calc" { CalcMark().frame(width: 20, height: 24) } else { Image(systemName: icon).font(.system(size: 19, weight: .heavy)) } }.frame(width: 46, height: 46).background(palette.night, in: Circle()).contentShape(Circle()) }
             .buttonStyle(Press()).foregroundStyle(palette.ink).accessibilityLabel(L(name))
+    }
+}
+
+/// A little calculator. Apple's own pictures do not have one.
+struct CalcMark: View {
+    var body: some View {
+        Canvas { c, s in
+            let w = s.width, h = s.height, ink = GraphicsContext.Shading.foreground
+            c.stroke(Path(roundedRect: CGRect(x: 1.2, y: 1.2, width: w - 2.4, height: h - 2.4), cornerRadius: 4.5), with: ink, lineWidth: 2.4)
+            c.fill(Path(roundedRect: CGRect(x: w * 0.25, y: h * 0.2, width: w * 0.5, height: h * 0.15), cornerRadius: 1.2), with: ink)
+            for row in 0..<2 { for k in 0..<3 { let x = w * (0.3 + 0.2 * Double(k)), y = h * (0.54 + 0.2 * Double(row)); c.fill(Path(ellipseIn: CGRect(x: x - 1.5, y: y - 1.5, width: 3, height: 3)), with: ink) } }
+        }.accessibilityHidden(true)
     }
 }
 
@@ -55,7 +67,7 @@ struct CalcPanel: View {
     private func key(_ k: String) -> some View {
         let number = k == "." || Int(k) != nil
         return Button { press(k) } label: {
-            face(k).font(.a(number ? 23 : 19, 800)).foregroundStyle(number ? palette.keyInk : palette.ink).frame(maxWidth: .infinity, minHeight: keyHeight)
+            face(k).font(.a(number ? 23 : k == "√" || k == "∛" ? 24 : 19, 800)).foregroundStyle(number ? palette.keyInk : palette.ink).frame(maxWidth: .infinity, minHeight: keyHeight)
                 .background(number ? palette.key : palette.soft, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
         }.buttonStyle(Press()).accessibilityLabel(L(Self.names[k] ?? k))
     }
