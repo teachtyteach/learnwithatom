@@ -1,0 +1,13 @@
+Xcode 27.1
+Build version 27A9275
+SIM OK 23:35:08
+RELEASE exit 0  36M
+0
+3.2
+12
+No runtime specified, using 'iOS 27.2 (27.2 - 24B8117) - com.apple.CoreSimulator.SimRuntime.iOS-27-2'
+   5 atom a frame
+   4 slow math.home
+   4 atom ready in
+   2 slow read.wake
+shots iPhone 17 Pro 23:42:44 after 325 s

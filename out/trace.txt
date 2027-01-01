@@ -1,0 +1,18 @@
+1798846936.18 atom ready in 92.9 ms
+1798846936.84 slow read.wake 7.1 ms
+1798846936.88 slow math.home 19.4 ms
+1798846936.90 slow math.home 7.4 ms
+1798846937.63 atom ready in 8.3 ms
+1798846938.45 still 2251 ms
+1798846942.46 atom 0.53 ms a frame
+1798846947.10 atom ready in 57.2 ms
+1798846947.53 slow read.wake 17.4 ms
+1798846947.56 slow math.home 22.9 ms
+1798846947.58 still 469 ms
+1798846947.61 slow math.home 18.5 ms
+1798846947.92 atom ready in 0.6 ms
+1798846948.05 still 468 ms
+1798846952.05 atom 0.58 ms a frame
+1798846956.05 atom 0.54 ms a frame
+1798846960.05 atom 0.55 ms a frame
+1798846964.05 atom 0.47 ms a frame
