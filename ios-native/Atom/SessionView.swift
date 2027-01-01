@@ -745,7 +745,7 @@ struct LessonScreen: View {
         }
         HStack(spacing: 7) {
             round("chevron.left", "Back one step", off: player.i == 0) { player.back() }
-            round(player.ended ? "arrow.counterclockwise" : player.on ? "pause.fill" : "play.fill", player.ended ? "Watch again" : player.on ? "Pause" : "Play") { player.toggle() }
+            round(player.ended ? "arrow.counterclockwise" : player.on ? "pause.fill" : "play.fill", player.ended ? "Watch again" : player.on ? "Pause" : "Resume") { player.toggle() }
             round("chevron.right", "Next step", off: player.last) { player.next() }
             round("arrow.left.arrow.right", "Another example") { model.call("example"); if let n = model.session?.lesson?.mv { player.load(n, calm: calm || model.prefs.simple) } }
             Button(L("Your turn")) { withAnimation(.snappy) { model.call("next") } }.buttonStyle(PrimaryButton())

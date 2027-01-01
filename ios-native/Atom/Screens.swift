@@ -500,7 +500,7 @@ struct MonthCard: View {
             VStack(spacing: 9) {
                 HStack { Button { move(-1) } label: { Image(systemName: "chevron.left").frame(width: 34, height: 28).contentShape(Rectangle()) }.accessibilityLabel(L("Last month")); Spacer(); Text(first, format: .dateTime.month(.wide).year()).font(.a(15, 800)); Spacer(); Button { move(1) } label: { Image(systemName: "chevron.right").frame(width: 34, height: 28).contentShape(Rectangle()) }.disabled(cal.isDate(first, equalTo: Date(), toGranularity: .month)).accessibilityLabel(L("Next month")) }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 7), spacing: 5) {
-                    ForEach(Array("SMTWTFS".enumerated()), id: \.offset) { _, c in Text(String(c)).font(.a(11.5, 700)).foregroundStyle(palette.muted) }
+                    ForEach(Array((Lang.now.es ? "DLMMJVS" : "SMTWTFS").enumerated()), id: \.offset) { _, c in Text(String(c)).font(.a(11.5, 700)).foregroundStyle(palette.muted) }
                     ForEach(0..<rows * 7, id: \.self) { k in      // the rows share one height, so the card never changes size
                         if k < lead || k >= lead + count { Color.clear.frame(height: cell) } else {
                             let d = k - lead + 1, n = days["\(y)-\(m)-\(d)"] ?? 0

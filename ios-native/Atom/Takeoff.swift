@@ -36,7 +36,7 @@ struct TakeoffView: View {
                 Color("Night")
                 VStack(spacing: 0) {
                     SpaceStage(side: side, look: look) { stage = max(stage, $0) }
-                    Tx("Atom\(Text(".").foregroundColor(Color(hex: "#ff5a45")))").font(.a(46, 800)).foregroundStyle(.white)
+                    Text("Atom\(Text(".").foregroundColor(Color(hex: "#ff5a45")))").font(.a(46, 800)).foregroundStyle(.white)
                         .animation(.easeOut(duration: 0.45).delay(still ? 0 : 0.8)) { v in v.opacity(name ? 1 : 0).offset(y: name ? 0 : 8) }.padding(.top, -side * 0.08)
                 }
             }

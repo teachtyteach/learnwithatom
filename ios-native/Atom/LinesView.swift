@@ -31,7 +31,7 @@ struct StoryText: View {
         }
         return out
     }
-    var body: some View { Tx(text).font(.a(size, 600)).lineSpacing(3).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading) }
+    var body: some View { Text(text).font(.a(size, 600)).lineSpacing(3).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading) }
 }
 
 /// Constant, Rate, Variable and Total, filled in as the student sorts the numbers.

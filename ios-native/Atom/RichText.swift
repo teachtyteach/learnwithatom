@@ -172,7 +172,7 @@ struct InlineMath: View {
             }
             .accessibilityElement(children: .ignore).accessibilityLabel(L(nodes.map(\.plain).joined()))
         } else {
-            Tx(words ? Glossary.link(whole(nodes), ink: palette.ink, dots: palette.accent) : whole(nodes)).lineSpacing(3).multilineTextAlignment(center ? .center : .leading).fixedSize(horizontal: false, vertical: true)
+            Text(words ? Glossary.link(whole(nodes), ink: palette.ink, dots: palette.accent) : whole(nodes)).lineSpacing(3).multilineTextAlignment(center ? .center : .leading).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
