@@ -14,6 +14,11 @@ jobs:
           mkdir -p out /tmp/ui; cp made.epub /tmp/made.epub; L=$PWD/out/log.txt; : > $L; xcodebuild -version >> $L; cd ios-native; set -o pipefail
           if xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -warn-long-expression-type-checking=900 -continue-building-after-errors' -derivedDataPath /tmp/sim build > /tmp/sim.txt 2>&1; then echo "SIM OK $(date +%T)" >> $L; else echo "SIM FAILED" >> $L; grep -E "error:" /tmp/sim.txt | sort -u | head -80 >> $L; exit 0; fi
           grep -E "warning:" /tmp/sim.txt | grep -v appintents | sort -u | head -30 >> $L || true; touch /tmp/built
+      - name: Release build
+        timeout-minutes: 16
+        continue-on-error: true
+        run: |
+          L=$PWD/out/log.txt; cd ios-native; set +e; xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/rel build > /tmp/rel.txt 2>&1; echo "RELEASE exit $? $(du -sh /tmp/rel/Build/Products/Release-iphoneos/Atom.app | cut -f1)" >> $L; grep -E "error:|warning:" /tmp/rel.txt | grep -v appintents | sort -u | head -30 >> $L; strings /tmp/rel/Build/Products/Release-iphoneos/Atom.app/Atom | grep -cE "made.epub|atom.txt" >> $L; /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" -c "Print CFBundleVersion" /tmp/rel/Build/Products/Release-iphoneos/Atom.app/Info.plist >> $L; true
       - name: Pictures
         timeout-minutes: 30
         continue-on-error: true
