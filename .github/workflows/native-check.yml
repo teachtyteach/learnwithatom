@@ -14,11 +14,6 @@ jobs:
           mkdir -p out /tmp/ui; cp made.epub /tmp/made.epub; L=$PWD/out/log.txt; : > $L; xcodebuild -version >> $L; cd ios-native; set -o pipefail
           if xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -warn-long-expression-type-checking=900 -continue-building-after-errors' -derivedDataPath /tmp/sim build > /tmp/sim.txt 2>&1; then echo "SIM OK $(date +%T)" >> $L; else echo "SIM FAILED" >> $L; grep -E "error:" /tmp/sim.txt | sort -u | head -80 >> $L; exit 0; fi
           grep -E "warning:" /tmp/sim.txt | grep -v appintents | sort -u | head -30 >> $L || true; touch /tmp/built
-      - name: Release build
-        timeout-minutes: 16
-        continue-on-error: true
-        run: |
-          L=$PWD/out/log.txt; cd ios-native; set +e; xcodebuild -project Atom.xcodeproj -scheme Atom -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath /tmp/rel build > /tmp/rel.txt 2>&1; echo "RELEASE exit $? $(du -sh /tmp/rel/Build/Products/Release-iphoneos/Atom.app | cut -f1)" >> $L; grep -E "error:|warning:" /tmp/rel.txt | grep -v appintents | sort -u | head -30 >> $L; strings /tmp/rel/Build/Products/Release-iphoneos/Atom.app/Atom | grep -cE "made.epub|atom.txt" >> $L; /usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" -c "Print CFBundleVersion" /tmp/rel/Build/Products/Release-iphoneos/Atom.app/Info.plist >> $L; true
       - name: Pictures
         timeout-minutes: 30
         continue-on-error: true
@@ -29,7 +24,7 @@ jobs:
           [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
           xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in calc pad num; do
+          for K in calc r-home+es r-books+es r-reader+es r-stats+es r-settings+es r-break+es season+es badges+es; do
             [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
             V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
             A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+es*) A="$A -es";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac

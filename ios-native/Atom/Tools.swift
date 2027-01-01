@@ -60,7 +60,7 @@ struct CalcPanel: View {
                 Button { press("eq") } label: { Text("=").font(.a(24, 900)).foregroundStyle(palette.btnInk).frame(maxWidth: .infinity, minHeight: keyHeight).background(palette.btn, in: RoundedRectangle(cornerRadius: 13, style: .continuous)) }.buttonStyle(Press()).accessibilityLabel(L("Equals"))
             }
         }
-        .padding(12).foregroundStyle(palette.ink).background(palette.night, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .padding(.horizontal, 12).padding(.vertical, 9).foregroundStyle(palette.ink).background(palette.night, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(palette.ink.opacity(0.12), lineWidth: 1))
     }
 
@@ -218,7 +218,7 @@ struct TestChoice: View {
                 VStack(alignment: .leading, spacing: 2) { Tx(name).font(.a(19, 900, 104)); Tx(sub).font(.a(14.5, 600)).opacity(0.8) }.lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
             }.padding(.horizontal, 18).frame(height: 78).foregroundStyle(first ? palette.btnInk : palette.ink).background(first ? palette.btn : palette.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous)).contentShape(Rectangle())
-        }.buttonStyle(TilePress()).accessibilityElement(children: .combine)
+        }.buttonStyle(TilePress()).accessibilityElement(children: .ignore).accessibilityLabel(L(name) + ". " + L(sub)).accessibilityAddTraits(.isButton)
     }
 }
 

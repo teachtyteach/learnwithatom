@@ -40,8 +40,8 @@ struct Question: Decodable, Equatable {
 }
 /// A formula and its picture.
 struct Formula: Decodable, Identifiable { var name: String; var text: String; var pic: String; var id: String { name } }
-struct Solution: Decodable, Equatable { var lead: String; var steps: [String]; var work: String }
-struct Feedback: Decodable, Equatable { var kind: String; var title: String; var note: String; var rp: String; var sol: Solution?; var why: String; var final: Bool; var answer: String? }
+struct Solution: Decodable, Equatable { var lead: String; var steps: [String]; var work: String; var leadES: String?; var stepsES: [String]? }
+struct Feedback: Decodable, Equatable { var kind: String; var title: String; var note: String; var rp: String; var sol: Solution?; var why: String; var whyES: String?; var final: Bool; var answer: String? }
 
 struct LessonInfo: Decodable { var mv: Moving?; var id: String; var name: String; var unit: String; var idea: String; var ideaES: String; var keys: [String]; var q: Question; var sol: Solution; var shown: Int; var total: Int; var answer: String }
 
@@ -55,7 +55,7 @@ struct ResultInfo: Decodable {
 struct SessionView: Decodable {
     var screen: String
     var mode: String?; var id: Int?; var un: Double?; var title: String?; var unit: String?; var sub: String?; var i: Int?; var n: Int?
-    var q: Question?; var done: Bool?; var tries: Int?; var hint: String?; var hintES: String?; var hintSteps: [String]?; var hintWork: String?
+    var q: Question?; var done: Bool?; var tries: Int?; var hint: String?; var hintES: String?; var hintSteps: [String]?; var hintStepsES: [String]?; var hintWork: String?
     var canHint: Bool?; var hintLabel: String?; var skip: Bool?; var lives: Int?; var hp: Double?; var boss: String?; var until: Double?
     var score: Int?; var correct: Int?; var total: Int?; var streak: Int?; var rp: Double?; var mastered: Bool?; var need: Int?; var have: Int?; var warmStart: Bool?
     var fb: Feedback?; var next: String?; var lnKind: String?; var ln: LineInfo?; var drag: DragInfo?; var gapOffer: String?; var skipLabel: String?; var track: [Bool]?; var ms: [Int]?; var fm: Bool?; var calc: Bool?; var pad: Bool?

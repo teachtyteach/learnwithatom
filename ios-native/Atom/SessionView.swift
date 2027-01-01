@@ -95,7 +95,7 @@ struct QuestionScreen: View {
             .accessibilityHidden(tool == "pad")
             .overlay(alignment: wide ? .bottomTrailing : .bottom) {
                 if tool == "calc" {
-                    CalcPanel(canUse: typed && s.drag == nil && !done, keyHeight: min(wide ? 50 : 45, max(33, (wide ? g.size.height - 150 : g.size.height * 0.58 - 120) / 6)), use: fillIn, close: shut)
+                    CalcPanel(canUse: typed && s.drag == nil && !done, keyHeight: wide ? min(50, max(33, (g.size.height - 150) / 6)) : min(42, max(33, (g.size.height * 0.55 - 120) / 6)), use: fillIn, close: shut)
                         .frame(maxWidth: wide ? min(430, g.size.width * 0.46) : 520).padding(.horizontal, 12).padding(.bottom, 6).transition(.move(edge: .bottom).combined(with: .opacity))
                 } else if tool == "pad" {
                     PadPanel(box: paper, from: g.size.height * (wide ? 0.3 : snug ? 0.4 : 0.42), close: shut).transition(.move(edge: .bottom).combined(with: .opacity))
@@ -319,7 +319,7 @@ struct QuestionScreen: View {
                     RichView(h, size: 17, serif: false)
                     if let e = s.hintES, !e.isEmpty { RichView(e, size: 16, serif: false).foregroundStyle(palette.muted) }
                     if let w = s.hintWork, !w.isEmpty { RichView(w, size: 18) }
-                    ForEach(Array((s.hintSteps ?? []).enumerated()), id: \.offset) { _, x in RichView(x, size: 17) }
+                    ForEach(Array((s.hintSteps ?? []).enumerated()), id: \.offset) { k, x in Twice(x, s.hintStepsES, k) }
                 }
             }.transition(.move(edge: .bottom).combined(with: .opacity))
         }
@@ -368,7 +368,7 @@ struct QuestionScreen: View {
                 }
                 if s.skip == true || s.canHint == true || s.fm == true || s.pad == true || s.calc == true { HStack(spacing: 8) { extras.buttonStyle(Pill()); Spacer(minLength: 0); tray } }
             }
-        }.animation(.snappy(duration: 0.25), value: done)
+        }.animation(.snappy(duration: 0.25), value: done).accessibilityHidden(!tool.isEmpty)
     }
 
     @ViewBuilder private var extras: some View {
@@ -575,7 +575,7 @@ struct FeedbackCard: View {
                 }
                 if !f.note.isEmpty { Tx(f.note).font(.a(15, 550)).foregroundStyle(palette.muted) }
                 if let a = f.answer, !a.isEmpty { HStack(spacing: 6) { Tx("Answer:").font(.a(17, 700)); RichView(a, size: 19, weight: .bold) } }
-                if !f.why.isEmpty { Tx(f.why).font(.a(15, 550)).fixedSize(horizontal: false, vertical: true) }
+                if !f.why.isEmpty { Text(f.why).font(.a(15, 550)).fixedSize(horizontal: false, vertical: true); if let e = f.whyES, !e.isEmpty { Text(e).font(.a(14.5, 550)).foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true) } }
                 if let s = f.sol { SolutionView(s: s) }
             }
         }
@@ -587,13 +587,21 @@ struct SolutionView: View {
     @Environment(\.palette) private var palette
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
-            if !s.lead.isEmpty { RichView(s.lead, size: 16, serif: false) }
+            if !s.lead.isEmpty { RichView(s.lead, size: 16, serif: false); if let e = s.leadES, !e.isEmpty { RichView(e, size: 15, serif: false).foregroundStyle(palette.muted) } }
             if !s.work.isEmpty { RichView(s.work, size: 18) }
             ForEach(Array(s.steps.enumerated()), id: \.offset) { k, x in
-                HStack(alignment: .firstTextBaseline, spacing: 10) { Text("\(k + 1)").font(.a(13, 800)).foregroundStyle(palette.accent); RichView(x, size: 17) }
+                HStack(alignment: .firstTextBaseline, spacing: 10) { Text("\(k + 1)").font(.a(13, 800)).foregroundStyle(palette.accent); Twice(x, s.stepsES, k) }
             }
         }
     }
+}
+
+/// A line of the work, with its Spanish under it when there is some.
+struct Twice: View {
+    let text: String, es: String
+    @Environment(\.palette) private var palette
+    init(_ text: String, _ list: [String]?, _ k: Int) { self.text = text; es = list.flatMap { $0.indices.contains(k) ? $0[k] : nil } ?? "" }
+    var body: some View { VStack(alignment: .leading, spacing: 2) { RichView(text, size: 17); if !es.isEmpty { RichView(es, size: 15, serif: false).foregroundStyle(palette.muted) } } }
 }
 
 struct WordSheet: View {
