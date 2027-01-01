@@ -44,9 +44,9 @@
       picked[id] = k; bar.parentNode.dataset.asTab = k;
       parts.forEach(function (p) { var on = p[0] === k; p[1].forEach(function (e) { e.classList.toggle('as-off', !on); if (on && tap) e.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 170, easing: 'ease-out' }); }); });
       if (strays[id]) late1(bar.parentNode, bar);
-      $$('button', bar).forEach(function (b) { b.setAttribute('aria-selected', String(b.textContent === k)); });
+      $$('button', bar).forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.k === k)); });
     };
-    parts.forEach(function (p) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = p[0]; b.addEventListener('click', function (e) { e.stopPropagation(); if (picked[id] === p[0]) return; show(p[0], true); buzz(); fit(); window.scrollTo(0, 0); }); bar.appendChild(b); });
+    parts.forEach(function (p) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.k = b.textContent = p[0]; b.addEventListener('click', function (e) { e.stopPropagation(); if (picked[id] === p[0]) return; show(p[0], true); buzz(); fit(); window.scrollTo(0, 0); }); bar.appendChild(b); });
     after.after(bar); bar.dataset.id = id; bar.asSeen = []; parts.forEach(function (p) { bar.asSeen = bar.asSeen.concat(p[1]); }); if (parts.length > 3) bar.classList.add('many'); show(parts.some(function (p) { return p[0] === picked[id]; }) ? picked[id] : parts[0][0]);
   }
   /* cards other code adds a moment later belong to one tab too */

@@ -33,7 +33,9 @@ self.addEventListener("fetch", e => {
   }
   // pictures and other files: saved copy first
   e.respondWith((async () => {
-    const c = await caches.open(CACHE), hit = await c.match(r, { ignoreSearch: true }); if (hit) return hit;
-    const res = await fetch(r); if (res && res.ok && res.type === "basic") c.put(r, res.clone()).catch(() => {}); return res;
+    const c = await caches.open(CACHE), v = u.searchParams.has("v"), hit = await c.match(r, { ignoreSearch: !v }); if (hit) return hit;
+    // "?v=" files: a new version replaces the old one. With no internet, the old one still works.
+    try { const res = await fetch(r); if (res && res.ok && res.type === "basic") { if (v) await c.delete(r, { ignoreSearch: true }); c.put(r, res.clone()).catch(() => {}); } return res; }
+    catch (x) { const old = await c.match(r, { ignoreSearch: true }); if (old) return old; throw x; }
   })());
 });

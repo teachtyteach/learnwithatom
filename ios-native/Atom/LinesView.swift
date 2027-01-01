@@ -42,9 +42,9 @@ struct StoryRows: View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 7), GridItem(.flexible(), spacing: 7)], spacing: 7) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
                 HStack(spacing: 6) {
-                    Text(r.k).font(.a(15, 600)).lineLimit(1).minimumScaleFactor(0.65)
+                    Tx(r.k).font(.a(15, 600)).lineLimit(1).minimumScaleFactor(0.65)
                     Spacer(minLength: 2)
-                    Text(r.v.isEmpty ? "?" : r.v).font(.a(15, 800)).lineLimit(1).minimumScaleFactor(0.6).contentTransition(.numericText())
+                    Tx(r.v.isEmpty ? "?" : r.v).font(.a(15, 800)).lineLimit(1).minimumScaleFactor(0.6).contentTransition(.numericText())
                 }
                 .foregroundStyle(r.on ? palette.ink : palette.muted).padding(.horizontal, 11).padding(.vertical, 7)
                 .background(r.on ? palette.accent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
@@ -68,10 +68,10 @@ struct LineStep: View {
                 .foregroundStyle(b.ok ? palette.ink : palette.keyInk)
                 .background(b.ok ? palette.good.opacity(0.2) : palette.key, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(b.ok ? palette.good : me ? palette.accent : palette.dark ? .clear : palette.line, lineWidth: me ? 3 : 1.3))
-            if !b.tag.isEmpty { Text(b.tag).font(.a(11.5, 700)).foregroundStyle(palette.muted) }
+            if !b.tag.isEmpty { Tx(b.tag).font(.a(11.5, 700)).foregroundStyle(palette.muted) }
         }
         .contentShape(Rectangle()).onTapGesture { if !b.ok { at = i } }
-        .accessibilityElement(children: .ignore).accessibilityLabel(b.tag.isEmpty ? "Box \(i + 1)" : b.tag).accessibilityValue(v.isEmpty ? "empty" : v).accessibilityAddTraits(.isButton)
+        .accessibilityElement(children: .ignore).accessibilityLabel(L(b.tag.isEmpty ? "Box \(i + 1)" : b.tag)).accessibilityValue(L(v.isEmpty ? "empty" : v)).accessibilityAddTraits(.isButton)
     }
     private func segs(_ list: [LineInfo.Seg], _ size: CGFloat) -> some View {
         ForEach(Array(list.enumerated()), id: \.offset) { _, s in
@@ -87,8 +87,8 @@ struct LineStep: View {
     var body: some View {
         VStack(spacing: snug ? 7 : 10) {
             VStack(spacing: 2) {
-                Text(ln.prompt).font(.a(snug ? 16 : 19, 900, 104))
-                if !ln.sub.isEmpty, ln.msg.isEmpty || !snug { Text(ln.sub).font(.a(13, 550)).foregroundStyle(palette.muted) }
+                Tx(ln.prompt).font(.a(snug ? 16 : 19, 900, 104))
+                if !ln.sub.isEmpty, ln.msg.isEmpty || !snug { Tx(ln.sub).font(.a(13, 550)).foregroundStyle(palette.muted) }
                 if !spanish.isEmpty { Text(spanish).font(.a(13, 550)).foregroundStyle(palette.muted) }
             }.multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             if !ln.msg.isEmpty {

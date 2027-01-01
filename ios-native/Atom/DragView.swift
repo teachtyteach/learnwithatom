@@ -44,7 +44,7 @@ struct DragGraph: View {
     private func handle(_ i: Int) -> some View {
         let name: String = i == d.star ? "Star" : d.h[i].l.isEmpty ? "Point \(i + 1)" : d.h[i].l
         let p: CGPoint = spots.indices.contains(i) ? spots[i] : .zero
-        return Color.clear.frame(width: 44, height: 44).accessibilityElement().accessibilityLabel(name).accessibilityValue("\(Int(p.x)), \(Int(p.y))")
+        return Color.clear.frame(width: 44, height: 44).accessibilityElement().accessibilityLabel(L(name)).accessibilityValue(L("\(Int(p.x)), \(Int(p.y))"))
             .accessibilityAction(named: "Right") { move(i, p.x + 1, p.y) }.accessibilityAction(named: "Left") { move(i, p.x - 1, p.y) }
             .accessibilityAction(named: "Up") { move(i, p.x, p.y + 1) }.accessibilityAction(named: "Down") { move(i, p.x, p.y - 1) }
     }

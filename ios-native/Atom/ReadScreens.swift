@@ -19,7 +19,7 @@ struct BookCover: View {
             if let d = Worlds.scene(at.n, b, Palette.make(at)) { d.base; WorldPicture(d: d) } else { Rectangle().fill(Color(hex: colors[abs(k) % colors.count])) }
             LinearGradient(colors: [Color(hex: at.sky[0]).opacity(0.85), Color(hex: at.sky[0]).opacity(0)], startPoint: .top, endPoint: .center)
             VStack(alignment: .leading, spacing: 0) {
-                Text(title).font(Font(Archivo.ui(max(9, w * 0.135), 900, 100) as CTFont)).lineLimit(4).minimumScaleFactor(0.55).multilineTextAlignment(.leading)
+                Tx(title).font(Font(Archivo.ui(max(9, w * 0.135), 900, 100) as CTFont)).lineLimit(4).minimumScaleFactor(0.55).multilineTextAlignment(.leading)
                 Spacer(minLength: 0); Text(by.components(separatedBy: " ").last ?? "").font(Font(Archivo.ui(max(7, w * 0.085), 700) as CTFont)).lineLimit(1)
             }.foregroundStyle(.white).padding(w * 0.09).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }.frame(width: w, height: h).clipped()
@@ -67,28 +67,28 @@ struct ReadHomeView: View {
             Button { to = .me } label: {
                 HStack(spacing: 9) {
                     ArtImage(name: h.img).frame(width: 48, height: 48)
-                    VStack(alignment: .leading, spacing: 6) { Text(h.rank).font(.a(18, 800)).lineLimit(1).minimumScaleFactor(0.7); Meter(value: h.hi > h.lo ? (h.words - h.lo) / (h.hi - h.lo) : 1).frame(width: 104) }
+                    VStack(alignment: .leading, spacing: 6) { Tx(h.rank).font(.a(18, 800)).lineLimit(1).minimumScaleFactor(0.7); Meter(value: h.hi > h.lo ? (h.words - h.lo) / (h.hi - h.lo) : 1).frame(width: 104) }
                 }.contentShape(Rectangle())
-            }.buttonStyle(Press()).accessibilityLabel("\(h.rank). Open my stats")
+            }.buttonStyle(Press()).accessibilityLabel(L("\(h.rank). Open my stats"))
             if !f.wide { Spacer(minLength: 0) }
             Button { today = true } label: {
-                HStack(spacing: 6) { Flame(size: 22); Text("\(h.streak) day\(h.streak == 1 ? "" : "s")").font(.a(17, 800)).monospacedDigit() }
+                HStack(spacing: 6) { Flame(size: 22); Tx("\(h.streak) day\(h.streak == 1 ? "" : "s")").font(.a(17, 800)).monospacedDigit() }
                     .padding(.leading, 11).padding(.trailing, 15).frame(height: 44).background(palette.night, in: Capsule())
                     .overlay(alignment: .topTrailing) { if open > 0, !model.prefs.simple { RedCount(n: open).offset(x: 5, y: -6) } }
-            }.buttonStyle(Press()).accessibilityLabel("\(h.streak) day streak. \(open) missions left. Open today")
+            }.buttonStyle(Press()).accessibilityLabel(L("\(h.streak) day streak. \(open) missions left. Open today"))
         }
     }
     private func title(_ h: ReadHome, _ f: Fit) -> some View {
         let t = h.book?.title ?? "Pick a story", size: CGFloat = f.wide ? (f.low ? 36 : 62) : f.low ? 34 : f.big ? 70 : 44
         return VStack(alignment: .leading, spacing: 5) {
             Text(t).font(.a(t.count > 20 ? size * 0.8 : size, 900, 104)).kerning(-0.5).lineLimit(f.low ? 1 : 2).minimumScaleFactor(0.6).lineSpacing(-4)
-            Text(h.book.map { $0.author.isEmpty ? $0.left : $0.author } ?? "Every book is its own world.").font(.a(f.big || f.wide && !f.low ? 21 : 17, 700)).lineLimit(1)
+            Tx(h.book.map { $0.author.isEmpty ? $0.left : $0.author } ?? "Every book is its own world.").font(.a(f.big || f.wide && !f.low ? 21 : 17, 700)).lineLimit(1)
         }.padding(.leading, 3).foregroundStyle(palette.ink).accessibilityElement(children: .combine)
     }
 
     private func deck(_ h: ReadHome, _ f: Fit) -> some View {
         VStack(alignment: .leading, spacing: f.low ? 8 : 12) {
-            if h.boxes > 0 { Button { box = true } label: { HStack(spacing: 8) { Text("Mystery box: open it"); Image(systemName: "gift.fill").font(.system(size: 14, weight: .black)) } }.buttonStyle(Pill(fill: Tone.gold, ink: Tone.ink)).placed("strip") } else { goal(h).placed("strip") }
+            if h.boxes > 0 { Button { box = true } label: { HStack(spacing: 8) { Tx("Mystery box: open it"); Image(systemName: "gift.fill").font(.system(size: 14, weight: .black)) } }.buttonStyle(Pill(fill: Tone.gold, ink: Tone.ink)).placed("strip") } else { goal(h).placed("strip") }
             if f.wide { HStack(alignment: .top, spacing: 14) { play(h, f).frame(maxWidth: .infinity); tiles(h, f).frame(maxWidth: .infinity) } } else { play(h, f); tiles(h, f) }
         }
     }
@@ -98,7 +98,7 @@ struct ReadHomeView: View {
         return Button { today = true } label: {
             HStack(spacing: 10) {
                 ZStack { Circle().stroke(palette.ink.opacity(0.26), lineWidth: 5); Circle().trim(from: 0, to: part).stroke(done ? palette.good : palette.btn, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90)); if done { Image(systemName: "checkmark").font(.system(size: 11, weight: .black)).foregroundStyle(palette.good) } }.frame(width: 26, height: 26)
-                Text(done ? "Goal done. \(h.day.formatted()) words" : "\(h.day.formatted()) of \(h.goal.formatted()) words today").monospacedDigit()
+                Tx(done ? "Goal done. \(h.day.formatted()) words" : "\(h.day.formatted()) of \(h.goal.formatted()) words today").monospacedDigit()
             }.padding(.leading, -6)
         }.buttonStyle(Pill())
     }
@@ -107,8 +107,8 @@ struct ReadHomeView: View {
         return Button { if let b { model.open(b.id) } else { to = .stories } } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(b == nil ? "Find a book" : b?.state == "done" ? "Read it again" : b?.pos == 0 ? "Start reading" : "Keep reading").font(.big(big ? 36 : f.low ? 23 : 28)).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(b?.left ?? "18 stories, ready to go").font(.a(big ? 19 : 16, 700)).lineLimit(1).minimumScaleFactor(0.8)
+                    Tx(b == nil ? "Find a book" : b?.state == "done" ? "Read it again" : b?.pos == 0 ? "Start reading" : "Keep reading").font(.big(big ? 36 : f.low ? 23 : 28)).lineLimit(1).minimumScaleFactor(0.6)
+                    Tx(b?.left ?? "18 stories, ready to go").font(.a(big ? 19 : 16, 700)).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: b == nil ? "book.fill" : "play.fill").font(.system(size: big ? 25 : f.low ? 16 : 20, weight: .black)).foregroundStyle(palette.btn).offset(x: b == nil ? 0 : 1.5).frame(width: big ? 66 : f.low ? 40 : 50, height: big ? 66 : f.low ? 40 : 50).background(palette.btnInk, in: Circle())
@@ -158,21 +158,21 @@ struct ReadToday: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         VStack(spacing: 14) {
-            HStack { Text("Today").font(.big(30)); Spacer(); CloseButton { dismiss() } }.padding(.top, 18)
+            HStack { Tx("Today").font(.big(30)); Spacer(); CloseButton { dismiss() } }.padding(.top, 18)
             if let h = model.reading {
                 ScrollView {
                     VStack(spacing: 12) {
                         Card(padding: 16) {
                             VStack(alignment: .leading, spacing: 9) {
-                                HStack { Text("Daily goal").font(.a(17, 800)); Spacer(); Text("\(h.day.formatted()) of \(h.goal.formatted()) words").font(.a(14, 700)).monospacedDigit().foregroundStyle(palette.muted) }
+                                HStack { Tx("Daily goal").font(.a(17, 800)); Spacer(); Tx("\(h.day.formatted()) of \(h.goal.formatted()) words").font(.a(14, 700)).monospacedDigit().foregroundStyle(palette.muted) }
                                 Meter(value: Double(h.day) / Double(max(1, h.goal)), tall: 12)
                             }
                         }
                         MissionCard(today: h.missions.map { ($0.text, $0.have, $0.of) }, week: (h.weekly.text, h.weekly.have, h.weekly.of), snug: false)
-                        if let e = h.event { Card(padding: 14) { VStack(spacing: 8) { HStack { Glyph(icon: "sparkles", size: 28, color: Color(hex: e.color)); Text(e.name).font(.a(16, 800)); Spacer(); Text(e.left <= 0 ? "Last day" : "\(e.left) days left").font(.a(13.5, 650)).foregroundStyle(palette.muted) }; Bar(value: Double(e.have) / Double(max(1, e.of)), color: Color(hex: e.color), height: 8) } } }
+                        if let e = h.event { Card(padding: 14) { VStack(spacing: 8) { HStack { Glyph(icon: "sparkles", size: 28, color: Color(hex: e.color)); Tx(e.name).font(.a(16, 800)); Spacer(); Tx(e.left <= 0 ? "Last day" : "\(e.left) days left").font(.a(13.5, 650)).foregroundStyle(palette.muted) }; Bar(value: Double(e.have) / Double(max(1, e.of)), color: Color(hex: e.color), height: 8) } } }
                         Button { go { season() } } label: { SeasonBar(s: h.season) }.buttonStyle(Press())
                         Button { if h.boxes > 0 { go { open() } } } label: {
-                            HStack(spacing: 13) { Image(systemName: "gift.fill").font(.system(size: 21, weight: .bold)).foregroundStyle(Tone.ink).frame(width: 48, height: 48).background(Tone.gold, in: RoundedRectangle(cornerRadius: 15, style: .continuous)); Text(h.boxes > 0 ? "Open your mystery box" : h.boxDays == 1 ? "Mystery box: 1 more day of missions" : "Mystery box: \(h.boxDays) more days of missions").font(.a(16, 750)).multilineTextAlignment(.leading); Spacer(minLength: 0) }
+                            HStack(spacing: 13) { Image(systemName: "gift.fill").font(.system(size: 21, weight: .bold)).foregroundStyle(Tone.ink).frame(width: 48, height: 48).background(Tone.gold, in: RoundedRectangle(cornerRadius: 15, style: .continuous)); Tx(h.boxes > 0 ? "Open your mystery box" : h.boxDays == 1 ? "Mystery box: 1 more day of missions" : "Mystery box: \(h.boxDays) more days of missions").font(.a(16, 750)).multilineTextAlignment(.leading); Spacer(minLength: 0) }
                                 .padding(12).background(palette.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous)).contentShape(Rectangle())
                         }.buttonStyle(Press())
                     }.padding(.bottom, 20)
@@ -204,8 +204,8 @@ struct ReadMeView: View {
         }
         .pageSides().padding(.bottom, 10).background { ThemeBackground() }.navigationBarTitleDisplayMode(.inline).toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { Button { to = "stats" } label: { Text("More stats").font(.a(16, 800)) } }
-            ToolbarItem(placement: .topBarTrailing) { Button { to = "settings" } label: { Image(systemName: "gearshape.fill") }.accessibilityLabel("Settings and backup") }
+            ToolbarItem(placement: .topBarTrailing) { Button { to = "stats" } label: { Tx("More stats").font(.a(16, 800)) } }
+            ToolbarItem(placement: .topBarTrailing) { Button { to = "settings" } label: { Image(systemName: "gearshape.fill") }.accessibilityLabel(L("Settings and backup")) }
         }
         .onAppear { s = Engine.read.get(ReadStatsView.Info.self, "stats") }
         .navigationDestination(item: $to) { t in switch t { case "journal": JournalView(); case "settings": SettingsView(); default: ReadStatsView() } }
@@ -242,24 +242,24 @@ struct LibraryView: View {
                 if books.isEmpty { empty } else {
                     ScrollView {
                         VStack(spacing: 14) {
-                            if books.count > 3 { Picker("Show", selection: $show) { Text("All").tag("all"); Text("Reading").tag("reading"); Text("New").tag("new"); Text("Finished").tag("done") }.pickerStyle(.segmented) }
+                            if books.count > 3 { Picker(L("Show"), selection: $show) { Tx("All").tag("all"); Tx("Reading").tag("reading"); Tx("New").tag("new"); Tx("Finished").tag("done") }.pickerStyle(.segmented) }
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: UIDevice.current.userInterfaceIdiom == .pad ? 150 : 98, maximum: UIDevice.current.userInterfaceIdiom == .pad ? 210 : 150), spacing: 16)], alignment: .leading, spacing: 18) { ForEach(list) { b in tile(b) } }
-                            if list.isEmpty { Text(find.isEmpty ? "Nothing here yet." : "No matches.").foregroundStyle(palette.muted).padding(.top, 30) }
+                            if list.isEmpty { Tx(find.isEmpty ? "Nothing here yet." : "No matches.").foregroundStyle(palette.muted).padding(.top, 30) }
                         }.padding(.vertical, 16).pageSides().frame(maxWidth: 1000).frame(maxWidth: .infinity)
                     }.scrollBounceBehavior(.basedOnSize)
                 }
                 if busy { ProgressView("Opening your book…").padding(24).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous)) }
             }
-            .navigationTitle("Books").navigationBarTitleDisplayMode(.large)
-            .toolbar { ToolbarItem(placement: .primaryAction) { Menu { adds } label: { Image(systemName: "plus") }.accessibilityLabel("Add a book") } }
+            .navigationTitle(L("Books")).navigationBarTitleDisplayMode(.large)
+            .toolbar { ToolbarItem(placement: .primaryAction) { Menu { adds } label: { Image(systemName: "plus") }.accessibilityLabel(L("Add a book")) } }
             .modifier(SearchIfNeeded(on: books.count > 11, text: $find))
             .navigationDestination(item: $page) { p in if p == "free" { FreeBooksView() } else { ClassLibraryView() } }
             .sheet(isPresented: $pasting) { PasteSheet { b in add { b } }.themed(palette).environmentObject(model) }
             .sheet(isPresented: $looking) { ArticleSheet { b in add { b } }.findsStrip().themed(palette).environmentObject(model) }
             .fileImporter(isPresented: $picking, allowedContentTypes: [.epub, .pdf, .plainText, .html, UTType(filenameExtension: "md") ?? .plainText]) { r in if case .success(let u) = r { add { try Importer.open(u) } } }
-            .alert("That didn’t work", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) { Button("OK") {} } message: { Text(problem ?? "") }
-            .alert("Remove this book?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) { Button("Remove", role: .destructive) { if let b = removing { Shelf.remove(b.id); load() } }; Button("Cancel", role: .cancel) {} } message: { Text("Your place, bookmarks and recaps for it go away too. Your words still count.") }
-            .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) { TextField("Title", text: $newName); Button("Save") { if let b = renaming { Engine.read.raw("rename", [b.id, newName]); load() } }; Button("Cancel", role: .cancel) {} }
+            .alert(L("That didn’t work"), isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) { Button(L("OK")) {} } message: { Tx(problem ?? "") }
+            .alert(L("Remove this book?"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) { Button(L("Remove"), role: .destructive) { if let b = removing { Shelf.remove(b.id); load() } }; Button(L("Cancel"), role: .cancel) {} } message: { Tx("Your place, bookmarks and recaps for it go away too. Your words still count.") }
+            .alert(L("Rename"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) { TextField(L("Title"), text: $newName); Button(L("Save")) { if let b = renaming { Engine.read.raw("rename", [b.id, newName]); load() } }; Button(L("Cancel"), role: .cancel) {} }
             .onAppear(perform: load).onChange(of: model.reader == nil) { _, closed in if closed { load() } }
             #if DEBUG
             .onAppear { if ["classlib", "free"].contains(Demo.open) { page = Demo.open; Demo.open = "" }; if Demo.open.hasPrefix("web:") { looking = true } }
@@ -267,11 +267,11 @@ struct LibraryView: View {
         }
     }
     @ViewBuilder private var adds: some View {
-        Button { page = "class" } label: { Label("Stories and classics", systemImage: "books.vertical") }
-        Button { page = "free" } label: { Label("Find free books", systemImage: "magnifyingglass") }
-        if web { Button { looking = true } label: { Label("Topics and articles", systemImage: "globe") } }
-        Button { picking = true } label: { Label("Open a file (EPUB, PDF, text)", systemImage: "folder") }
-        Button { pasting = true } label: { Label("Paste text", systemImage: "doc.on.clipboard") }
+        Button { page = "class" } label: { Label(L("Stories and classics"), systemImage: "books.vertical") }
+        Button { page = "free" } label: { Label(L("Find free books"), systemImage: "magnifyingglass") }
+        if web { Button { looking = true } label: { Label(L("Topics and articles"), systemImage: "globe") } }
+        Button { picking = true } label: { Label(L("Open a file (EPUB, PDF, text)"), systemImage: "folder") }
+        Button { pasting = true } label: { Label(L("Paste text"), systemImage: "doc.on.clipboard") }
     }
     /// Nothing on the shelf yet: a few clear ways to start, all in one place.
     private var empty: some View {
@@ -281,7 +281,7 @@ struct LibraryView: View {
                 VStack(spacing: tall ? 18 : 10) {
                     VStack(spacing: tall ? 10 : 4) {
                         AtomView(look: model.look, float: true, part: .init(life: "read", enter: "arrive")).frame(width: tall ? 130 : 78, height: tall ? 140 : 84)
-                        Text("What do you want to read?").font(.a(22, 900, 108)).multilineTextAlignment(.center)
+                        Tx("What do you want to read?").font(.a(22, 900, 108)).multilineTextAlignment(.center)
                     }
                     Card(padding: 0) {
                         VStack(spacing: 0) {
@@ -305,8 +305,8 @@ struct LibraryView: View {
                 Text(b.title).font(.a(13, 700)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
                 Bar(value: Double(b.pct) / 100, color: palette.accent, height: 4)
             }.contentShape(Rectangle())
-        }.buttonStyle(Press()).accessibilityLabel("\(b.title). \(b.left)")
-        .contextMenu { Button { newName = b.title; renaming = b } label: { Label("Rename", systemImage: "pencil") }; Button(role: .destructive) { removing = b } label: { Label("Remove", systemImage: "trash") } }
+        }.buttonStyle(Press()).accessibilityLabel(L("\(b.title). \(b.left)"))
+        .contextMenu { Button { newName = b.title; renaming = b } label: { Label(L("Rename"), systemImage: "pencil") }; Button(role: .destructive) { removing = b } label: { Label(L("Remove"), systemImage: "trash") } }
     }
     private func load() { books = Engine.read.get([BookInfo].self, "books") ?? [] }
     private func add(_ make: @escaping @Sendable () throws -> NewBook) {
@@ -330,13 +330,13 @@ struct PasteSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 12) {
-                TextField("Title (optional)", text: $title).padding(14).background(palette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                TextEditor(text: $text).focused($typing).scrollContentBackground(.hidden).padding(10).background(palette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).accessibilityLabel("Text to read")
-                HStack { PasteButton(payloadType: String.self) { s in Task { @MainActor in text = s.joined(separator: "\n\n") } }; Spacer(); Text("\(count.formatted()) words").font(.a(13, 550).monospacedDigit()).foregroundStyle(palette.muted) }
-            }.padding(18).background(palette.bg.ignoresSafeArea()).navigationTitle("Paste text").navigationBarTitleDisplayMode(.inline)
+                TextField(L("Title (optional)"), text: $title).padding(14).background(palette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                TextEditor(text: $text).focused($typing).scrollContentBackground(.hidden).padding(10).background(palette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).accessibilityLabel(L("Text to read"))
+                HStack { PasteButton(payloadType: String.self) { s in Task { @MainActor in text = s.joined(separator: "\n\n") } }; Spacer(); Tx("\(count.formatted()) words").font(.a(13, 550).monospacedDigit()).foregroundStyle(palette.muted) }
+            }.padding(18).background(palette.bg.ignoresSafeArea()).navigationTitle(L("Paste text")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Read") { let first = text.split(whereSeparator: \.isWhitespace).prefix(5).joined(separator: " "); dismiss(); done(NewBook(title: title.trimmingCharacters(in: .whitespaces).isEmpty ? first : title, chapters: [.init(title: "", text: text)])) }.disabled(count == 0) }
+                ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(L("Read")) { let first = text.split(whereSeparator: \.isWhitespace).prefix(5).joined(separator: " "); dismiss(); done(NewBook(title: title.trimmingCharacters(in: .whitespaces).isEmpty ? first : title, chapters: [.init(title: "", text: text)])) }.disabled(count == 0) }
             }
         }
     }
@@ -351,21 +351,21 @@ struct ClassLibraryView: View {
         List {
             section("Short stories", list.filter { $0.shelf == "stories" }); section("Classic books", list.filter { $0.shelf != "stories" })
         }
-        .listSectionSpacing(12).pageList().navigationTitle("Stories and classics").navigationBarTitleDisplayMode(.inline)
+        .listSectionSpacing(12).pageList().navigationTitle(L("Stories and classics")).navigationBarTitleDisplayMode(.inline)
         .overlay { if list.isEmpty { ProgressView() } }
         .task { let ids = Set((Engine.read.get([BookInfo].self, "books") ?? []).map(\.id)); have = (Engine.read.get([String: String].self, "have") ?? [:]).filter { ids.contains($0.value) }; list = await Shelf.classLibrary() }
     }
     private func section(_ t: String, _ l: [LibraryBook]) -> some View {
-        Section(l.isEmpty ? "" : t) {
+        Section(L(l.isEmpty ? "" : t)) {
             ForEach(l) { b in
                 Button { read(b) } label: {
                     HStack(spacing: 13) {
                         BookCover.made(b.title, b.author, k(b), 46).frame(width: 46, height: 69).clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(b.title).font(.a(17, 800)).lineLimit(2); Text(b.blurb).font(.a(15, 550)).foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true)
-                            Text("\(b.author) · \(BookInfo.time(max(1, b.words / max(50, wpm))))" + (b.grade.map { " · Grade \($0)" } ?? "")).font(.a(12.5, 550)).foregroundStyle(palette.muted)
+                            Tx("\(b.author) · \(BookInfo.time(max(1, b.words / max(50, wpm))))" + (b.grade.map { " · Grade \($0)" } ?? "")).font(.a(12.5, 550)).foregroundStyle(palette.muted)
                         }
-                        Spacer(minLength: 0); Text(have[b.id] == nil ? "Read" : "Open").font(.a(15, 800)).foregroundStyle(palette.accent)
+                        Spacer(minLength: 0); Tx(have[b.id] == nil ? "Read" : "Open").font(.a(15, 800)).foregroundStyle(palette.accent)
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain)
             }
@@ -392,23 +392,23 @@ struct FreeBooksView: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 10) {
-                HStack { Image(systemName: "magnifyingglass").foregroundStyle(palette.muted); TextField("Treasure Island, Poe, Verne…", text: $words).focused($typing).submitLabel(.search).autocorrectionDisabled().onSubmit(search) }.padding(.horizontal, 14).frame(height: 48).background(palette.surface, in: Capsule())
-                Button("Find", action: search).font(.a(17, 700)).disabled(words.trimmingCharacters(in: .whitespaces).isEmpty || busy)
+                HStack { Image(systemName: "magnifyingglass").foregroundStyle(palette.muted); TextField(L("Treasure Island, Poe, Verne…"), text: $words).focused($typing).submitLabel(.search).autocorrectionDisabled().onSubmit(search) }.padding(.horizontal, 14).frame(height: 48).background(palette.surface, in: Capsule())
+                Button(L("Find"), action: search).font(.a(17, 700)).disabled(words.trimmingCharacters(in: .whitespaces).isEmpty || busy)
             }.pageSides().padding(.top, 6)
-            if hits.isEmpty { Spacer(); if busy { ProgressView("Looking…") } else { Text(note).multilineTextAlignment(.center).foregroundStyle(palette.muted).padding(.horizontal, 36); HStack(spacing: 8) { ForEach(["Sherlock Holmes", "Poe", "Jules Verne"], id: \.self) { t in Button(t) { words = t; search() }.font(.a(15, 700)).padding(.horizontal, 14).padding(.vertical, 9).background(palette.surface, in: Capsule()).buttonStyle(Press()) } }.padding(.top, 6) }; Spacer(); Spacer()
+            if hits.isEmpty { Spacer(); if busy { ProgressView("Looking…") } else { Tx(note).multilineTextAlignment(.center).foregroundStyle(palette.muted).padding(.horizontal, 36); HStack(spacing: 8) { ForEach(["Sherlock Holmes", "Poe", "Jules Verne"], id: \.self) { t in Button(L(t)) { words = t; search() }.font(.a(15, 700)).padding(.horizontal, 14).padding(.vertical, 9).background(palette.surface, in: Capsule()).buttonStyle(Press()) } }.padding(.top, 6) }; Spacer(); Spacer()
             } else {
                 List(hits) { h in
                     Button { get(h) } label: {
                         HStack(spacing: 13) {
                             BookCover.made(h.name, h.by, h.id, 40).frame(width: 40, height: 60).clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                             VStack(alignment: .leading, spacing: 2) { Text(h.name).font(.a(17, 800)).lineLimit(2); Text(h.by).font(.a(15, 550)).foregroundStyle(palette.muted).lineLimit(1) }
-                            Spacer(minLength: 0); if getting == h.id { ProgressView() } else { Text("Read").font(.a(15, 800)).foregroundStyle(palette.accent) }
+                            Spacer(minLength: 0); if getting == h.id { ProgressView() } else { Tx("Read").font(.a(15, 800)).foregroundStyle(palette.accent) }
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain).disabled(getting != nil).listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1))
                 }.scrollContentBackground(.hidden).contentMargins(.top, 4, for: .scrollContent).modifier(ListSides())
             }
         }
-        .background { ThemeBackground() }.navigationTitle("Find free books").navigationBarTitleDisplayMode(.inline)
+        .background { ThemeBackground() }.navigationTitle(L("Find free books")).navigationBarTitleDisplayMode(.inline)
     }
     private func search() {
         let q = words.trimmingCharacters(in: .whitespaces); guard !q.isEmpty, !busy else { return }
@@ -428,11 +428,11 @@ struct JournalView: View {
     private var plain: String { list.map { b in b.title + "\n\n" + b.notes.map { "\($0.chapter.isEmpty ? "" : $0.chapter + ", ")\($0.day)\n\($0.ask)\n\($0.text)" }.joined(separator: "\n\n") }.joined(separator: "\n\n\n") }
     var body: some View {
         List {
-            ForEach(list) { b in Section(b.title) { ForEach(b.notes) { n in VStack(alignment: .leading, spacing: 3) { Text((n.chapter.isEmpty ? "" : n.chapter + " · ") + n.day).font(.a(12.5, 550)).foregroundStyle(palette.muted); Text(n.ask).font(.a(15, 700)); Text(n.text) } } }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1)) }
+            ForEach(list) { b in Section(L(b.title)) { ForEach(b.notes) { n in VStack(alignment: .leading, spacing: 3) { Tx((n.chapter.isEmpty ? "" : n.chapter + " · ") + n.day).font(.a(12.5, 550)).foregroundStyle(palette.muted); Tx(n.ask).font(.a(15, 700)); Text(n.text) } } }.listRowBackground(palette.surface.opacity(palette.picture ? 0.94 : 1)) }
         }
-        .overlay { if list.isEmpty { Text("Finish a chapter and Atom asks one quick question. Your answers land here.").multilineTextAlignment(.center).foregroundStyle(palette.muted).padding(40) } }
-        .pageList().navigationTitle("Reading journal").navigationBarTitleDisplayMode(.inline)
-        .toolbar { if !list.isEmpty { ShareLink(item: plain).accessibilityLabel("Share journal") } }
+        .overlay { if list.isEmpty { Tx("Finish a chapter and Atom asks one quick question. Your answers land here.").multilineTextAlignment(.center).foregroundStyle(palette.muted).padding(40) } }
+        .pageList().navigationTitle(L("Reading journal")).navigationBarTitleDisplayMode(.inline)
+        .toolbar { if !list.isEmpty { ShareLink(item: plain).accessibilityLabel(L("Share journal")) } }
         .onAppear { list = Engine.read.get([Book].self, "journal") ?? [] }
     }
 }
@@ -451,13 +451,13 @@ struct BoxSheet: View {
             VStack(spacing: 14) {
                 if let p = prize {
                     RewardPicture(cat: p.cat, id: p.id, img: p.img, colors: []).frame(width: 190, height: 150).background(Color(hex: p.color).opacity(0.18), in: RoundedRectangle(cornerRadius: 24, style: .continuous)).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)).transition(.scale(scale: 0.3).combined(with: .opacity))
-                    Text(p.tier).font(.a(15, 800)).foregroundStyle(Color(hex: p.color)); Text(p.name).font(.a(22, 900, 108))
-                    Text(p.dupe ? "You have this one, so it turned into season points." : "New gear for Atom!").foregroundStyle(palette.muted).multilineTextAlignment(.center)
-                    HStack(spacing: 10) { if !p.dupe { Button("Wear it") { model.equip(p.cat, p.id); dismiss() }.buttonStyle(PrimaryButton()) }; Button("Done") { dismiss() }.buttonStyle(QuietButton()) }
+                    Tx(p.tier).font(.a(15, 800)).foregroundStyle(Color(hex: p.color)); Tx(p.name).font(.a(22, 900, 108))
+                    Tx(p.dupe ? "You have this one, so it turned into season points." : "New gear for Atom!").foregroundStyle(palette.muted).multilineTextAlignment(.center)
+                    HStack(spacing: 10) { if !p.dupe { Button(L("Wear it")) { model.equip(p.cat, p.id); dismiss() }.buttonStyle(PrimaryButton()) }; Button(L("Done")) { dismiss() }.buttonStyle(QuietButton()) }
                 } else {
                     Image(systemName: "shippingbox.fill").font(.system(size: 96)).foregroundStyle(palette.accent.gradient).rotationEffect(.degrees(shake % 2 == 0 ? -5 : 5)).animation(.easeInOut(duration: 0.09), value: shake)
-                    Text("Mystery box").font(.a(22, 900, 108)); Text("Finish all 3 missions 5 days in a row to earn one.").foregroundStyle(palette.muted).multilineTextAlignment(.center)
-                    Button("Open it", action: open).buttonStyle(PrimaryButton()).disabled(shake > 0)
+                    Tx("Mystery box").font(.a(22, 900, 108)); Tx("Finish all 3 missions 5 days in a row to earn one.").foregroundStyle(palette.muted).multilineTextAlignment(.center)
+                    Button(L("Open it"), action: open).buttonStyle(PrimaryButton()).disabled(shake > 0)
                 }
             }.padding(24)
             if prize != nil, !model.prefs.simple { ConfettiView(emoji: "").allowsHitTesting(false) }
@@ -485,7 +485,7 @@ struct ReadStatsView: View {
                 ThemeBackground()
                 if let s { GeometryReader { g in let fits = MonthCard.fits(g.size.width > 700); ViewThatFits(in: .vertical) { ForEach(fits, id: \.self) { k in page(s, k).frame(maxHeight: .infinity, alignment: .top) }; ScrollView { page(s, fits[1]) }.scrollIndicators(.hidden) }.frame(maxWidth: 1000).frame(maxWidth: .infinity) } }
             }
-            .navigationTitle("Stats").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(L("Stats")).navigationBarTitleDisplayMode(.inline)
             .onAppear(perform: load).onChange(of: model.reading?.words) { _, _ in load() }
         }
     }

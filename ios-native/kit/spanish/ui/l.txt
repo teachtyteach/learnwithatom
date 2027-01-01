@@ -1,0 +1,239 @@
+An equation is balanced like a scale. Do the opposite operation to both sides to get x alone.=>Una ecuación está en equilibrio como una balanza. Haz la operación contraria en los dos lados para dejar x sola.
+Find what is being done to x.=>Busca qué le están haciendo a x.
+Do the opposite to both sides (+ ↔ −, × ↔ ÷).=>Haz lo contrario en los dos lados (+ ↔ −, × ↔ ÷).
+Check: plug your answer back in.=>Comprueba: pon tu respuesta en la ecuación.
+Two-step equations undo in reverse order: first undo adding or subtracting, then undo multiplying or dividing.=>Las ecuaciones de dos pasos se deshacen al revés: primero deshaz la suma o la resta, luego la multiplicación o la división.
+Check your answer in the original equation.=>Comprueba tu respuesta en la ecuación original.
+The number outside the parentheses multiplies EVERY term inside.=>El número fuera del paréntesis multiplica CADA término de adentro.
+Combine like terms if you can.=>Combina los términos semejantes si puedes.
+Solve the two-step equation that is left.=>Resuelve la ecuación de dos pasos que queda.
+When x is on both sides, move all the x terms to one side first.=>Cuando x está en los dos lados, primero pasa todos los términos con x a un solo lado.
+Simplify each side (distribute, combine).=>Simplifica cada lado (distribuye, combina).
+Add or subtract an x term so x is on one side only.=>Suma o resta un término con x para que x quede en un solo lado.
+Fractions and decimals follow the same rules. Multiplying by the reciprocal undoes a fraction.=>Las fracciones y los decimales siguen las mismas reglas. Multiplicar por el recíproco deshace una fracción.
+Multiply by the reciprocal (flip the fraction), or divide by the decimal.=>Multiplica por el recíproco (voltea la fracción) o divide entre el decimal.
+You can also multiply everything by the denominator to clear fractions.=>También puedes multiplicar todo por el denominador para quitar las fracciones.
+Simplify both sides. What is left tells you how many solutions there are.=>Simplifica los dos lados. Lo que queda te dice cuántas soluciones hay.
+Same x-coefficients and same constants → infinitely many (like 5 = 5).=>Mismos coeficientes de x y mismas constantes → infinitas soluciones (como 5 = 5).
+Same x-coefficients but different constants → no solution (like 3 = 7).=>Mismos coeficientes de x pero constantes distintas → ninguna solución (como 3 = 7).
+Turn the words into an equation. Then solve it.=>Convierte las palabras en una ecuación. Luego resuélvela.
+Let x = the thing you are looking for.=>x = lo que estás buscando.
+Find the start amount and the rate or pattern.=>Busca la cantidad inicial y la tasa o el patrón.
+A translation slides a figure. Every point moves the same distance in the same direction.=>Una traslación desliza una figura. Cada punto se mueve la misma distancia en la misma dirección.
+Rule: (x, y) → (x + a, y + b).=>Regla: (x, y) → (x + a, y + b).
+The image is identical: exactly the same size and shape.=>La imagen es idéntica: exactamente el mismo tamaño y la misma forma.
+A reflection flips a figure over a line like a mirror.=>Una reflexión voltea una figura sobre una recta, como un espejo.
+Over the x-axis: (x, y) → (x, −y).=>Sobre el eje x: (x, y) → (x, −y).
+Over the y-axis: (x, y) → (−x, y).=>Sobre el eje y: (x, y) → (−x, y).
+Over y = x: (x, y) → (y, x).=>Sobre y = x: (x, y) → (y, x).
+A rotation turns a figure around a point. In 8th grade the point is usually the origin.=>Una rotación gira una figura alrededor de un punto. En 8.º grado el punto casi siempre es el origen.
+90° counterclockwise: (x, y) → (−y, x).=>90° en sentido contrario al reloj: (x, y) → (−y, x).
+90° clockwise: (x, y) → (y, −x).=>90° en el sentido del reloj: (x, y) → (y, −x).
+A dilation stretches or shrinks a figure from a center point by a scale factor k.=>Una dilatación agranda o achica una figura desde un punto central con un factor de escala k.
+From the origin: (x, y) → (kx, ky).=>Desde el origen: (x, y) → (kx, ky).
+k > 1 makes it bigger. 0 < k < 1 makes it smaller.=>k > 1 la hace más grande. 0 < k < 1 la hace más pequeña.
+Angles stay the same. Side lengths multiply by k.=>Los ángulos no cambian. Los lados se multiplican por k.
+Similar figures have the same shape but maybe a different size. Matching sides grow by the same scale factor.=>Las figuras semejantes tienen la misma forma, pero quizá otro tamaño. Los lados correspondientes crecen con el mismo factor de escala.
+Scale factor = new side ÷ matching old side.=>Factor de escala = lado nuevo ÷ lado original correspondiente.
+Multiply other sides by the scale factor.=>Multiplica los otros lados por el factor de escala.
+Matching angles are equal.=>Los ángulos correspondientes son iguales.
+Do transformations one at a time, in order.=>Haz las transformaciones una por una, en orden.
+Apply the first move to the point.=>Aplica el primer movimiento al punto.
+Use that new point for the second move.=>Usa ese punto nuevo para el segundo movimiento.
+Order matters: switching steps can change the answer.=>El orden importa: cambiar los pasos puede cambiar la respuesta.
+The three angles in any triangle add up to 180°.=>Los tres ángulos de cualquier triángulo suman 180°.
+Add the angles you know.=>Suma los ángulos que conoces.
+Right triangle: the two small angles add to 90°.=>Triángulo rectángulo: los dos ángulos pequeños suman 90°.
+An exterior angle equals the sum of the two interior angles that are not next to it.=>Un ángulo exterior es igual a la suma de los dos ángulos interiores que no están a su lado.
+Find the two remote interior angles.=>Busca los dos ángulos interiores no adyacentes.
+Add them to get the exterior angle.=>Súmalos para obtener el ángulo exterior.
+An interior angle and its exterior angle add to 180°.=>Un ángulo interior y su ángulo exterior suman 180°.
+Name the angle pair first. Then you know if the angles are equal or add to 180°.=>Primero nombra el par de ángulos. Así sabes si son iguales o si suman 180°.
+Equal: vertical, corresponding, alternate interior, alternate exterior.=>Iguales: opuestos por el vértice, correspondientes, alternos internos, alternos externos.
+Add to 180°: linear pair, same-side interior.=>Suman 180°: par lineal, internos del mismo lado.
+Use the angle you know to find the other one.=>Usa el ángulo que conoces para hallar el otro.
+Use the angle pair to write an equation. Then solve for x.=>Usa el par de ángulos para escribir una ecuación. Luego despeja x.
+Name the pair: equal, or adds to 180°?=>Nombra el par: ¿son iguales o suman 180°?
+Equal → set the expressions equal. Supplementary → add them to 180.=>Iguales → iguala las expresiones. Suplementarios → haz que sumen 180.
+If two angles of one triangle match two angles of another, the triangles are similar (Angle-Angle).=>Si dos ángulos de un triángulo son iguales a dos ángulos de otro, los triángulos son semejantes (Ángulo-Ángulo).
+Find the third angle with 180°.=>Halla el tercer ángulo con 180°.
+Compare all three angles.=>Compara los tres ángulos.
+Matching angles → similar → sides share a scale factor.=>Ángulos iguales → semejantes → los lados comparten un factor de escala.
+Slope is the rate of change: how much y changes for each 1 unit of x.=>La pendiente es la tasa de cambio: cuánto cambia y por cada 1 unidad de x.
+Pick two rows.=>Elige dos filas.
+Slope ==>Pendiente =
+change in y=>cambio en y
+change in x=>cambio en x
+Check: every pair of rows gives the same slope if it is linear.=>Comprueba: si es lineal, todos los pares de filas dan la misma pendiente.
+Slope = rise over run between two points.=>Pendiente = subida entre avance, de un punto a otro.
+Same y-values → slope 0 (horizontal).=>Mismos valores de y → pendiente 0 (horizontal).
+Same x-values → undefined (vertical).=>Mismos valores de x → indefinida (vertical).
+In y = mx + b, m is the slope and b is the y-intercept (where the line crosses the y-axis).=>En y = mx + b, m es la pendiente y b es la intersección con y (donde la recta cruza el eje y).
+The number with x is m. Keep its sign.=>El número que va con x es m. Conserva su signo.
+The number alone is b. Keep its sign.=>El número solo es b. Conserva su signo.
+No number alone means b = 0.=>Si no hay un número solo, b = 0.
+To write y = mx + b, you need the slope and the y-intercept.=>Para escribir y = mx + b necesitas la pendiente y la intersección con y.
+Find m (from two points, a table, or a graph).=>Halla m (con dos puntos, una tabla o una gráfica).
+Plug in one point to find b.=>Sustituye un punto para hallar b.
+Write y = mx + b.=>Escribe y = mx + b.
+Standard form is Ax + By = C. You can switch it to y = mx + b by getting y alone.=>La forma estándar es Ax + By = C. Puedes pasarla a y = mx + b dejando y sola.
+Move the x term to the other side.=>Pasa el término con x al otro lado.
+Divide every term by the number with y.=>Divide cada término entre el número que va con y.
+Intercepts: set x = 0 to find the y-intercept, set y = 0 to find the x-intercept.=>Intersecciones: pon x = 0 para hallar la intersección con y, y pon y = 0 para hallar la intersección con x.
+Many real situations are linear: a starting amount plus a constant rate.=>Muchas situaciones reales son lineales: una cantidad inicial más una tasa constante.
+Starting amount = b (the y-intercept).=>Cantidad inicial = b (la intersección con y).
+Rate per item, hour, or week = m (the slope).=>Tasa por artículo, hora o semana = m (la pendiente).
+Write y = mx + b, then plug in or solve.=>Escribe y = mx + b. Luego sustituye o resuelve.
+A proportional relationship is y = kx. It always goes through (0, 0).=>Una relación proporcional es y = kx. Siempre pasa por (0, 0).
+k = y ÷ x (the unit rate).=>k = y ÷ x (la tasa unitaria).
+If there is a + b, it is NOT proportional.=>Si hay un + b, NO es proporcional.
+Compare unit rates to see who is faster or cheaper.=>Compara las tasas unitarias para ver quién es más rápido o más barato.
+A solution to a system works in BOTH equations.=>La solución de un sistema funciona en LAS DOS ecuaciones.
+Plug x and y into the first equation.=>Sustituye x e y en la primera ecuación.
+Plug them into the second equation.=>Sustitúyelos en la segunda ecuación.
+Both true → yes. Either false → no.=>Las dos verdaderas → sí. Alguna falsa → no.
+Substitution: replace one variable with an expression equal to it.=>Sustitución: cambia una variable por una expresión igual a ella.
+Get one variable alone (y = … or x = …).=>Deja sola una variable (y = … o x = …).
+Substitute it into the other equation and solve.=>Sustitúyela en la otra ecuación y resuelve.
+Plug that answer back in to find the other variable.=>Usa esa respuesta para hallar la otra variable.
+Elimination: add or subtract the equations so one variable cancels.=>Eliminación: suma o resta las ecuaciones para que una variable se cancele.
+Line up x, y, and constants.=>Alinea x, y y las constantes.
+Multiply an equation if needed so a variable has opposite numbers.=>Si hace falta, multiplica una ecuación para que una variable tenga números opuestos.
+Add the equations, solve, then plug back in.=>Suma las ecuaciones, resuelve y sustituye.
+Two lines can cross once, never, or be the same line.=>Dos rectas pueden cruzarse una vez, nunca, o ser la misma recta.
+Different slopes → one solution.=>Pendientes distintas → una solución.
+Same slope, different y-intercept → no solution (parallel).=>Misma pendiente, distinta intersección con y → ninguna solución (paralelas).
+Same slope and same y-intercept → infinitely many.=>Misma pendiente y misma intersección con y → infinitas soluciones.
+Two unknowns need two equations.=>Dos incógnitas necesitan dos ecuaciones.
+Name the two unknowns.=>Nombra las dos incógnitas.
+Write one equation for each fact (a total and a value, for example).=>Escribe una ecuación para cada dato (por ejemplo, un total y un valor).
+Solve the system and check your answer in the story.=>Resuelve el sistema y comprueba tu respuesta en la historia.
+On a graph, the solution of a system is the point where the lines cross.=>En una gráfica, la solución de un sistema es el punto donde se cruzan las rectas.
+Find where the two lines meet.=>Busca dónde se encuentran las dos rectas.
+Read the x-value, then the y-value.=>Lee el valor de x y luego el valor de y.
+Write it as (x, y).=>Escríbelo como (x, y).
+A function gives each input exactly ONE output.=>Una función le da a cada entrada exactamente UNA salida.
+Look for any x that appears twice.=>Busca una x que aparezca dos veces.
+Same x with different y → not a function.=>La misma x con distinta y → no es función.
+Vertical line test: a vertical line hits the graph only once.=>Prueba de la recta vertical: una recta vertical toca la gráfica solo una vez.
+f(x) means "the output when the input is x".=>f(x) significa "la salida cuando la entrada es x".
+Replace x with the number in parentheses.=>Cambia x por el número entre paréntesis.
+Follow order of operations.=>Sigue el orden de las operaciones.
+To find x for a given output, set the rule equal to it and solve.=>Para hallar x con una salida dada, iguala la regla a esa salida y resuelve.
+Linear functions change by the same amount every step. Their graph is a straight line.=>Las funciones lineales cambian lo mismo en cada paso. Su gráfica es una línea recta.
+Check the change in y for each step of x.=>Revisa el cambio en y por cada paso de x.
+x², x³, or x in a denominator or exponent → nonlinear.=>x², x³, o x en un denominador o exponente → no lineal.
+To compare functions, find the rate of change (slope) and the initial value of each.=>Para comparar funciones, halla la tasa de cambio (pendiente) y el valor inicial de cada una.
+Table: slope ==>Tabla: pendiente =
+Equation: slope is the number with x.=>Ecuación: la pendiente es el número que va con x.
+Initial value = y when x = 0.=>Valor inicial = y cuando x = 0.
+Read a function left to right.=>Lee una función de izquierda a derecha.
+Going up → increasing (positive slope).=>Sube → creciente (pendiente positiva).
+Going down → decreasing (negative slope).=>Baja → decreciente (pendiente negativa).
+Flat → constant (slope 0).=>Plana → constante (pendiente 0).
+Rate of change = how fast it changes. Initial value = where it starts.=>Tasa de cambio = qué tan rápido cambia. Valor inicial = dónde empieza.
+Rate ==>Tasa =
+. Negative if it goes down.=>. Negativa si baja.
+Initial value = the value when x = 0.=>Valor inicial = el valor cuando x = 0.
+Work backwards from a point to find the start.=>Ve hacia atrás desde un punto para hallar el inicio.
+Multiplying powers with the same base? Add the exponents.=>¿Multiplicas potencias con la misma base? Suma los exponentes.
+Multiply the numbers in front separately.=>Multiplica aparte los números de adelante.
+Bases must match.=>Las bases deben ser iguales.
+Dividing powers with the same base? Subtract the exponents.=>¿Divides potencias con la misma base? Resta los exponentes.
+Divide the numbers in front separately.=>Divide aparte los números de adelante.
+The answer can be a negative exponent.=>La respuesta puede tener un exponente negativo.
+A power raised to a power? Multiply the exponents.=>¿Una potencia elevada a otra potencia? Multiplica los exponentes.
+The outside exponent applies to EVERY factor inside.=>El exponente de afuera se aplica a CADA factor de adentro.
+Any nonzero number to the 0 power is 1. A negative exponent means "one over".=>Todo número distinto de cero elevado a la 0 es 1. Un exponente negativo significa "uno entre".
+Scientific notation: a number from 1 to 10 times a power of 10. The exponent tells how far to move the decimal.=>Notación científica: un número de 1 a 10 por una potencia de 10. El exponente dice cuánto mover el punto decimal.
+Positive exponent → move the decimal right (big number).=>Exponente positivo → mueve el punto a la derecha (número grande).
+Negative exponent → move it left (small number).=>Exponente negativo → muévelo a la izquierda (número pequeño).
+Fill empty places with zeros.=>Llena los lugares vacíos con ceros.
+Move the decimal so one nonzero digit is in front of it. Count the moves.=>Mueve el punto hasta que quede un solo dígito distinto de cero antes. Cuenta los lugares.
+Small number (less than 1) → negative exponent.=>Número pequeño (menor que 1) → exponente negativo.
+The front number must be at least 1 and less than 10.=>El número de adelante debe ser al menos 1 y menor que 10.
+Work with the front numbers and the powers of 10 separately.=>Trabaja aparte los números de adelante y las potencias de 10.
+× → multiply front numbers, add exponents.=>× → multiplica los números de adelante, suma los exponentes.
+÷ → divide front numbers, subtract exponents.=>÷ → divide los números de adelante, resta los exponentes.
++ or − → powers must match first. Then fix the front number to be 1–10.=>+ o − → primero las potencias deben ser iguales. Luego ajusta el número de adelante para que esté entre 1 y 10.
+Compare the powers of 10 first. To find "how many times bigger", divide.=>Compara primero las potencias de 10. Para hallar "cuántas veces más grande", divide.
+Bigger exponent → bigger number (if both are positive).=>Exponente mayor → número mayor (si los dos son positivos).
+Same exponent → compare front numbers.=>Mismo exponente → compara los números de adelante.
+Times greater = divide front numbers, subtract exponents.=>Cuántas veces mayor = divide los números de adelante, resta los exponentes.
+A square root undoes squaring. A cube root undoes cubing.=>La raíz cuadrada deshace el cuadrado. La raíz cúbica deshace el cubo.
+√49 = 7 because 7 × 7 = 49.=>√49 = 7 porque 7 × 7 = 49.
+∛−8 = −2 because (−2)³ = −8.=>∛−8 = −2 porque (−2)³ = −8.
+x² = 49 has two answers: 7 and −7.=>x² = 49 tiene dos respuestas: 7 y −7.
+To estimate a square root, find the perfect squares around it.=>Para estimar una raíz cuadrada, busca los cuadrados perfectos más cercanos.
+List squares: 1, 4, 9, 16, 25, 36, 49, 64, 81, 100…=>Haz una lista de cuadrados: 1, 4, 9, 16, 25, 36, 49, 64, 81, 100…
+It is closer to the square it is closer to.=>Si está más cerca de un cuadrado, su raíz está más cerca de la raíz de ese cuadrado.
+Rational numbers can be written as a fraction of integers. Their decimals end or repeat.=>Los números racionales se pueden escribir como fracción de enteros. Sus decimales terminan o se repiten.
+Integers, fractions, ending decimals, repeating decimals → rational.=>Enteros, fracciones, decimales que terminan o se repiten → racionales.
+π and square roots of non-perfect squares → irrational.=>π y las raíces de números que no son cuadrados perfectos → irracionales.
+Repeating decimals: one digit over 9, two digits over 99.=>Decimales periódicos: un dígito entre 9, dos dígitos entre 99.
+In a right triangle, a² + b² = c². The hypotenuse c is the longest side, across from the right angle.=>En un triángulo rectángulo, a² + b² = c². La hipotenusa c es el lado más largo, frente al ángulo recto.
+Square both legs.=>Eleva al cuadrado los dos catetos.
+To find a missing leg, subtract instead of add.=>Para hallar un cateto que falta, resta en vez de sumar.
+Square the hypotenuse and the known leg.=>Eleva al cuadrado la hipotenusa y el cateto que conoces.
+Subtract, then take the square root.=>Resta y luego saca la raíz cuadrada.
+The distance between two points is the hypotenuse of a right triangle.=>La distancia entre dos puntos es la hipotenusa de un triángulo rectángulo.
+Horizontal leg = difference in x.=>Cateto horizontal = diferencia en x.
+Vertical leg = difference in y.=>Cateto vertical = diferencia en y.
+Distance = √(leg² + leg²).=>Distancia = √(cateto² + cateto²).
+If a² + b² = c² (with c the longest side), the triangle IS a right triangle.=>Si a² + b² = c² (con c el lado más largo), el triángulo SÍ es rectángulo.
+Pick the longest side as c.=>Toma el lado más largo como c.
+Check if the two smaller squares add to c².=>Revisa si los dos cuadrados menores suman c².
+Equal → right triangle. Not equal → not.=>Iguales → es rectángulo. No iguales → no lo es.
+Look for the right angle in the story. The longest distance is usually the hypotenuse.=>Busca el ángulo recto en la historia. La distancia más larga suele ser la hipotenusa.
+Draw a picture and mark the right angle.=>Haz un dibujo y marca el ángulo recto.
+Label the legs and hypotenuse.=>Marca los catetos y la hipotenusa.
+Use a² + b² = c² (twice for a box diagonal).=>Usa a² + b² = c² (dos veces para la diagonal de una caja).
+Volume of a cylinder = area of the circle base × height.=>Volumen de un cilindro = área de la base circular × altura.
+r is the radius (half the diameter).=>r es el radio (la mitad del diámetro).
+Leave π as π, or multiply by 3.14.=>Deja π como π, o multiplica por 3.14.
+A cone holds ⅓ as much as a cylinder with the same radius and height.=>En un cono cabe ⅓ de lo que cabe en un cilindro con el mismo radio y la misma altura.
+Square the radius, multiply by the height, divide by 3.=>Eleva el radio al cuadrado, multiplica por la altura y divide entre 3.
+Remember π.=>No olvides π.
+Volume of a sphere uses r³.=>El volumen de una esfera usa r³.
+Cube the radius, multiply by 4, divide by 3.=>Eleva el radio al cubo, multiplica por 4 y divide entre 3.
+Half a sphere (hemisphere) = half the volume.=>Media esfera (hemisferio) = la mitad del volumen.
+Work backwards from the volume formula.=>Ve hacia atrás desde la fórmula del volumen.
+Write the formula and plug in what you know.=>Escribe la fórmula y sustituye lo que sabes.
+Divide by π and the other numbers.=>Divide entre π y los otros números.
+Take a square root (cylinder) or cube root (sphere).=>Saca la raíz cuadrada (cilindro) o la raíz cúbica (esfera).
+Break real objects into shapes you know.=>Divide los objetos reales en figuras que conoces.
+Find the shapes: cylinder, cone, sphere, half sphere.=>Busca las figuras: cilindro, cono, esfera, media esfera.
+Add the parts, or subtract an empty part.=>Suma las partes o resta una parte vacía.
+A scatter plot shows how two variables relate.=>Un diagrama de dispersión muestra cómo se relacionan dos variables.
+Up to the right → positive association.=>Sube hacia la derecha → asociación positiva.
+Down to the right → negative association.=>Baja hacia la derecha → asociación negativa.
+No pattern → no association. Straight trend → linear; curved → nonlinear.=>Sin patrón → sin asociación. Tendencia recta → lineal; curva → no lineal.
+A line of fit lets you predict values.=>Una recta de ajuste te deja predecir valores.
+Plug the x-value into the equation to predict y.=>Sustituye el valor de x en la ecuación para predecir y.
+To find x for a given y, solve the equation.=>Para hallar x con una y dada, resuelve la ecuación.
+Predictions far outside the data are not reliable.=>Las predicciones muy lejos de los datos no son confiables.
+In a model y = mx + b, the slope and intercept have real meanings.=>En un modelo y = mx + b, la pendiente y la intersección significan algo real.
+Slope = change in y for each 1 unit of x.=>Pendiente = cambio en y por cada 1 unidad de x.
+y-intercept = the value of y when x = 0 (the start).=>Intersección con y = el valor de y cuando x = 0 (el inicio).
+Always use the units in your answer.=>Usa siempre las unidades en tu respuesta.
+A two-way table counts data in two categories at once.=>Una tabla de doble entrada cuenta datos de dos categorías a la vez.
+Find the right row or column.=>Busca la fila o columna correcta.
+Percent = part ÷ total for that row, column, or the whole table.=>Porcentaje = parte ÷ total de esa fila, columna o de toda la tabla.
+Read the question for which total to use.=>Lee la pregunta para saber qué total usar.
+A good line of fit follows the trend, with points above and below it.=>Una buena recta de ajuste sigue la tendencia, con puntos arriba y abajo.
+Pick two points on the line.=>Elige dos puntos de la recta.
+Slope = rise ÷ run.=>Pendiente = subida ÷ avance.
+Find b by plugging in a point.=>Halla b sustituyendo un punto.
+The three angles of a triangle add up to 180°. Use that to write an equation.=>Los tres ángulos de un triángulo suman 180°. Úsalo para escribir una ecuación.
+Add the three angle expressions.=>Suma las tres expresiones de los ángulos.
+Set the sum equal to 180.=>Iguala la suma a 180.
+Solve for x. Plug in if they ask for an angle.=>Despeja x. Sustituye si te piden un ángulo.
+Congruent figures are exactly the same size and shape. Similar figures are the same shape, but the size can change.=>Las figuras congruentes tienen exactamente el mismo tamaño y la misma forma. Las semejantes tienen la misma forma, pero el tamaño puede cambiar.
+Slides, flips and turns keep figures congruent.=>Deslizar, voltear y girar deja las figuras congruentes.
+A dilation (scale factor not 1) makes them similar, not congruent.=>Una dilatación (factor de escala distinto de 1) las hace semejantes, no congruentes.
+Check sides: same lengths → congruent. Same scale factor → similar.=>Revisa los lados: mismas medidas → congruentes. Mismo factor de escala → semejantes.
+When a transversal crosses two parallel lines, it makes 8 angles. Their positions tell you how they are related.=>Cuando una transversal cruza dos rectas paralelas, forma 8 ángulos. Su posición te dice cómo se relacionan.
+Corresponding: same spot at each crossing.=>Correspondientes: el mismo lugar en cada cruce.
+Alternate: opposite sides of the transversal. Interior = between the lines, exterior = outside.=>Alternos: lados opuestos de la transversal. Internos = entre las rectas, externos = afuera.
+Same-side interior: same side, between the lines.=>Internos del mismo lado: el mismo lado, entre las rectas.
+5² = 5 × 5, not 5 × 2.=>5² = 5 × 5, no 5 × 2.

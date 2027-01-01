@@ -48,7 +48,7 @@
     /* breathing: he fills up and lets it go with you */
     var o0 = openCalm; openCalm = function () {
       o0.apply(this, arguments); var cv = document.querySelector('.calmcv'); if (!cv || isAdult()) return; var b = document.createElement('div'); b.className = 'calmatom'; cv.after(b); var a = A.mount(b, { life: 'still', enter: 'arrive', watch: false, sleep: false, mood: '' }), t0 = performance.now(), hint = document.querySelector('.calmhint');
-      (function go() { if (!b.isConnected) return; var br = /^(Breathe|Hold)/.test(hint ? hint.textContent : ''); b.classList.toggle('off', !br); if (a && br && !a.stillOn && performance.now() - t0 > 900) a.A.breathe(window.__calmB || 0); requestAnimationFrame(go); })();
+      (function go() { if (!b.isConnected) return; var br = /^(Breathe|Hold|Respira|Inhala|Exhala|Aguanta)/.test(hint ? hint.textContent : ''); b.classList.toggle('off', !br); if (a && br && !a.stillOn && performance.now() - t0 > 900) a.A.breathe(window.__calmB || 0); requestAnimationFrame(go); })();
     };
   }
   if (app === 'home') {

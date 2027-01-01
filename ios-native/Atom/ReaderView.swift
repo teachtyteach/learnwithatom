@@ -260,7 +260,7 @@ struct ReaderScreen: View {
         .sheet(item: $meaning) { m in MeaningSheet(m: m).presentationDetents([.medium, .large]).presentationDragIndicator(.visible).themed(palette).environmentObject(model) }
         .sheet(item: Binding(get: { r.recap }, set: { if $0 == nil, r.recap != nil { r.skipRecap() } })) { q in RecapSheet(r: r, q: q).presentationDetents([.height(400), .large]).themed(palette).environmentObject(model) }
         .sheet(item: $r.finished) { f in FinishedSheet(f: f) { model.closeBook() }.presentationDetents([.height(480), .large]).themed(palette).environmentObject(model) }
-        .alert("Rest your eyes", isPresented: $r.rest) { Button("Keep reading") { r.play() }; Button("Stop for now", role: .cancel) {} } message: { Text("Look at something far away for 20 seconds.") }
+        .alert(L("Rest your eyes"), isPresented: $r.rest) { Button(L("Keep reading")) { r.play() }; Button(L("Stop for now"), role: .cancel) {} } message: { Tx("Look at something far away for 20 seconds.") }
     }
 
     private var top: some View {
@@ -271,24 +271,24 @@ struct ReaderScreen: View {
                     Text(r.title).font(.a(17, 800)).lineLimit(1)
                     if let c = r.chapter { HStack(spacing: 4) { Text(c.title).lineLimit(1); Image(systemName: "chevron.down").font(.caption2.weight(.bold)) }.font(.footnote).foregroundStyle(palette.muted) }
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityHint("Chapters and bookmarks")
+            }.buttonStyle(.plain).accessibilityHint(L("Chapters and bookmarks"))
             round(r.marked ? "bookmark.fill" : "bookmark", r.marked ? "Remove bookmark" : "Bookmark") { r.pause(); r.mark() }
             round("textformat.size", "Words and speed") { r.pause(); sheet = .look }
         }
     }
     private func round(_ i: String, _ l: String, _ go: @escaping () -> Void) -> some View {
-        Button(action: go) { Image(systemName: i).font(.system(size: 16, weight: .semibold)).frame(width: 42, height: 42).background(palette.ink.opacity(0.08), in: Circle()).contentShape(Circle()) }.buttonStyle(Press()).accessibilityLabel(l)
+        Button(action: go) { Image(systemName: i).font(.system(size: 16, weight: .semibold)).frame(width: 42, height: 42).background(palette.ink.opacity(0.08), in: Circle()).contentShape(Circle()) }.buttonStyle(Press()).accessibilityLabel(L(l))
     }
 
     private func stage(_ size: CGSize) -> some View {
         ZStack {
             if let c = r.card { ChapterCard(title: c.title).transition(.opacity) } else { WordStage(r: r, look: model.look, still: model.prefs.simple).transaction { $0.animation = nil } }
-            if hints < 3, !r.playing { Text("Tap to play. Swipe to step.").font(.a(13, 550)).foregroundStyle(palette.muted).frame(maxHeight: .infinity, alignment: .bottom).accessibilityHidden(true) }
+            if hints < 3, !r.playing { Tx("Tap to play. Swipe to step.").font(.a(13, 550)).foregroundStyle(palette.muted).frame(maxHeight: .infinity, alignment: .bottom).accessibilityHidden(true) }
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
             .onTapGesture { if !r.playing, hints < 3 { hints += 1 }; r.toggle() }
             .gesture(DragGesture(minimumDistance: 30).onEnded { v in guard abs(v.translation.width) > abs(v.translation.height) else { return }; if v.translation.width > 0 { r.backSentence() } else { r.nextSentence() } })
-            .accessibilityElement().accessibilityLabel(r.playing ? "Reading" : r.text).accessibilityHint("Double tap to \(r.playing ? "pause" : "read")").accessibilityAddTraits(.isButton)
+            .accessibilityElement().accessibilityLabel(L(r.playing ? "Reading" : r.text)).accessibilityHint(L("Double tap to \(r.playing ? "pause" : "read")")).accessibilityAddTraits(.isButton)
             .overlay(alignment: .bottomTrailing) { if !r.playing { round("arrow.up.left.and.arrow.down.right", "See the page") { sheet = .page }.transition(.opacity) } }
     }
 
@@ -323,10 +323,10 @@ struct ReaderScreen: View {
 
     private func coach(_ t: Int) -> some View {
         HStack(spacing: 10) {
-            Text(t > r.wpm ? "Smooth reading. Try \(t) words a minute?" : "Lots of going back. Try \(t) words a minute?").font(.a(15, 550)).fixedSize(horizontal: false, vertical: true)
+            Tx(t > r.wpm ? "Smooth reading. Try \(t) words a minute?" : "Lots of going back. Try \(t) words a minute?").font(.a(15, 550)).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Button("Try it") { r.speed(t); r.state.tryWpm = 0 }.font(.a(15, 800)).buttonStyle(.borderless)
-            Button { r.state.tryWpm = 0 } label: { Image(systemName: "xmark").font(.footnote.weight(.bold)).foregroundStyle(palette.muted).padding(6) }.accessibilityLabel("No thanks")
+            Button(L("Try it")) { r.speed(t); r.state.tryWpm = 0 }.font(.a(15, 800)).buttonStyle(.borderless)
+            Button { r.state.tryWpm = 0 } label: { Image(systemName: "xmark").font(.footnote.weight(.bold)).foregroundStyle(palette.muted).padding(6) }.accessibilityLabel(L("No thanks"))
         }.padding(.leading, 14).padding(.trailing, 8).padding(.vertical, 8).background(palette.surface.opacity(0.95), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
@@ -335,8 +335,8 @@ struct ReaderScreen: View {
         return VStack(spacing: 6) {
             Bar(value: Double(r.spot - a) / Double(max(1, b - a - 1)), color: palette.accent, height: 6)
             HStack {
-                Text(r.chapters.count > 1 ? "Chapter: \(BookInfo.time(r.state.chapterLeft ?? 0)) left" : "\(BookInfo.time(r.state.minsLeft ?? 0)) left"); Spacer()
-                HStack(spacing: 5) { Image(systemName: day >= goal ? "checkmark.circle.fill" : "target").foregroundStyle(day >= goal ? palette.good : palette.muted); Text(day >= goal ? "Goal reached" : "\(Int(day)) of \(Int(goal)) words today") }
+                Tx(r.chapters.count > 1 ? "Chapter: \(BookInfo.time(r.state.chapterLeft ?? 0)) left" : "\(BookInfo.time(r.state.minsLeft ?? 0)) left"); Spacer()
+                HStack(spacing: 5) { Image(systemName: day >= goal ? "checkmark.circle.fill" : "target").foregroundStyle(day >= goal ? palette.good : palette.muted); Tx(day >= goal ? "Goal reached" : "\(Int(day)) of \(Int(goal)) words today") }
             }.font(.a(13, 550).monospacedDigit()).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.8)
         }
     }
@@ -346,22 +346,22 @@ struct ReaderScreen: View {
             HStack(spacing: 0) {
                 small("text.magnifyingglass", "Define") { r.pause(); let w = r.words[r.cur]; Task { if let m = await Shelf.define(w) { meaning = m; model.news(m.toasts, nil) } } }
                 small("backward.fill", "Back") { r.backSentence() }.keyboardShortcut(.leftArrow, modifiers: [])
-                Button { r.toggle() } label: { Image(systemName: r.playing ? "pause.fill" : "play.fill").font(.system(size: 26, weight: .bold)).foregroundStyle(palette.dark ? Color.black.opacity(0.88) : .white).frame(width: snug ? 60 : 70, height: snug ? 60 : 70).background(palette.accent, in: Circle()) }.buttonStyle(Press()).accessibilityLabel(r.playing ? "Pause" : "Read").frame(maxWidth: .infinity)
+                Button { r.toggle() } label: { Image(systemName: r.playing ? "pause.fill" : "play.fill").font(.system(size: 26, weight: .bold)).foregroundStyle(palette.dark ? Color.black.opacity(0.88) : .white).frame(width: snug ? 60 : 70, height: snug ? 60 : 70).background(palette.accent, in: Circle()) }.buttonStyle(Press()).accessibilityLabel(L(r.playing ? "Pause" : "Read")).frame(maxWidth: .infinity)
                 small("forward.fill", "Skip") { r.nextSentence() }.keyboardShortcut(.rightArrow, modifiers: [])
                 small("speaker.wave.2.fill", "Hear") { r.pause(); model.hear(r.words[r.cur]) }
             }
             HStack(spacing: 14) {
                 step("minus", "Slower") { r.speed(r.wpm - 25) }.disabled(r.wpm <= 50)
-                Button { r.pause(); sheet = .look } label: { VStack(spacing: 0) { Text("\(r.wpm)").font(.a(20, 900)).monospacedDigit(); Text("words a minute").font(.a(11.5, 550)).foregroundStyle(palette.muted) }.frame(maxWidth: 150) }.buttonStyle(.plain).accessibilityLabel("\(r.wpm) words a minute. Change words and speed.")
+                Button { r.pause(); sheet = .look } label: { VStack(spacing: 0) { Text("\(r.wpm)").font(.a(20, 900)).monospacedDigit(); Tx("words a minute").font(.a(11.5, 550)).foregroundStyle(palette.muted) }.frame(maxWidth: 150) }.buttonStyle(.plain).accessibilityLabel(L("\(r.wpm) words a minute. Change words and speed."))
                 step("plus", "Faster") { if r.wpm >= (r.state.cap ?? 250) { model.say(r.prefs.next.isEmpty ? "That is the top speed" : r.prefs.next) } else { r.speed(r.wpm + 25) } }
             }
         }.frame(maxWidth: 520)
     }
     private func small(_ i: String, _ t: String, _ go: @escaping () -> Void) -> some View {
-        Button(action: go) { VStack(spacing: 4) { Image(systemName: i).font(.system(size: 19, weight: .semibold)).frame(height: 24); Text(t).font(.a(11.5, 550)) }.frame(maxWidth: .infinity, minHeight: 50).contentShape(Rectangle()) }.buttonStyle(Press())
+        Button(action: go) { VStack(spacing: 4) { Image(systemName: i).font(.system(size: 19, weight: .semibold)).frame(height: 24); Tx(t).font(.a(11.5, 550)) }.frame(maxWidth: .infinity, minHeight: 50).contentShape(Rectangle()) }.buttonStyle(Press())
     }
     private func step(_ i: String, _ l: String, _ go: @escaping () -> Void) -> some View {
-        Button(action: go) { Image(systemName: i).font(.system(size: 16, weight: .bold)).frame(width: 46, height: 36).background(palette.ink.opacity(0.08), in: Capsule()).contentShape(Capsule()) }.buttonStyle(Press()).accessibilityLabel(l)
+        Button(action: go) { Image(systemName: i).font(.system(size: 16, weight: .bold)).frame(width: 46, height: 36).background(palette.ink.opacity(0.08), in: Capsule()).contentShape(Capsule()) }.buttonStyle(Press()).accessibilityLabel(L(l))
     }
 }
 
@@ -373,7 +373,7 @@ struct ChapterCard: View {
         let cut = title.range(of: #"^(chapter|part|book|act|stave)?\s*[\w-]+([ -]\w+)?\s*[:.–—]\s+"#, options: [.regularExpression, .caseInsensitive])
         let small = cut.map { title[$0].trimmingCharacters(in: CharacterSet(charactersIn: " :.–—")) }, big = cut.map { String(title[$0.upperBound...]) } ?? title
         VStack(spacing: 6) {
-            if let small { Text(small).font(.a(15, 700)).foregroundStyle(palette.accent) }
+            if let small { Tx(small).font(.a(15, 700)).foregroundStyle(palette.accent) }
             Text(big).font(.a(34, 900, 108)).foregroundStyle(palette.ink).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6)
         }.padding(.horizontal, 12)
     }
@@ -457,22 +457,22 @@ struct ContentsSheet: View {
             ScrollViewReader { proxy in
                 List {
                     if !r.marks.isEmpty {
-                        Section("Bookmarks") {
+                        Section(L("Bookmarks")) {
                             ForEach(r.marks, id: \.self) { m in
-                                Button { r.jump(m); dismiss() } label: { VStack(alignment: .leading, spacing: 2) { Text("“" + r.words[m..<min(r.words.count, m + 12)].joined(separator: " ") + "…”").font(.a(17, 800)).lineLimit(2); Text("\(m * 100 / max(1, r.words.count - 1))%").font(.a(12.5, 550)).foregroundStyle(palette.muted) } }
+                                Button { r.jump(m); dismiss() } label: { VStack(alignment: .leading, spacing: 2) { Tx("“" + r.words[m..<min(r.words.count, m + 12)].joined(separator: " ") + "…”").font(.a(17, 800)).lineLimit(2); Tx("\(m * 100 / max(1, r.words.count - 1))%").font(.a(12.5, 550)).foregroundStyle(palette.muted) } }
                             }
                         }
                     }
-                    Section(r.chapters.isEmpty ? "" : "Chapters") {
-                        if r.chapters.isEmpty { Button("Start over") { r.jump(r.start); dismiss() } }
+                    Section(L(r.chapters.isEmpty ? "" : "Chapters")) {
+                        if r.chapters.isEmpty { Button(L("Start over")) { r.jump(r.start); dismiss() } }
                         ForEach(r.chapters) { c in
                             Button { r.jump(c.start); dismiss() } label: {
-                                HStack { Text(c.title).fontWeight(c.i == r.chapter?.i ? .bold : .regular).foregroundStyle(c.i == r.chapter?.i ? palette.accent : palette.ink); Spacer(); if c.mins > 0 { Text(BookInfo.time(c.mins)).font(.a(13, 550).monospacedDigit()).foregroundStyle(palette.muted) } }.contentShape(Rectangle())
+                                HStack { Text(c.title).fontWeight(c.i == r.chapter?.i ? .bold : .regular).foregroundStyle(c.i == r.chapter?.i ? palette.accent : palette.ink); Spacer(); if c.mins > 0 { Tx(BookInfo.time(c.mins)).font(.a(13, 550).monospacedDigit()).foregroundStyle(palette.muted) } }.contentShape(Rectangle())
                             }.id(c.i)
                         }
                     }
                 }.buttonStyle(.plain).scrollContentBackground(.hidden).background(palette.bg.ignoresSafeArea()).task { guard let c = r.chapter, c.i > 5 else { return }; for _ in 0..<2 { proxy.scrollTo(c.i, anchor: .center); try? await Task.sleep(for: .milliseconds(30)) } }
-            }.navigationTitle(r.title).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            }.navigationTitle(L(r.title)).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button(L("Done")) { dismiss() } } }
         }
     }
 }
@@ -510,7 +510,7 @@ struct PageSheet: View {
                     withAnimation(.easeOut(duration: 0.12)) { placed = true }
                 }
             }
-            .background(palette.bg.ignoresSafeArea()).navigationTitle(r.chapter?.title ?? r.title).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .background(palette.bg.ignoresSafeArea()).navigationTitle(L(r.chapter?.title ?? r.title)).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button(L("Done")) { dismiss() } } }
             .environment(\.openURL, OpenURLAction { u in if u.scheme == "atomjump", let i = Int(u.absoluteString.dropFirst(9)) { r.jump(i); dismiss() }; return .handled })
         }
     }
@@ -532,18 +532,18 @@ struct ReaderLook: View {
                 Group {
                     Section { WordStage(r: r, look: model.look, still: true).frame(height: 84) }
                     Section {
-                        row("Word size") { Slider(value: Binding(get: { r.prefs.size }, set: { r.set("size", Int($0)) }), in: 24...96, step: 2).accessibilityLabel("Word size") }
-                        row("Speed") { Slider(value: Binding(get: { Double(r.wpm) }, set: { r.speed(Int($0)) }), in: 50...Double(max(75, r.state.cap ?? 250)), step: 25).accessibilityLabel("Speed"); Text("\(r.wpm)").monospacedDigit().frame(width: 36, alignment: .trailing) }
-                        Picker("Words at a time", selection: Binding(get: { r.prefs.chunk }, set: { r.set("chunk", $0) })) { Text("1").tag(1); Text("2").tag(2); Text("3").tag(3) }
-                        Toggle("Color the focus letter", isOn: Binding(get: { r.prefs.pivotOn }, set: { r.set("pivotOn", $0) }))
-                        Toggle("Bold the first half of words", isOn: Binding(get: { r.prefs.bold }, set: { r.set("bold", $0) }))
-                    } footer: { if !r.prefs.next.isEmpty { Text(r.prefs.next + ".") } }
-                    Section { NavigationLink("Reading font") { RewardListView(cat: RewardCat(id: "font", name: "Reading fonts", sub: "", have: 0, of: 0, using: "")) } }
+                        row("Word size") { Slider(value: Binding(get: { r.prefs.size }, set: { r.set("size", Int($0)) }), in: 24...96, step: 2).accessibilityLabel(L("Word size")) }
+                        row("Speed") { Slider(value: Binding(get: { Double(r.wpm) }, set: { r.speed(Int($0)) }), in: 50...Double(max(75, r.state.cap ?? 250)), step: 25).accessibilityLabel(L("Speed")); Text("\(r.wpm)").monospacedDigit().frame(width: 36, alignment: .trailing) }
+                        Picker(L("Words at a time"), selection: Binding(get: { r.prefs.chunk }, set: { r.set("chunk", $0) })) { Text("1").tag(1); Text("2").tag(2); Text("3").tag(3) }
+                        Toggle(L("Color the focus letter"), isOn: Binding(get: { r.prefs.pivotOn }, set: { r.set("pivotOn", $0) }))
+                        Toggle(L("Bold the first half of words"), isOn: Binding(get: { r.prefs.bold }, set: { r.set("bold", $0) }))
+                    } footer: { if !r.prefs.next.isEmpty { Tx(r.prefs.next + ".") } }
+                    Section { NavigationLink(L("Reading font")) { RewardListView(cat: RewardCat(id: "font", name: "Reading fonts", sub: "", have: 0, of: 0, using: "")) } }
                 }.listRowBackground(palette.surface)
-            }.scrollContentBackground(.hidden).background(palette.bg.ignoresSafeArea()).listSectionSpacing(12).navigationTitle("Words and speed").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            }.scrollContentBackground(.hidden).background(palette.bg.ignoresSafeArea()).listSectionSpacing(12).navigationTitle(L("Words and speed")).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button(L("Done")) { dismiss() } } }
         }.presentationDetents([.large])
     }
-    private func row<V: View>(_ t: String, @ViewBuilder _ v: () -> V) -> some View { HStack(spacing: 12) { Text(t).frame(width: 92, alignment: .leading); v() } }
+    private func row<V: View>(_ t: String, @ViewBuilder _ v: () -> V) -> some View { HStack(spacing: 12) { Tx(t).frame(width: 92, alignment: .leading); v() } }
 }
 
 struct MeaningSheet: View {
@@ -553,10 +553,10 @@ struct MeaningSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                HStack { Text(m.word).font(.a(34, 900, 108)).lineLimit(1).minimumScaleFactor(0.5); Spacer(); Button { model.hear(m.word) } label: { Image(systemName: "speaker.wave.2.fill").frame(width: 44, height: 44).background(palette.accent.opacity(0.12), in: Circle()) }.accessibilityLabel("Hear it") }
-                if !m.base.isEmpty { Text("Form of “\(m.base)”").foregroundStyle(palette.muted) }
-                if m.defs.isEmpty { Text("Atom’s dictionary doesn’t have this one.").foregroundStyle(palette.muted) }
-                ForEach(Array(m.defs.enumerated()), id: \.offset) { _, d in VStack(alignment: .leading, spacing: 1) { Text(d.kind).font(.a(13, 550).italic()).foregroundStyle(palette.muted); Text(d.text) } }
+                HStack { Text(m.word).font(.a(34, 900, 108)).lineLimit(1).minimumScaleFactor(0.5); Spacer(); Button { model.hear(m.word) } label: { Image(systemName: "speaker.wave.2.fill").frame(width: 44, height: 44).background(palette.accent.opacity(0.12), in: Circle()) }.accessibilityLabel(L("Hear it")) }
+                if !m.base.isEmpty { Tx("Form of “\(m.base)”").foregroundStyle(palette.muted) }
+                if m.defs.isEmpty { Tx("Atom’s dictionary doesn’t have this one.").foregroundStyle(palette.muted) }
+                ForEach(Array(m.defs.enumerated()), id: \.offset) { _, d in VStack(alignment: .leading, spacing: 1) { Tx(d.kind).font(.a(13, 550).italic()).foregroundStyle(palette.muted); Text(d.text) } }
             }.padding(24).frame(maxWidth: .infinity, alignment: .leading)
         }.background(palette.surface.ignoresSafeArea())
     }
@@ -570,12 +570,12 @@ struct RecapSheet: View {
     @FocusState private var typing: Bool
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(q.chapter.isEmpty ? "You finished it" : "You finished: \(q.chapter)").font(.a(15, 550)).foregroundStyle(palette.muted).lineLimit(2)
-            Text(q.ask).font(.a(22, 900, 108)).fixedSize(horizontal: false, vertical: true)
-            TextField("One sentence is enough", text: $text, axis: .vertical).lineLimit(3...6).focused($typing).padding(14).background(palette.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            if short { Text("Write a full sentence first.").font(.a(13, 550)).foregroundStyle(palette.bad) }
+            Tx(q.chapter.isEmpty ? "You finished it" : "You finished: \(q.chapter)").font(.a(15, 550)).foregroundStyle(palette.muted).lineLimit(2)
+            Tx(q.ask).font(.a(22, 900, 108)).fixedSize(horizontal: false, vertical: true)
+            TextField(L("One sentence is enough"), text: $text, axis: .vertical).lineLimit(3...6).focused($typing).padding(14).background(palette.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            if short { Tx("Write a full sentence first.").font(.a(13, 550)).foregroundStyle(palette.bad) }
             Spacer(minLength: 0)
-            HStack(spacing: 10) { Button("Skip") { r.skipRecap() }.buttonStyle(QuietButton()); Button("Save") { short = !r.answer(text) }.buttonStyle(PrimaryButton()) }
+            HStack(spacing: 10) { Button(L("Skip")) { r.skipRecap() }.buttonStyle(QuietButton()); Button(L("Save")) { short = !r.answer(text) }.buttonStyle(PrimaryButton()) }
         }.padding(22).background(palette.surface.ignoresSafeArea()).onAppear { typing = true }
     }
 }
@@ -590,13 +590,13 @@ struct FinishedSheet: View {
         ZStack {
             VStack(spacing: 12) {
                 AtomView(look: model.look, float: true, part: .init(enter: "arrive", then: "proud", mood: "happy")).frame(height: 116)
-                Text("You finished it!").font(.a(28, 900, 108))
-                Text(f.title).foregroundStyle(palette.muted).multilineTextAlignment(.center).lineLimit(2)
+                Tx("You finished it!").font(.a(28, 900, 108))
+                Tx(f.title).foregroundStyle(palette.muted).multilineTextAlignment(.center).lineLimit(2)
                 HStack(spacing: 10) { num(f.words.formatted(), "words"); num("\(f.days)", f.days == 1 ? "day" : "days"); num("\(f.books)", f.books == 1 ? "book" : "books") }
-                Button("Back to my books") { dismiss(); close() }.buttonStyle(PrimaryButton()).padding(.top, 6)
+                Button(L("Back to my books")) { dismiss(); close() }.buttonStyle(PrimaryButton()).padding(.top, 6)
             }.padding(24)
             if !model.prefs.simple { ConfettiView(emoji: "").allowsHitTesting(false) }
         }.frame(maxWidth: .infinity, maxHeight: .infinity).background(palette.surface.ignoresSafeArea()).onAppear { model.sound.play("rank") }
     }
-    private func num(_ v: String, _ t: String) -> some View { VStack(spacing: 0) { Text(v).font(.a(22, 900)).lineLimit(1).minimumScaleFactor(0.6); Text(t).font(.a(12.5, 550)).foregroundStyle(palette.muted) }.frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+    private func num(_ v: String, _ t: String) -> some View { VStack(spacing: 0) { Tx(v).font(.a(22, 900)).lineLimit(1).minimumScaleFactor(0.6); Tx(t).font(.a(12.5, 550)).foregroundStyle(palette.muted) }.frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous)) }
 }

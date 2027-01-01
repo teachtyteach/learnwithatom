@@ -28,10 +28,10 @@ private struct CountdownView: View {
     @State private var n = 3
     var body: some View {
         VStack(spacing: 14) {
-            Text("Speed Run").font(.a(17, 800)).foregroundStyle(palette.muted)
+            Tx("Speed Run").font(.a(17, 800)).foregroundStyle(palette.muted)
             Text("\(n)").font(.a(130, 900)).foregroundStyle(palette.accent).contentTransition(.numericText(countsDown: true))
-            Text("60 seconds. One try each.").font(.a(20, 550))
-            Button("Cancel") { model.leave() }.padding(.top, 10)
+            Tx("60 seconds. One try each.").font(.a(20, 550))
+            Button(L("Cancel")) { model.leave() }.padding(.top, 10)
         }
         .task {
             for k in [2, 1] { try? await Task.sleep(for: .seconds(0.8)); if Task.isCancelled { return }; withAnimation(.snappy) { n = k }; model.sound.play("tick") }
@@ -57,6 +57,8 @@ struct QuestionScreen: View {
     @State private var vals: [String] = []
     @State private var at = 0
     @State private var spots: [CGPoint] = []
+    @State private var tool = ""                  // "calc" or "pad", up over the bottom of the screen
+    @StateObject private var paper = PadBox()
     @Environment(\.horizontalSizeClass) private var width
 
     private var q: Question { s.q ?? Question(ask: "", askES: "", eq: "", eq2: "", vis: "", type: "num", fmt: "", choices: [], choicesES: [], topic: "", right: -1, show: "") }
@@ -90,9 +92,20 @@ struct QuestionScreen: View {
                 } else { turning(snug); bottom(tall: g.size.height > 740) }
             }
             .pageSides().padding(.top, 4).padding(.bottom, 8).frame(maxWidth: wide ? 1100 : large ? 780 : 640).frame(maxWidth: .infinity)
+            .accessibilityHidden(tool == "pad")
+            .overlay(alignment: wide ? .bottomTrailing : .bottom) {
+                if tool == "calc" {
+                    CalcPanel(canUse: typed && s.drag == nil && !done, keyHeight: wide ? min(50, max(33, (g.size.height - 150) / 6)) : min(42, max(33, (g.size.height * 0.55 - 120) / 6)), use: fillIn, close: shut)
+                        .frame(maxWidth: wide ? min(430, g.size.width * 0.46) : 520).padding(.horizontal, 12).padding(.bottom, 6).transition(.move(edge: .bottom).combined(with: .opacity))
+                } else if tool == "pad" {
+                    PadPanel(box: paper, from: g.size.height * (wide ? 0.3 : large ? 0.54 : snug ? 0.4 : 0.42), close: shut).transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
         }
-        .onChange(of: s.id, initial: true) { _, _ in fresh() }
+        .onChange(of: s.id, initial: true) { _, _ in fresh(); paper.wipe() }
+        .onChange(of: done) { _, d in if d, tool == "calc" { shut() } }
         #if DEBUG
+        .onAppear { if Demo.open == "calc" || Demo.open == "pad" { tool = Demo.open; Demo.open = "" } }
         .onAppear { if Demo.open == "formulas" { Demo.open = ""; tools = true } }
         #endif
         .onChange(of: s.ln, initial: true) { old, new in fill(old, new) }
@@ -113,18 +126,31 @@ struct QuestionScreen: View {
             if var info = Engine.math.get(WordInfo.self, "word", w), !info.def.isEmpty { info.word = w; word = info }
             return .handled
         })
-        .confirmationDialog(s.mode == "test" || s.mode == "pre" ? "Your place is saved." : "Stop here?", isPresented: $asking, titleVisibility: .visible) {
-            Button(s.mode == "test" || s.mode == "pre" ? "Finish later" : "Stop", role: s.mode == "test" || s.mode == "pre" ? nil : .destructive) { model.leave() }
-            Button("Keep going", role: .cancel) {}
+        .confirmationDialog(L(s.mode == "test" || s.mode == "pre" ? "Your place is saved." : "Stop here?"), isPresented: $asking, titleVisibility: .visible) {
+            Button(L(s.mode == "test" || s.mode == "pre" ? "Finish later" : "Stop"), role: s.mode == "test" || s.mode == "pre" ? nil : .destructive) { model.leave() }
+            Button(L("Keep going"), role: .cancel) {}
         }
     }
 
     /// Goes to a new question. Everything typed for the old one is cleared in the same step, so it never flashes on the new one.
     private func move(_ name: String) { withAnimation(.snappy(duration: 0.3)) { model.call(name); fresh() } }
     private func fresh() {
-        a = ""; b = ""; second = false; picked = nil; picks = []; crossed = []
+        a = ""; b = ""; second = false; picked = nil; picks = []; crossed = []; tool = ""
         spots = model.session?.drag?.start ?? []
         if let l = model.session?.ln { vals = l.boxes.map(\.typed); at = l.boxes.firstIndex { !$0.ok } ?? 0 } else { vals = [] }
+    }
+
+    private func open(_ t: String) { withAnimation(.snappy(duration: 0.28)) { tool = tool == t ? "" : t } }
+    private func shut() { withAnimation(.snappy(duration: 0.25)) { tool = "" } }
+    /// The calculator's answer goes into the box that is waiting for one.
+    private func fillIn(_ t: String) {
+        let t = String(t.prefix(14))
+        if let l = s.ln, !l.boxes.isEmpty { if vals.indices.contains(at) { vals[at] = t } } else if second { b = t } else { a = t }
+    }
+    /// The scratch pad and the calculator, when this problem allows them.
+    @ViewBuilder private var tray: some View {
+        if s.pad == true, !done { ToolButton(icon: "pencil", name: "Scratch pad") { open("pad") } }
+        if s.calc == true, !done { ToolButton(icon: "calc", name: "Calculator") { open("calc") } }
     }
 
     // MARK: Top
@@ -134,27 +160,27 @@ struct QuestionScreen: View {
             HStack(spacing: 12) {
                 Button { if s.mode == "practice" || s.mode == "mystery" || s.mode == "lesson" { model.leave() } else { asking = true } } label: {
                     Image(systemName: "xmark").font(.system(size: 16, weight: .black)).frame(width: 44, height: 44).background(palette.night, in: Circle()).contentShape(Circle())
-                }.buttonStyle(Press()).accessibilityLabel("Close")
+                }.buttonStyle(Press()).accessibilityLabel(L("Close"))
                 VStack(alignment: .leading, spacing: 1) {
                     let boss = s.mode == "boss"      // the boss's name is short, the topic may not be
-                    Text(boss ? (s.title ?? "") : (s.sub ?? "").isEmpty ? (s.unit ?? "") : (s.sub ?? "")).font(.a(13.5, 700)).foregroundStyle(palette.muted).lineLimit(1)
-                    Text(boss ? (s.sub ?? "") : s.mode == "test" || s.mode == "pre" ? (s.unit ?? "") : (s.title ?? "")).font(.a(21, 900, 106)).lineLimit(1).minimumScaleFactor(0.62)
+                    Tx(boss ? (s.title ?? "") : (s.sub ?? "").isEmpty ? (s.unit ?? "") : (s.sub ?? "")).font(.a(13.5, 700)).foregroundStyle(palette.muted).lineLimit(1)
+                    Tx(boss ? (s.sub ?? "") : s.mode == "test" || s.mode == "pre" ? (s.unit ?? "") : (s.title ?? "")).font(.a(21, 900, 106)).lineLimit(1).minimumScaleFactor(0.62)
                 }
                 Spacer(minLength: 0)
                 if s.mode == "rapid" { TimerPill(until: s.until ?? 0, total: 60, stopped: false) { model.call("timeUp") }; Text("\(s.score ?? 0)").font(.big(30)).monospacedDigit().contentTransition(.numericText())
                 } else if s.mode == "boss" {
-                    HStack(spacing: 3) { ForEach(0..<3, id: \.self) { Image(systemName: $0 < (s.lives ?? 0) ? "heart.fill" : "heart").foregroundStyle(Tone.coral) } }.font(.system(size: 16, weight: .bold)).accessibilityLabel("\(s.lives ?? 0) hearts left")
+                    HStack(spacing: 3) { ForEach(0..<3, id: \.self) { Image(systemName: $0 < (s.lives ?? 0) ? "heart.fill" : "heart").foregroundStyle(Tone.coral) } }.font(.system(size: 16, weight: .bold)).accessibilityLabel(L("\(s.lives ?? 0) hearts left"))
                     TimerPill(until: s.until ?? 0, total: 40, stopped: done) { model.call("timeUp") }.id(s.id)
                 } else {
-                    if (s.streak ?? 0) >= 2, s.mode == "practice" { HStack(spacing: 4) { Flame(size: 17); Text("\(s.streak ?? 0)").font(.a(18, 900)).contentTransition(.numericText()) }.accessibilityElement(children: .ignore).accessibilityLabel("\(s.streak ?? 0) in a row") }
+                    if (s.streak ?? 0) >= 2, s.mode == "practice" { HStack(spacing: 4) { Flame(size: 17); Text("\(s.streak ?? 0)").font(.a(18, 900)).contentTransition(.numericText()) }.accessibilityElement(children: .ignore).accessibilityLabel(L("\(s.streak ?? 0) in a row")) }
                     help
                 }
             }
-            if s.mode == "boss" { Bar(value: s.hp ?? 1, color: palette.dark ? Tone.coral : Color(hex: s.boss ?? "#e8670f"), height: 12).accessibilityLabel("Boss health")
+            if s.mode == "boss" { Bar(value: s.hp ?? 1, color: palette.dark ? Tone.coral : Color(hex: s.boss ?? "#e8670f"), height: 12).accessibilityLabel(L("Boss health"))
             } else if s.mode == "practice", s.mastered == false, let need = s.need, need > 0 {
-                HStack(spacing: 5) { ForEach(0..<need, id: \.self) { k in Capsule().fill(k < (s.have ?? 0) ? palette.accent : palette.ink.opacity(0.12)).frame(height: 6) } }.animation(.snappy, value: s.have).accessibilityElement().accessibilityLabel("\(s.have ?? 0) of \(need) to master")
+                HStack(spacing: 5) { ForEach(0..<need, id: \.self) { k in Capsule().fill(k < (s.have ?? 0) ? palette.accent : palette.ink.opacity(0.12)).frame(height: 6) } }.animation(.snappy, value: s.have).accessibilityElement().accessibilityLabel(L("\(s.have ?? 0) of \(need) to master"))
             } else if let t = s.track, let n = s.n, n > 0 {
-                HStack(spacing: 5) { ForEach(0..<n, id: \.self) { k in Capsule().fill(k < t.count ? (t[k] ? palette.good : palette.flame) : k == t.count ? palette.accent.opacity(0.55) : palette.ink.opacity(0.12)).frame(height: 6) } }.animation(.snappy, value: t).accessibilityElement().accessibilityLabel("\(t.count) of \(n) done")
+                HStack(spacing: 5) { ForEach(0..<n, id: \.self) { k in Capsule().fill(k < t.count ? (t[k] ? palette.good : palette.flame) : k == t.count ? palette.accent.opacity(0.55) : palette.ink.opacity(0.12)).frame(height: 6) } }.animation(.snappy, value: t).accessibilityElement().accessibilityLabel(L("\(t.count) of \(n) done"))
             } else if let n = s.n, n > 0 { Bar(value: (Double(s.i ?? 0) + (done && n < 100 ? 1 : 0)) / Double(n), color: palette.accent) }
         }
     }
@@ -247,14 +273,14 @@ struct QuestionScreen: View {
     /// Reading out loud, Spanish, the tools and the lesson.
     private var help: some View {
         Menu {
-            Button { model.speak([q.ask, q.eq, q.eq2, list(q.choices, "The choices are:")].filter { !$0.isEmpty }.joined(separator: ". ")) } label: { Label("Read it to me", systemImage: "speaker.wave.2") }
-            if !askES.isEmpty { Button { model.speak([askES, q.eq, q.eq2, list(q.choicesES.allSatisfy(\.isEmpty) ? q.choices : q.choicesES, "Las opciones son:")].filter { !$0.isEmpty }.joined(separator: ". "), spanish: true) } label: { Label("Escuchar en español", systemImage: "speaker.wave.2") } }
-            Button { model.set("spanish", !model.prefs.spanish); model.call("view") } label: { Label(model.prefs.spanish ? "Hide Spanish" : "Show Spanish", systemImage: "globe") }
-            if !done, let k = s.lnKind, !k.isEmpty { Button { flip() } label: { Label(s.ln != nil ? (s.lnKind == "build" ? "Just pick the answer" : "Just type the answer") : flipName, systemImage: s.ln != nil ? "number" : "list.number") } }
-            if !tests || s.fm == true { Button { tools = true } label: { Label(s.fm == true ? "Formulas" : "Number line and graph", systemImage: s.fm == true ? "function" : "chart.xyaxis.line") } }
-            if s.mode == "practice" { Button { model.swap("lesson", q.topic) } label: { Label("Open the lesson", systemImage: "book") } }
+            Button { model.speak([q.ask, q.eq, q.eq2, list(q.choices, "The choices are:")].filter { !$0.isEmpty }.joined(separator: ". ")) } label: { Label(L("Read it to me"), systemImage: "speaker.wave.2") }
+            if !askES.isEmpty { Button { model.speak([askES, q.eq, q.eq2, list(q.choicesES.allSatisfy(\.isEmpty) ? q.choices : q.choicesES, "Las opciones son:")].filter { !$0.isEmpty }.joined(separator: ". "), spanish: true) } label: { Label(L("Escuchar en español"), systemImage: "speaker.wave.2") } }
+            Button { model.set("spanish", !model.prefs.spanish); model.call("view") } label: { Label(L(model.prefs.spanish ? "Hide Spanish" : "Show Spanish"), systemImage: "globe") }
+            if !done, let k = s.lnKind, !k.isEmpty { Button { flip() } label: { Label(L(s.ln != nil ? (s.lnKind == "build" ? "Just pick the answer" : "Just type the answer") : flipName), systemImage: s.ln != nil ? "number" : "list.number") } }
+            if !tests || s.fm == true { Button { tools = true } label: { Label(L(s.fm == true ? "Formulas" : "Number line and graph"), systemImage: s.fm == true ? "function" : "chart.xyaxis.line") } }
+            if s.mode == "practice" { Button { model.swap("lesson", q.topic) } label: { Label(L("Open the lesson"), systemImage: "book") } }
         } label: { Image(systemName: "ellipsis").font(.system(size: 18, weight: .black)).frame(width: 44, height: 44).background(palette.night, in: Circle()).contentShape(Circle()) }
-        .foregroundStyle(palette.ink).accessibilityLabel("Help with this question")
+        .foregroundStyle(palette.ink).accessibilityLabel(L("Help with this question"))
     }
 
     private func list(_ c: [String], _ lead: String) -> String { done || c.isEmpty ? "" : lead + " " + c.joined(separator: ". ") }
@@ -289,20 +315,20 @@ struct QuestionScreen: View {
         if let h = s.hint, !h.isEmpty, !done, s.fb == nil {
             Card(padding: 14) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("Hint", systemImage: "lightbulb.fill").font(.a(15, 800)).foregroundStyle(palette.flame)
+                    Label(L("Hint"), systemImage: "lightbulb.fill").font(.a(15, 800)).foregroundStyle(palette.flame)
                     RichView(h, size: 17, serif: false)
                     if let e = s.hintES, !e.isEmpty { RichView(e, size: 16, serif: false).foregroundStyle(palette.muted) }
                     if let w = s.hintWork, !w.isEmpty { RichView(w, size: 18) }
-                    ForEach(Array((s.hintSteps ?? []).enumerated()), id: \.offset) { _, x in RichView(x, size: 17) }
+                    ForEach(Array((s.hintSteps ?? []).enumerated()), id: \.offset) { k, x in Twice(x, s.hintStepsES, k) }
                 }
             }.transition(.move(edge: .bottom).combined(with: .opacity))
         }
         if let id = s.gapOffer {
             Card(padding: 14) {
                 HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) { Text("This one keeps getting in your way.").font(.a(15, 800)); Text("A few quick questions will show why. No points lost.").font(.a(13, 550)).foregroundStyle(palette.muted) }.fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 2) { Tx("This one keeps getting in your way.").font(.a(15, 800)); Tx("A few quick questions will show why. No points lost.").font(.a(13, 550)).foregroundStyle(palette.muted) }.fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
-                    Button("Find out") { withAnimation(.snappy) { model.start("gap", id) } }.buttonStyle(Pill(fill: palette.btn, ink: palette.btnInk))
+                    Button(L("Find out")) { withAnimation(.snappy) { model.start("gap", id) } }.buttonStyle(Pill(fill: palette.btn, ink: palette.btnInk))
                 }
             }.transition(.scale(scale: 0.96).combined(with: .opacity))
         }
@@ -314,41 +340,42 @@ struct QuestionScreen: View {
     @ViewBuilder private func bottom(tall: Bool, key: CGFloat? = nil) -> some View {
         VStack(spacing: 9) {
             if done && s.mode != "rapid" {
-                Button(s.next ?? "Next") { move("next") }.buttonStyle(PrimaryButton(color: s.fb?.kind == "good" && palette.world == nil ? Color(hex: "#1f8a4c") : nil)).keyboardShortcut(.defaultAction)
+                Button(L(s.next ?? "Next")) { move("next") }.buttonStyle(PrimaryButton(color: s.fb?.kind == "good" && palette.world == nil ? Color(hex: "#1f8a4c") : nil)).keyboardShortcut(.defaultAction)
             } else if let d = s.drag {
-                HStack(spacing: 10) { extras.buttonStyle(QuietButton()); Button("Check") { checkGraph() }.buttonStyle(PrimaryButton()).disabled(spots == d.start).keyboardShortcut(.defaultAction) }
+                HStack(spacing: 8) { extras.buttonStyle(QuietButton()); tray; Button(L("Check")) { checkGraph() }.buttonStyle(PrimaryButton()).disabled(spots == d.start).keyboardShortcut(.defaultAction) }
             } else if let l = s.ln {
                 if l.t == "type" {
-                    HStack(spacing: 10) { extras }.buttonStyle(Pill())
+                    HStack(spacing: 8) { extras.buttonStyle(Pill()); Spacer(minLength: 0); tray }
                     Keypad(tall: tall, pair: l.boxes.count > 1, high: key, ready: !l.boxes.indices.contains { !l.boxes[$0].ok && (vals.indices.contains($0) ? vals[$0] : "").isEmpty }, check: checkLine, press: press)
                 } else {
                     LinePicks(picks: l.picks, snug: !tall) { k in withAnimation(.snappy) { model.call("lnPick", k) } }
-                    if s.canHint == true { HStack(spacing: 10) { extras }.buttonStyle(Pill()) }
+                    HStack(spacing: 8) { extras.buttonStyle(Pill()); Spacer(minLength: 0); tray }
                 }
             } else if multi {
                 let short = q.choices.allSatisfy { Markup.nodes($0).map(\.plain).joined().count <= 7 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: short ? 2 : 1), spacing: 8) {
                     ForEach(Array(q.choices.enumerated()), id: \.offset) { k, c in ChoiceButton(html: c, es: q.choicesES.indices.contains(k) ? q.choicesES[k] : "", state: .idle, box: picks.contains(k), low: tall ? 54 : 46) { toggle(k) } }
                 }
-                HStack(spacing: 10) { extras.buttonStyle(QuietButton()); Button("Check") { checkAll() }.buttonStyle(PrimaryButton()).disabled(picks.isEmpty).keyboardShortcut(.defaultAction) }
+                HStack(spacing: 8) { extras.buttonStyle(QuietButton()); tray; Button(L("Check")) { checkAll() }.buttonStyle(PrimaryButton()).disabled(picks.isEmpty).keyboardShortcut(.defaultAction) }
             } else if typed {
-                HStack(spacing: 10) { extras }.buttonStyle(Pill())
+                HStack(spacing: 8) { extras.buttonStyle(Pill()); Spacer(minLength: 0); tray }
                 Keypad(tall: tall, pair: q.type == "pair", high: key, ready: !(a.isEmpty || q.type == "pair" && b.isEmpty), check: check, press: press)
             } else {
-                let short = q.choices.allSatisfy { Markup.nodes($0).map(\.plain).joined().count <= 14 } && q.choices.count == 4
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 9), count: short ? 2 : 1), spacing: 9) {
-                    ForEach(Array(q.choices.enumerated()), id: \.offset) { k, c in ChoiceButton(html: c, es: q.choicesES.indices.contains(k) ? q.choicesES[k] : "", state: state(k)) { choose(k) }.disabled(done || crossed.contains(k)) }
+                let sizes = q.choices.map { Markup.nodes($0).map(\.plain).joined().count }, four = q.choices.count == 4
+                let across = four && sizes.allSatisfy { $0 == 1 } ? 4 : four && sizes.allSatisfy { $0 <= 14 } ? 2 : 1       // pictures A to D sit in one row
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 9), count: across), spacing: 9) {
+                    ForEach(Array(q.choices.enumerated()), id: \.offset) { k, c in ChoiceButton(html: c, es: q.choicesES.indices.contains(k) ? q.choicesES[k] : "", state: state(k), mid: across == 4) { choose(k) }.disabled(done || crossed.contains(k)) }
                 }
-                if s.skip == true || s.canHint == true || s.fm == true { HStack(spacing: 10) { extras }.buttonStyle(Pill()) }
+                if s.skip == true || s.canHint == true || s.fm == true || s.pad == true || s.calc == true { HStack(spacing: 8) { extras.buttonStyle(Pill()); Spacer(minLength: 0); tray } }
             }
-        }.animation(.snappy(duration: 0.25), value: done)
+        }.animation(.snappy(duration: 0.25), value: done).accessibilityHidden(!tool.isEmpty).opacity(tool == "calc" && typed && s.drag == nil ? 0 : 1)
     }
 
     @ViewBuilder private var extras: some View {
-        if s.skip == true { Button(s.skipLabel ?? "Not learned yet") { move("skip") } }
-        if s.ln == nil, !done, let k = s.lnKind, !k.isEmpty, (s.hint ?? "").isEmpty { Button(k == "story" ? "Coach me" : k == "build" ? "Step by step" : "Line by line") { flip() } }
-        else if s.canHint == true { Button(s.hintLabel ?? "Hint") { withAnimation(.snappy) { model.call("hint") } } }
-        if s.fm == true, !done { Button("Formulas") { tools = true } }
+        if s.skip == true { Button(L(s.skipLabel ?? "Not learned yet")) { move("skip") } }
+        if s.ln == nil, !done, let k = s.lnKind, !k.isEmpty, (s.hint ?? "").isEmpty { Button(L(k == "story" ? "Coach me" : k == "build" ? "Step by step" : "Line by line")) { flip() } }
+        else if s.canHint == true { Button(L(s.hintLabel ?? "Hint")) { withAnimation(.snappy) { model.call("hint") } } }
+        if s.fm == true, !done { Button(L("Formulas")) { tools = true } }
     }
     private func toggle(_ k: Int) { if model.prefs.haptics { Haptic.play("key") }; withAnimation(.snappy(duration: 0.16)) { if picks.contains(k) { picks.remove(k) } else { picks.insert(k) } } }
     private func checkAll() {
@@ -419,7 +446,7 @@ struct TimerPill: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { t in
             let left = frozen ?? max(0, until / 1000 - t.date.timeIntervalSince1970)
-            Label("\(Int(left.rounded(.up)))", systemImage: "timer").font(.a(15, 800).monospacedDigit()).foregroundStyle(left < 10 ? palette.bad : palette.ink)
+            Label(L("\(Int(left.rounded(.up)))"), systemImage: "timer").font(.a(15, 800).monospacedDigit()).foregroundStyle(left < 10 ? palette.bad : palette.ink)
                 .padding(.horizontal, 10).padding(.vertical, 6).background(palette.night, in: Capsule())
         }
         .onChange(of: stopped) { _, s in if s { frozen = max(0, until / 1000 - Date().timeIntervalSince1970) } }
@@ -441,7 +468,7 @@ struct AnswerBoxes: View {
             .background(palette.key, in: face)
             .overlay(face.strokeBorder(done ? (right ? palette.good : palette.bad) : me ? palette.accent : palette.line, lineWidth: me || done ? 4 : palette.dark ? 0 : 1.2))
             .contentShape(Rectangle()).onTapGesture { if !done { second = hint == "y" || hint == "b" } }
-            .accessibilityLabel(hint == "?" ? "Your answer" : hint).accessibilityValue(v.isEmpty ? "empty" : v).accessibilityAddTraits(.isButton)
+            .accessibilityLabel(L(hint == "?" ? "Your answer" : hint)).accessibilityValue(L(v.isEmpty ? "empty" : v)).accessibilityAddTraits(.isButton)
     }
     var body: some View {
         if !pair { box(a, "?", true)
@@ -469,16 +496,16 @@ struct Keypad: View {
     @ViewBuilder private func key(_ k: String) -> some View {
         let low = (high ?? (tall ? 55 : 45)) - 4
         if k == "check" {
-            Button(action: check) { Text("Check").font(.a(18, 900, 104)).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 3).frame(maxWidth: .infinity, minHeight: low) }
+            Button(action: check) { Tx("Check").font(.a(18, 900, 104)).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 3).frame(maxWidth: .infinity, minHeight: low) }
                 .buttonStyle(KeyPress(face: palette.btn, edge: palette.btnEdge, ink: palette.btnInk)).disabled(!ready).keyboardShortcut(.defaultAction)
         } else {
             let plain = k.count == 1 && k.first?.isNumber == true
             Button { press(k) } label: {
-                Group { switch k { case "del": Image(systemName: "delete.left.fill").font(.system(size: 21, weight: .bold)); case "next", "clear": Text(k == "next" ? "Next box" : "Clear").font(.a(15, 800)).multilineTextAlignment(.center).minimumScaleFactor(0.7); case "/": Text("a/b").font(.a(20, 800)); default: Text(k).font(.a(26, 850)) } }
+                Group { switch k { case "del": Image(systemName: "delete.left.fill").font(.system(size: 21, weight: .bold)); case "next", "clear": Tx(k == "next" ? "Next box" : "Clear").font(.a(15, 800)).multilineTextAlignment(.center).minimumScaleFactor(0.7); case "/": Tx("a/b").font(.a(20, 800)); default: Text(k).font(.a(26, 850)) } }
                     .frame(maxWidth: .infinity, minHeight: low)
             }
             .buttonStyle(KeyPress(face: plain ? palette.key : palette.soft, edge: plain ? (palette.dark ? Color(hex: "#cbb98a") : palette.line) : palette.bg, ink: plain ? palette.keyInk : palette.ink)).buttonRepeatBehavior(k == "del" ? .enabled : .disabled)
-            .accessibilityLabel(["del": "Delete", "/": "Fraction bar", "−": "Negative", ".": "Decimal point", "next": "Next box"][k] ?? k)
+            .accessibilityLabel(L(["del": "Delete", "/": "Fraction bar", "−": "Negative", ".": "Decimal point", "next": "Next box"][k] ?? k))
         }
     }
 }
@@ -511,6 +538,7 @@ struct ChoiceButton: View {
     let html: String, es: String, state: Look
     var box: Bool? = nil          // Select ALL: the box in front, filled in or not
     var low: CGFloat = 60
+    var mid = false               // one big letter, for answers that are pictures
     let tap: () -> Void
     @Environment(\.palette) private var palette
     var body: some View {
@@ -520,11 +548,11 @@ struct ChoiceButton: View {
                     RoundedRectangle(cornerRadius: 8, style: .continuous).fill(on ? palette.accent : .clear).frame(width: 27, height: 27)
                         .overlay { if on { Image(systemName: "checkmark").font(.system(size: 14, weight: .black)).foregroundStyle(palette.onAccent) } else { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(palette.ink.opacity(0.6), lineWidth: 2.4) } }
                 }
-                VStack(alignment: .leading, spacing: 2) { RichView(html, size: 19, weight: .semibold); if !es.isEmpty { RichView(es, size: 15, serif: false).foregroundStyle(palette.muted) } }
-                Spacer(minLength: 0)
-                if state != .idle { Image(systemName: state == .right ? "checkmark.circle.fill" : "xmark.circle.fill").foregroundStyle(state == .right ? palette.good : palette.bad).font(.title3) }
+                VStack(alignment: .leading, spacing: 2) { RichView(html, size: mid ? 25 : 19, weight: mid ? .heavy : .semibold); if !es.isEmpty, es != html { RichView(es, size: 15, serif: false).foregroundStyle(palette.muted) } }
+                if !mid { Spacer(minLength: 0) }
+                if state != .idle, !mid { Image(systemName: state == .right ? "checkmark.circle.fill" : "xmark.circle.fill").foregroundStyle(state == .right ? palette.good : palette.bad).font(.title3) }
             }
-            .padding(.horizontal, 18).padding(.vertical, low < 60 ? 6 : 10).frame(maxWidth: .infinity, minHeight: low, alignment: .leading)
+            .padding(.horizontal, mid ? 4 : 18).padding(.vertical, low < 60 ? 6 : 10).frame(maxWidth: .infinity, minHeight: low, alignment: mid ? .center : .leading)
             .background(state == .right ? palette.good.opacity(0.24) : state == .wrong ? palette.bad.opacity(0.2) : palette.dark ? palette.soft : palette.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(state == .right ? palette.good : state == .wrong ? palette.bad : palette.dark ? .clear : palette.line, lineWidth: state == .idle ? 1 : 3))
             .overlay { if box == true { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(palette.accent, lineWidth: 2.5) } }.contentShape(Rectangle())
@@ -541,13 +569,13 @@ struct FeedbackCard: View {
             VStack(alignment: .leading, spacing: 9) {
                 HStack(spacing: 8) {
                     Image(systemName: f.kind == "good" ? "checkmark.circle.fill" : f.kind == "bad" ? "arrow.counterclockwise.circle.fill" : "info.circle.fill").font(.title3).foregroundStyle(tint)
-                    Text(f.title).font(.a(20, 900, 105))
+                    Tx(f.title).font(.a(20, 900, 105))
                     Spacer(minLength: 0)
-                    if !f.rp.isEmpty { Text(f.rp + " RP").font(.a(15, 900)).monospacedDigit().foregroundStyle(f.rp.hasPrefix("+") ? palette.btnInk : palette.ink).padding(.horizontal, 11).padding(.vertical, 5).background(f.rp.hasPrefix("+") ? palette.btn : palette.soft, in: Capsule()) }
+                    if !f.rp.isEmpty { Tx(f.rp + " RP").font(.a(15, 900)).monospacedDigit().foregroundStyle(f.rp.hasPrefix("+") ? palette.btnInk : palette.ink).padding(.horizontal, 11).padding(.vertical, 5).background(f.rp.hasPrefix("+") ? palette.btn : palette.soft, in: Capsule()) }
                 }
-                if !f.note.isEmpty { Text(f.note).font(.a(15, 550)).foregroundStyle(palette.muted) }
-                if let a = f.answer, !a.isEmpty { HStack(spacing: 6) { Text("Answer:").font(.a(17, 700)); RichView(a, size: 19, weight: .bold) } }
-                if !f.why.isEmpty { Text(f.why).font(.a(15, 550)).fixedSize(horizontal: false, vertical: true) }
+                if !f.note.isEmpty { Tx(f.note).font(.a(15, 550)).foregroundStyle(palette.muted) }
+                if let a = f.answer, !a.isEmpty { HStack(spacing: 6) { Tx("Answer:").font(.a(17, 700)); RichView(a, size: 19, weight: .bold) } }
+                if !f.why.isEmpty { Text(f.why).font(.a(15, 550)).fixedSize(horizontal: false, vertical: true); if let e = f.whyES, !e.isEmpty { Text(e).font(.a(14.5, 550)).foregroundStyle(palette.muted).fixedSize(horizontal: false, vertical: true) } }
                 if let s = f.sol { SolutionView(s: s) }
             }
         }
@@ -559,13 +587,21 @@ struct SolutionView: View {
     @Environment(\.palette) private var palette
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
-            if !s.lead.isEmpty { RichView(s.lead, size: 16, serif: false) }
+            if !s.lead.isEmpty { RichView(s.lead, size: 16, serif: false); if let e = s.leadES, !e.isEmpty { RichView(e, size: 15, serif: false).foregroundStyle(palette.muted) } }
             if !s.work.isEmpty { RichView(s.work, size: 18) }
             ForEach(Array(s.steps.enumerated()), id: \.offset) { k, x in
-                HStack(alignment: .firstTextBaseline, spacing: 10) { Text("\(k + 1)").font(.a(13, 800)).foregroundStyle(palette.accent); RichView(x, size: 17) }
+                HStack(alignment: .firstTextBaseline, spacing: 10) { Text("\(k + 1)").font(.a(13, 800)).foregroundStyle(palette.accent); Twice(x, s.stepsES, k) }
             }
         }
     }
+}
+
+/// A line of the work, with its Spanish under it when there is some.
+struct Twice: View {
+    let text: String, es: String
+    @Environment(\.palette) private var palette
+    init(_ text: String, _ list: [String]?, _ k: Int) { self.text = text; es = list.flatMap { $0.indices.contains(k) ? $0[k] : nil } ?? "" }
+    var body: some View { VStack(alignment: .leading, spacing: 2) { RichView(text, size: 17); if !es.isEmpty { RichView(es, size: 15, serif: false).foregroundStyle(palette.muted) } } }
 }
 
 struct WordSheet: View {
@@ -574,7 +610,7 @@ struct WordSheet: View {
     @Environment(\.palette) private var palette
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack { Text((w.word ?? "").capitalized).font(.a(28, 900, 108)); Spacer(); Button { model.speak((w.word ?? "") + ". " + w.def) } label: { Image(systemName: "speaker.wave.2.fill").font(.title3) }.accessibilityLabel("Read it to me") }
+            HStack { Text((w.word ?? "").capitalized).font(.a(28, 900, 108)); Spacer(); Button { model.speak((w.word ?? "") + ". " + w.def) } label: { Image(systemName: "speaker.wave.2.fill").font(.title3) }.accessibilityLabel(L("Read it to me")) }
             Text(w.def).font(.a(20, 550))
             if !w.es.isEmpty { Divider(); Text(w.es.capitalized).font(.a(17, 800)); Text(w.esDef).foregroundStyle(palette.muted) }
             Spacer(minLength: 0)
@@ -592,12 +628,12 @@ struct FormulaGrid: View {
                 ForEach(list) { f in
                     VStack(spacing: 6) {
                         RichView(f.pic, size: 16, center: true).environment(\.pictureRoom, CGSize(width: 130, height: 90)).frame(height: 90).accessibilityHidden(true)
-                        Text(f.name).font(.a(14, 700)).foregroundStyle(palette.muted)
+                        Tx(f.name).font(.a(14, 700)).foregroundStyle(palette.muted)
                         RichView(f.text, size: 21, weight: .bold, center: true).frame(height: 44)
                     }.padding(.vertical, 14).padding(.horizontal, 8).frame(maxWidth: .infinity).background(palette.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
             }
-            Text("c is the longest side. It sits across from the right angle.").font(.a(15, 550)).foregroundStyle(palette.muted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            Tx("c is the longest side. It sits across from the right angle.").font(.a(15, 550)).foregroundStyle(palette.muted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }.frame(maxWidth: 640)
     }
 }
@@ -615,7 +651,7 @@ struct ToolsSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 18) {
-                if !only { Picker("Tool", selection: Binding(get: { forms && sheet ? 0 : graph ? 1 : 2 }, set: { sheet = $0 == 0; graph = $0 != 2 })) { if forms { Text("Formulas").tag(0) }; Text("Graph").tag(1); Text("Number line").tag(2) }.pickerStyle(.segmented) }
+                if !only { Picker(L("Tool"), selection: Binding(get: { forms && sheet ? 0 : graph ? 1 : 2 }, set: { sheet = $0 == 0; graph = $0 != 2 })) { if forms { Tx("Formulas").tag(0) }; Tx("Graph").tag(1); Tx("Number line").tag(2) }.pickerStyle(.segmented) }
                 if forms, sheet || only {
                     FormulaGrid()
                 } else if graph {
@@ -632,7 +668,7 @@ struct ToolsSheet: View {
                         .onTapGesture { at in let q = CGPoint(x: (at.x / step - 11).rounded(), y: (11 - at.y / step).rounded()); guard abs(q.x) <= 10, abs(q.y) <= 10 else { return }; if let i = points.firstIndex(of: q) { points.remove(at: i) } else { if points.count == 2 { points.removeFirst() }; points.append(q) } }
                         .frame(maxWidth: .infinity)
                     }.aspectRatio(1, contentMode: .fit).frame(maxWidth: 520)
-                    Text(info).font(.a(17, 800)).multilineTextAlignment(.center)
+                    Tx(info).font(.a(17, 800)).multilineTextAlignment(.center)
                 } else {
                     GeometryReader { g in
                         let step = g.size.width / 22
@@ -641,13 +677,13 @@ struct ToolsSheet: View {
                             for i in -10...10 { let x = CGFloat(i + 11) * step; var t = Path(); t.move(to: CGPoint(x: x, y: y - 8)); t.addLine(to: CGPoint(x: x, y: y + 8)); c.stroke(t, with: .color(palette.ink), lineWidth: 1.4); if i % 5 == 0 { c.draw(Text("\(i)").font(.a(13, 550)).foregroundColor(palette.muted), at: CGPoint(x: x, y: y + 24)) }; if dots.contains(i) { c.fill(Path(ellipseIn: CGRect(x: x - 8, y: y - 8, width: 16, height: 16)), with: .color(palette.accent)) } }
                         }.contentShape(Rectangle()).onTapGesture { at in let i = Int((at.x / step - 11).rounded()); guard abs(i) <= 10 else { return }; if dots.contains(i) { dots.remove(i) } else { dots.insert(i) } }
                     }.frame(height: 110)
-                    Text(dots.isEmpty ? "Tap to add a dot." : dots.sorted().map(String.init).joined(separator: ", ")).font(.a(17, 800))
+                    Tx(dots.isEmpty ? "Tap to add a dot." : dots.sorted().map(String.init).joined(separator: ", ")).font(.a(17, 800))
                 }
                 Spacer(minLength: 0)
             }
             .padding(20).frame(maxWidth: .infinity).background(palette.bg.ignoresSafeArea())
-            .navigationTitle(forms && (sheet || only) ? "Formulas" : "Tools").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { if !points.isEmpty || !dots.isEmpty { Button("Clear") { points = []; dots = [] } } }; ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .navigationTitle(L(forms && (sheet || only) ? "Formulas" : "Tools")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { if !points.isEmpty || !dots.isEmpty { Button(L("Clear")) { points = []; dots = [] } } }; ToolbarItem(placement: .confirmationAction) { Button(L("Done")) { dismiss() } } }
         }
     }
     private var info: String {
@@ -665,50 +701,106 @@ struct ToolsSheet: View {
 struct LessonScreen: View {
     let lesson: LessonInfo
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.accessibilityReduceMotion) private var calm
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
+    @StateObject private var player = Player()
+    @State private var notes = false
     private var all: Bool { lesson.shown >= lesson.total }
+    /// Spanish readers see the notes in Spanish. Everyone else sees English, with Spanish under it when that is on.
+    private var idea: String { Lang.now.es && !lesson.ideaES.isEmpty ? lesson.ideaES : lesson.idea }
+
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
-                Button { model.leave() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).frame(width: 44, height: 44).background(palette.night, in: Circle()) }.buttonStyle(Press()).accessibilityLabel("Close")
-                VStack(alignment: .leading, spacing: 1) { Text("Lesson · " + lesson.unit).font(.a(12.5, 700)).foregroundStyle(palette.muted); Text(lesson.name).font(.a(21, 900, 106)).lineLimit(1).minimumScaleFactor(0.7) }
+                Button { model.leave() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).frame(width: 44, height: 44).background(palette.night, in: Circle()) }.buttonStyle(Press()).accessibilityLabel(L("Close"))
+                VStack(alignment: .leading, spacing: 1) { Tx("Lesson · " + lesson.unit).font(.a(12.5, 700)).foregroundStyle(palette.muted); Tx(lesson.name).font(.a(21, 900, 106)).lineLimit(1).minimumScaleFactor(0.55) }
                 Spacer()
-                Button { model.speak(lesson.idea + " " + lesson.keys.joined(separator: " ")) } label: { Image(systemName: "speaker.wave.2.fill").frame(width: 44, height: 44).background(palette.night, in: Circle()) }.buttonStyle(Press()).accessibilityLabel("Read it to me")
+                Button { model.speak(idea + " " + lesson.keys.joined(separator: " "), spanish: Lang.now.es) } label: { Image(systemName: "speaker.wave.2.fill").frame(width: 44, height: 44).background(palette.night, in: Circle()) }.buttonStyle(Press()).accessibilityLabel(L("Read it to me"))
             }
-            GeometryReader { g in
-                let wide = g.size.width > 700
+            if let m = lesson.mv { moving(m) } else { still }
+        }
+        .pageSides().padding(.top, 4).padding(.bottom, 8).frame(maxWidth: width == .regular ? 1100 : 680)
+        .onAppear { start() }.onDisappear { player.stop() }
+    }
+    private func start() {
+        guard let m = lesson.mv else { return }
+        player.load(m, calm: calm || model.prefs.simple)
+        #if DEBUG
+        if Demo.open.hasPrefix("mv") { let n = Int(Demo.open.dropFirst(2)) ?? 0; Demo.open = ""; for _ in 0..<n { player.next() }; if n == 0 { player.toggle() } }
+        #endif
+    }
+
+    // MARK: The lesson that moves
+
+    @ViewBuilder private func moving(_ m: Moving) -> some View {
+        GeometryReader { g in
+            if g.size.width > 700 {
+                HStack(alignment: .top, spacing: 14) {
+                    ViewThatFits(in: .vertical) { card; ScrollView { card }.scrollIndicators(.hidden) }.frame(maxWidth: g.size.width * 0.38)
+                    MovingStage(m: m, player: player, tall: max(150, g.size.height - 150))
+                }
+            } else {
                 ViewThatFits(in: .vertical) {
-                    content(wide).fixedSize(horizontal: false, vertical: true)
-                    content(wide).fixedSize(horizontal: false, vertical: true).environment(\.pictureRoom, CGSize(width: 310, height: 160))
-                    ScrollView { content(wide) }.scrollIndicators(.hidden).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    VStack(spacing: 10) { card; MovingStage(m: m, player: player) }.fixedSize(horizontal: false, vertical: true)
+                    VStack(spacing: 10) { card; MovingStage(m: m, player: player, tall: 210) }.fixedSize(horizontal: false, vertical: true)
+                    VStack(spacing: 10) {
+                        if notes { ScrollView { card }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize) } else { MovingStage(m: m, player: player, tall: max(150, g.size.height - 200)) }
+                        Button(L(notes ? "Show the example" : "Show the notes")) { withAnimation(.snappy) { notes.toggle() } }.buttonStyle(Pill())
+                    }
                 }.frame(maxHeight: .infinity, alignment: .top)
             }
-            HStack(spacing: 10) {
-                if all { Button("New example") { withAnimation(.snappy) { model.call("example") } }.buttonStyle(QuietButton()); Button("Your turn") { withAnimation(.snappy) { model.call("next") } }.buttonStyle(PrimaryButton())
-                } else { if lesson.shown == 0 { Button("Show all") { withAnimation(.snappy) { model.call("step", true) } }.buttonStyle(QuietButton()) }; Button(lesson.shown == 0 ? "Show step 1" : "Next step") { withAnimation(.snappy) { model.call("step", false) } }.buttonStyle(PrimaryButton()) }
-            }
-        }.pageSides().padding(.top, 4).padding(.bottom, 8).frame(maxWidth: width == .regular ? 1100 : 680)
+        }
+        HStack(spacing: 7) {
+            round("chevron.left", "Back one step", off: player.i == 0) { player.back() }
+            round(player.ended ? "arrow.counterclockwise" : player.on ? "pause.fill" : "play.fill", player.ended ? "Watch again" : player.on ? "Pause" : "Resume") { player.toggle() }
+            round("chevron.right", "Next step", off: player.last) { player.next() }
+            round("arrow.left.arrow.right", "Another example") { model.call("example"); if let n = model.session?.lesson?.mv { player.load(n, calm: calm || model.prefs.simple) } }
+            Button(L("Your turn")) { withAnimation(.snappy) { model.call("next") } }.buttonStyle(PrimaryButton())
+        }
     }
-    /// The idea and the example, side by side when there is room.
+    private func round(_ icon: String, _ name: String, off: Bool = false, _ go: @escaping () -> Void) -> some View {
+        Button { if model.prefs.haptics { Haptic.play("key") }; go() } label: { Image(systemName: icon).font(.system(size: 18, weight: .black)).contentTransition(.identity).frame(width: 46, height: 46).background(palette.night, in: Circle()).contentShape(Circle()) }
+            .buttonStyle(Press()).foregroundStyle(palette.ink).opacity(off ? 0.35 : 1).disabled(off).padding(.bottom, 5).accessibilityLabel(L(name))
+    }
+    /// The big idea and the steps to remember.
+    private var card: some View {
+        Card(padding: 15) {
+            VStack(alignment: .leading, spacing: 7) {
+                RichView(idea, size: 17, weight: .bold); if !Lang.now.es, !lesson.ideaES.isEmpty { RichView(lesson.ideaES, size: 15, serif: false).foregroundStyle(palette.muted) }
+                ForEach(Array(lesson.keys.enumerated()), id: \.offset) { k, x in HStack(alignment: .firstTextBaseline, spacing: 10) { Text("\(k + 1)").font(.a(13, 800)).foregroundStyle(palette.accent); RichView(x, size: 15.5, serif: false) } }
+            }
+        }
+    }
+
+    // MARK: Without a moving picture
+
+    @ViewBuilder private var still: some View {
+        GeometryReader { g in
+            let wide = g.size.width > 700
+            ViewThatFits(in: .vertical) {
+                content(wide).fixedSize(horizontal: false, vertical: true)
+                ScrollView { content(wide) }.scrollIndicators(.hidden).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            }.frame(maxHeight: .infinity, alignment: .top)
+        }
+        HStack(spacing: 10) {
+            if all { Button(L("New example")) { withAnimation(.snappy) { model.call("example") } }.buttonStyle(QuietButton()); Button(L("Your turn")) { withAnimation(.snappy) { model.call("next") } }.buttonStyle(PrimaryButton())
+            } else { if lesson.shown == 0 { Button(L("Show all")) { withAnimation(.snappy) { model.call("step", true) } }.buttonStyle(QuietButton()) }; Button(L(lesson.shown == 0 ? "Show step 1" : "Next step")) { withAnimation(.snappy) { model.call("step", false) } }.buttonStyle(PrimaryButton()) }
+        }
+    }
     private func content(_ wide: Bool) -> some View {
         let way = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 14)) : AnyLayout(VStackLayout(spacing: 10))
         return way {
-            Card {
-                VStack(alignment: .leading, spacing: 9) {
-                    RichView(lesson.idea, size: 18, weight: .semibold); if !lesson.ideaES.isEmpty { RichView(lesson.ideaES, size: 16, serif: false).foregroundStyle(palette.muted) }
-                    ForEach(Array(lesson.keys.enumerated()), id: \.offset) { k, x in HStack(alignment: .firstTextBaseline, spacing: 10) { Text("\(k + 1)").font(.a(13, 800)).foregroundStyle(palette.accent); RichView(x, size: 16, serif: false) } }
-                }
-            }
+            card
             Card {
                 VStack(alignment: .leading, spacing: 11) {
-                    Text("Example").font(.a(15, 800)).foregroundStyle(palette.accent)
+                    Tx("Example").font(.a(15, 800)).foregroundStyle(palette.accent)
                     RichView(lesson.q.ask, size: 18)
                     if !lesson.q.eq.isEmpty, lesson.sol.work.isEmpty { RichView(lesson.q.eq, size: 22, weight: .semibold, center: true).frame(maxWidth: .infinity) }
                     if !lesson.q.eq2.isEmpty { RichView(lesson.q.eq2, size: 22, weight: .semibold, center: true).frame(maxWidth: .infinity) }
                     if !lesson.q.vis.isEmpty { RichView(lesson.q.vis, size: 17, center: true).frame(maxWidth: .infinity) }
                     SolutionView(s: lesson.sol)
-                    if all { HStack(spacing: 6) { Text("Answer:").font(.a(17, 700)); RichView(lesson.answer, size: 19, weight: .bold) } }
+                    if all { HStack(spacing: 6) { Tx("Answer:").font(.a(17, 700)); RichView(lesson.answer, size: 19, weight: .bold) } }
                 }
             }
         }
@@ -727,8 +819,8 @@ struct ResultScreen: View {
         VStack(spacing: 14) {
             ViewThatFits(in: .vertical) { VStack(spacing: 14) { Spacer(minLength: 0); top(false); rows; Spacer(minLength: 0) }; VStack(spacing: 10) { Spacer(minLength: 0); top(true); rows; Spacer(minLength: 0) }; ScrollView { VStack(spacing: 14) { top(true); rows }.padding(.top, 20) }.scrollIndicators(.hidden).clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 22, bottomTrailingRadius: 22, style: .continuous)) }
             VStack(spacing: 10) {
-                if !r.again.isEmpty { Button(r.again) { again() }.buttonStyle(PrimaryButton()) }
-                if r.again.isEmpty { Button("Done") { model.leave() }.buttonStyle(PrimaryButton()) } else { Button("Done") { model.leave() }.buttonStyle(QuietButton()) }
+                if !r.again.isEmpty { Button(L(r.again)) { again() }.buttonStyle(PrimaryButton()) }
+                if r.again.isEmpty { Button(L("Done")) { model.leave() }.buttonStyle(PrimaryButton()) } else { Button(L("Done")) { model.leave() }.buttonStyle(QuietButton()) }
             }
         }
         .padding(.horizontal, 20).padding(.bottom, 8).frame(maxWidth: 560)
@@ -740,18 +832,18 @@ struct ResultScreen: View {
     private func top(_ snug: Bool) -> some View {
         VStack(spacing: 9) {
             if model.prefs.simple { EmptyView() } else if r.good, ["t10", "lesson", "gapdone"].contains(r.kind) { FlightView(look: model.look).frame(width: 190, height: 190).padding(.vertical, -14).accessibilityHidden(true) } else { AtomView(look: model.look, float: true, part: .init(enter: "arrive", then: r.good ? "proud" : "nod")).frame(height: snug ? 96 : 130) }
-            if !r.big.isEmpty { Text(r.big).font(.big(snug ? 66 : 84)).foregroundStyle(r.good ? palette.accent : palette.ink) }
-            Text(r.title).font(.big(snug ? 28 : 34)).multilineTextAlignment(.center)
-            Text(r.text).foregroundStyle(palette.muted).multilineTextAlignment(.center)
+            if !r.big.isEmpty { Tx(r.big).font(.big(snug ? 66 : 84)).foregroundStyle(r.good ? palette.accent : palette.ink) }
+            Tx(r.title).font(.big(snug ? 28 : 34)).multilineTextAlignment(.center)
+            Tx(r.text).foregroundStyle(palette.muted).multilineTextAlignment(.center)
             if let k = r.k, let a = r.a, let s = r.s, k + a + s > 0 {
                 GeometryReader { g in HStack(spacing: 3) { let parts = [(k, palette.good), (a, palette.flame), (s, palette.ink.opacity(0.25))].filter { $0.0 > 0 }, w = (g.size.width - CGFloat(parts.count - 1) * 3) / CGFloat(k + a + s); ForEach(parts.indices, id: \.self) { i in Capsule().fill(parts[i].1).frame(width: w * CGFloat(parts[i].0)) } } }.frame(height: 12).padding(.top, 4).accessibilityHidden(true)
             }
-            if let rp = r.rp, rp > 0 { Text("+\(Int(rp)) RP").font(.a(17, 800)).foregroundStyle(palette.good).padding(.horizontal, 14).padding(.vertical, 6).background(palette.good.opacity(0.14), in: Capsule()) }
-            if let n = r.streak, n > 0 { Label("\(n) day\(n == 1 ? "" : "s")", systemImage: "flame.fill").font(.a(17, 800)).foregroundStyle(palette.flame) }
+            if let rp = r.rp, rp > 0 { Tx("+\(Int(rp)) RP").font(.a(17, 800)).foregroundStyle(palette.good).padding(.horizontal, 14).padding(.vertical, 6).background(palette.good.opacity(0.14), in: Capsule()) }
+            if let n = r.streak, n > 0 { Label(L("\(n) day\(n == 1 ? "" : "s")"), systemImage: "flame.fill").font(.a(17, 800)).foregroundStyle(palette.flame) }
             if let p = r.path, !p.isEmpty { GapPath(path: snug && p.count > 4 ? [p[0], p[1], "…", p[p.count - 1]] : p) }
-            if let k = r.solid, !k.isEmpty { VStack(alignment: .leading, spacing: 6) { ForEach(k, id: \.self) { Label($0, systemImage: "checkmark.circle.fill").font(.a(15, 700)).foregroundStyle(palette.good) } }.padding(.top, 4) }
-            if let n = r.note, !n.isEmpty { Text(n).font(.a(15, 550)).multilineTextAlignment(.center) }
-            if let u = r.unlocks, !u.isEmpty { Card(padding: 14) { VStack(alignment: .leading, spacing: 4) { Label("New rewards", systemImage: "gift.fill").font(.a(15, 800)).foregroundStyle(palette.accent); ForEach(u, id: \.self) { Text($0).font(.a(15, 550)) } } } }
+            if let k = r.solid, !k.isEmpty { VStack(alignment: .leading, spacing: 6) { ForEach(k, id: \.self) { Label(L($0), systemImage: "checkmark.circle.fill").font(.a(15, 700)).foregroundStyle(palette.good) } }.padding(.top, 4) }
+            if let n = r.note, !n.isEmpty { Tx(n).font(.a(15, 550)).multilineTextAlignment(.center) }
+            if let u = r.unlocks, !u.isEmpty { Card(padding: 14) { VStack(alignment: .leading, spacing: 4) { Label(L("New rewards"), systemImage: "gift.fill").font(.a(15, 800)).foregroundStyle(palette.accent); ForEach(u, id: \.self) { Tx($0).font(.a(15, 550)) } } } }
         }
     }
     @ViewBuilder private var rows: some View {
@@ -761,7 +853,7 @@ struct ResultScreen: View {
                     ForEach(Array(r.rows.enumerated()), id: \.element.id) { k, row in
                         if k > 0 { Divider().padding(.leading, 48) }
                         Button { model.swap(row.ok ? "practice" : "lesson", row.id) } label: {
-                            HStack(spacing: 12) { Image(systemName: row.ok ? "checkmark.circle.fill" : "arrow.right.circle").foregroundStyle(row.ok ? palette.good : palette.accent).font(.title3); Text(row.name).lineLimit(1).minimumScaleFactor(0.7); Spacer(minLength: 4); Text(row.text).font(.a(13, 550)).foregroundStyle(palette.muted) }.fixedSize(horizontal: false, vertical: true)
+                            HStack(spacing: 12) { Image(systemName: row.ok ? "checkmark.circle.fill" : "arrow.right.circle").foregroundStyle(row.ok ? palette.good : palette.accent).font(.title3); Tx(row.name).lineLimit(1).minimumScaleFactor(0.7); Spacer(minLength: 4); Tx(row.text).font(.a(13, 550)).foregroundStyle(palette.muted) }.fixedSize(horizontal: false, vertical: true)
                                 .padding(.horizontal, 14).padding(.vertical, 11).contentShape(Rectangle())
                         }.buttonStyle(Press())
                     }
@@ -792,7 +884,7 @@ struct GapPath: View {
         VStack(spacing: 4) {
             ForEach(Array(path.enumerated()), id: \.offset) { k, p in
                 if k > 0 { Image(systemName: "arrow.down").font(.caption.weight(.bold)).foregroundStyle(palette.muted) }
-                Text(p).font(.a(15, 800)).foregroundStyle(k == 0 ? palette.onAccent : palette.ink).padding(.horizontal, 16).padding(.vertical, 8)
+                Tx(p).font(.a(15, 800)).foregroundStyle(k == 0 ? palette.onAccent : palette.ink).padding(.horizontal, 16).padding(.vertical, 8)
                     .background(k == 0 ? AnyShapeStyle(palette.accent) : AnyShapeStyle(palette.surface), in: Capsule()).overlay(Capsule().stroke(k == 0 ? .clear : palette.line, lineWidth: 1.2))
             }
         }.padding(.top, 6).accessibilityElement(children: .combine)
@@ -818,11 +910,11 @@ struct CelebrationView: View {
                 VStack(spacing: 14) {
                     Spacer(minLength: 0)
                     VStack(spacing: 16) {
-                        VStack(spacing: 2) { Text("You ranked up").font(.a(17, 800)).foregroundStyle(Tone.gold); Text(c.rank).font(.big(50)).lineLimit(1).minimumScaleFactor(0.5) }
+                        VStack(spacing: 2) { Tx("You ranked up").font(.a(17, 800)).foregroundStyle(Tone.gold); Tx(c.rank).font(.big(50)).lineLimit(1).minimumScaleFactor(0.5) }
                         if let p { won(p) }
                         HStack(spacing: 10) {
-                            if let p { Button("Done") { close() }.buttonStyle(QuietButton()); Button("Put it on") { model.equip(p.cat, p.id); model.say(p.name + " is on"); close() }.buttonStyle(PrimaryButton())
-                            } else { Button("Keep going") { close() }.buttonStyle(PrimaryButton()) }
+                            if let p { Button(L("Done")) { close() }.buttonStyle(QuietButton()); Button(L("Put it on")) { model.equip(p.cat, p.id); model.say(p.name + " is on"); close() }.buttonStyle(PrimaryButton())
+                            } else { Button(L("Keep going")) { close() }.buttonStyle(PrimaryButton()) }
                         }
                     }
                     .padding(.horizontal, 20).padding(.top, 22).padding(.bottom, max(18, e.bottom + 4)).frame(maxWidth: wide ? W * 0.42 : .infinity)
@@ -838,7 +930,7 @@ struct CelebrationView: View {
         let more = (c.prizes?.count ?? 1) - 1, kind = ["fire": "New booster", "hat": "New hat", "face": "New glasses", "neck": "New neckwear", "theme": "New scene", "atomc": "New Atom color"][p.cat] ?? "New reward"
         return HStack(spacing: 15) {
             RewardPicture(cat: p.cat, id: p.id, img: p.img, colors: p.c).frame(width: 92, height: 78).background(Color(hex: "#5b1258")).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) { Text(kind).font(.a(15, 700)).foregroundStyle(Tone.gold); Text(p.name).font(.a(23, 900, 105)).lineLimit(2).minimumScaleFactor(0.7); if more > 0 { Text("and \(more) more in your locker").font(.a(14, 650)).opacity(0.8) } }
+            VStack(alignment: .leading, spacing: 2) { Tx(kind).font(.a(15, 700)).foregroundStyle(Tone.gold); Tx(p.name).font(.a(23, 900, 105)).lineLimit(2).minimumScaleFactor(0.7); if more > 0 { Tx("and \(more) more in your locker").font(.a(14, 650)).opacity(0.8) } }
             Spacer(minLength: 0)
         }
     }

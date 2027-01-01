@@ -24,19 +24,19 @@ struct GameTile<Pic: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .top) { art; Spacer(minLength: 0); if done { Done(size: big ? 28 : 22, tick: color) } }
                 Spacer(minLength: 2)
-                Text(name).font(.a(big ? 20 : 15.5, 800)).lineLimit(1).minimumScaleFactor(0.75)
-                if !sub.isEmpty { Text(sub).font(.a(14, 700)).lineLimit(2).minimumScaleFactor(0.85).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true) }
+                Tx(name).font(.a(big ? 20 : 15.5, 800)).lineLimit(1).minimumScaleFactor(0.75)
+                if !sub.isEmpty { Tx(sub).font(.a(14, 700)).lineLimit(2).minimumScaleFactor(0.85).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true) }
             }
             .padding(.horizontal, big ? 16 : 12).padding(.vertical, big ? 14 : 11).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .foregroundStyle(Tone.ink).background(color, in: RoundedRectangle(cornerRadius: big ? 26 : 20, style: .continuous)).contentShape(Rectangle())
-        }.buttonStyle(TilePress()).accessibilityElement(children: .ignore).accessibilityLabel([name, sub, done ? "done" : ""].filter { !$0.isEmpty }.joined(separator: ", ")).accessibilityAddTraits(.isButton)
+        }.buttonStyle(TilePress()).accessibilityElement(children: .ignore).accessibilityLabel(L([name, sub, done ? "done" : ""].filter { !$0.isEmpty }.joined(separator: ", "))).accessibilityAddTraits(.isButton)
     }
 }
 /// The signs on the game tiles.
 struct Sign: View {
     let text: String
     var size: CGFloat = 28
-    var body: some View { Text(text).font(.a(size, 900)).kerning(-0.5).lineLimit(1).minimumScaleFactor(0.6).frame(height: size * 1.12) }
+    var body: some View { Tx(text).font(.a(size, 900)).kerning(-0.5).lineLimit(1).minimumScaleFactor(0.6).frame(height: size * 1.12) }
 }
 struct SignIcon: View {
     let name: String
@@ -102,15 +102,15 @@ struct HomeView: View {
             Button { me = true } label: {
                 HStack(spacing: 9) {
                     ArtImage(name: h.img).frame(width: 48, height: 48)
-                    VStack(alignment: .leading, spacing: 6) { Text(h.rank).font(.a(18, 800)).lineLimit(1).minimumScaleFactor(0.7); Meter(value: h.hi > h.lo ? (h.rp - h.lo) / (h.hi - h.lo) : 1).frame(width: 104) }
+                    VStack(alignment: .leading, spacing: 6) { Tx(h.rank).font(.a(18, 800)).lineLimit(1).minimumScaleFactor(0.7); Meter(value: h.hi > h.lo ? (h.rp - h.lo) / (h.hi - h.lo) : 1).frame(width: 104) }
                 }.contentShape(Rectangle())
-            }.buttonStyle(Press()).accessibilityLabel("\(h.rank). Open my stats")
+            }.buttonStyle(Press()).accessibilityLabel(L("\(h.rank). Open my stats"))
             if !f.wide { Spacer(minLength: 0) }
             Button { today = true } label: {
-                HStack(spacing: 6) { Flame(size: 22); Text("\(h.streak) day\(h.streak == 1 ? "" : "s")").font(.a(17, 800)).monospacedDigit() }
+                HStack(spacing: 6) { Flame(size: 22); Tx("\(h.streak) day\(h.streak == 1 ? "" : "s")").font(.a(17, 800)).monospacedDigit() }
                     .padding(.leading, 11).padding(.trailing, 15).frame(height: 44).background(palette.night, in: Capsule())
                     .overlay(alignment: .topTrailing) { if open > 0, !model.prefs.simple { RedCount(n: open).offset(x: 5, y: -6) } }
-            }.buttonStyle(Press()).accessibilityLabel("\(h.streak) day streak. \(open) missions left. Open today")
+            }.buttonStyle(Press()).accessibilityLabel(L("\(h.streak) day streak. \(open) missions left. Open today"))
         }
     }
 
@@ -118,10 +118,10 @@ struct HomeView: View {
         let u = model.unit(world), size: CGFloat = f.wide ? (f.low ? 44 : 86) : f.low ? 46 : f.big ? 92 : 60
         return Button { if u != nil { unit = world } } label: {
             VStack(alignment: .leading, spacing: 4) {
-                Text(place.name).font(.big(size)).kerning(-size * 0.02).lineLimit(1).minimumScaleFactor(0.4)
-                Text(u.map { "\($0.label). \($0.mastered) of \($0.topics.count) cleared." } ?? "Warm up the basics.").font(.a(f.big || f.wide && !f.low ? 21 : 17, 700))
+                Tx(place.name).font(.big(size)).kerning(-size * 0.02).lineLimit(1).minimumScaleFactor(0.4)
+                Tx(u.map { "\($0.label). \($0.mastered) of \($0.topics.count) cleared." } ?? "Warm up the basics.").font(.a(f.big || f.wide && !f.low ? 21 : 17, 700))
             }.padding(.leading, 3).contentShape(Rectangle())
-        }.buttonStyle(Press()).foregroundStyle(palette.ink).accessibilityHint("Opens this unit")
+        }.buttonStyle(Press()).foregroundStyle(palette.ink).accessibilityHint(L("Opens this unit"))
     }
 
     // MARK: the buttons
@@ -139,7 +139,7 @@ struct HomeView: View {
         } else if let p = h.pass { pill("\(p.name): \(p.have) of \(p.of)") { season = true } }
     }
     private func pill(_ t: String, _ go: @escaping () -> Void) -> some View {
-        Button(action: go) { HStack(spacing: 8) { Text(t); Image(systemName: "chevron.right").font(.system(size: 13, weight: .black)) } }.buttonStyle(Pill()).placed("strip")
+        Button(action: go) { HStack(spacing: 8) { Tx(t); Image(systemName: "chevron.right").font(.system(size: 13, weight: .black)) } }.buttonStyle(Pill()).placed("strip")
     }
     /// The one big thing to do.
     private func play(_ h: HomeInfo, _ f: Fit) -> some View {
@@ -148,14 +148,14 @@ struct HomeView: View {
         return Button { if open { model.start("t10") } else if let g = h.go { model.start("practice", g.topic) } else { model.start("t10more") } } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: f.low ? 6 : 9) {
-                    Text(name).font(.big(big ? 36 : f.low ? 23 : 28)).lineLimit(1).minimumScaleFactor(0.6)
+                    Tx(name).font(.big(big ? 36 : f.low ? 23 : 28)).lineLimit(1).minimumScaleFactor(0.6)
                     if open, let t = ten { HStack(spacing: 5) { ForEach(0..<t.of, id: \.self) { i in Capsule().fill(palette.btnInk.opacity(i < k ? 1 : 0.26)).frame(height: 8) } }.frame(maxWidth: big ? 420 : 250)
-                    } else { Text(h.go?.name ?? "Keep your skills sharp").font(.a(16, 700)).lineLimit(1).minimumScaleFactor(0.8) }
+                    } else { Tx(h.go?.name ?? "Keep your skills sharp").font(.a(16, 700)).lineLimit(1).minimumScaleFactor(0.8) }
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "play.fill").font(.system(size: big ? 25 : f.low ? 16 : 20, weight: .black)).foregroundStyle(palette.btn).offset(x: 1.5).frame(width: big ? 66 : f.low ? 40 : 50, height: big ? 66 : f.low ? 40 : 50).background(palette.btnInk, in: Circle())
             }.padding(.leading, 22).padding(.trailing, 16).frame(height: big ? 112 : f.low ? 64 : 82)
-        }.buttonStyle(Slab(radius: f.low ? 22 : 27)).accessibilityElement(children: .ignore).accessibilityLabel(open ? "\(name). \(k) of \(ten?.of ?? 10) done" : name).accessibilityAddTraits(.isButton)
+        }.buttonStyle(Slab(radius: f.low ? 22 : 27)).accessibilityElement(children: .ignore).accessibilityLabel(L(open ? "\(name). \(k) of \(ten?.of ?? 10) done" : name)).accessibilityAddTraits(.isButton)
     }
     private func tiles(_ h: HomeInfo, _ f: Fit) -> some View {
         let big = f.big || f.wide && !f.low, s: CGFloat = big ? 36 : f.low ? 22 : 28
@@ -227,7 +227,7 @@ struct TodaySheet: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         VStack(spacing: 14) {
-            HStack { Text("Today").font(.big(30)); Spacer(); CloseButton { dismiss() } }.padding(.top, 18)
+            HStack { Tx("Today").font(.big(30)); Spacer(); CloseButton { dismiss() } }.padding(.top, 18)
             if let h = model.home {
                 ScrollView {
                     VStack(spacing: 12) {
@@ -237,7 +237,7 @@ struct TodaySheet: View {
                             if h.mistakes > 0 { GameTile(color: Tone.peach, name: "Fix mistakes", sub: "\(h.mistakes) waiting") { go { model.start("mist") } } art: { SignIcon(name: "wrench.and.screwdriver.fill", size: 22) }
                             } else { GameTile(color: Tone.mint, name: "Mix it all", sub: h.canReview ? "Old topics, fast" : "After 10 right") { if h.canReview { go { model.start("review") } } else { model.say("Get 10 right first") } } art: { SignIcon(name: "arrow.triangle.2.circlepath") } }
                         }.frame(height: 112)
-                        if h.ftest.ready { Button { go { model.start("ftest") } } label: { TestBar(t: h.ftest) }.buttonStyle(Press()) }
+                        if h.ftest.ready { Button { go { model.practiceTest() } } label: { TestBar(t: h.ftest) }.buttonStyle(Press()) }
                         Button { go { season = true } } label: { SeasonBar(s: h.season, p: h.pass) }.buttonStyle(Press())
                     }.padding(.bottom, 20)
                 }.scrollBounceBehavior(.basedOnSize).scrollIndicators(.hidden)
@@ -256,7 +256,7 @@ struct TestBar: View {
     var body: some View {
         HStack(spacing: 13) {
             Image(systemName: "checklist").font(.system(size: 21, weight: .black)).foregroundStyle(palette.btnInk).frame(width: 48, height: 48).background(palette.btn, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) { Text(t.going ? "Finish the practice test" : "Practice test").font(.a(17, 800)).lineLimit(1).minimumScaleFactor(0.8); Text(t.sub).font(.a(14, 550)).foregroundStyle(palette.muted).lineLimit(1) }
+            VStack(alignment: .leading, spacing: 2) { Tx(t.going ? "Finish the practice test" : "Practice test").font(.a(17, 800)).lineLimit(1).minimumScaleFactor(0.8); Tx(t.sub).font(.a(14, 550)).foregroundStyle(palette.muted).lineLimit(1) }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.system(size: 14, weight: .black)).foregroundStyle(palette.muted)
         }.padding(12).background(palette.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous)).contentShape(Rectangle())
@@ -266,7 +266,7 @@ struct TestBar: View {
 struct CloseButton: View {
     let go: () -> Void
     @Environment(\.palette) private var palette
-    var body: some View { Button(action: go) { Image(systemName: "xmark").font(.system(size: 17, weight: .black)).frame(width: 46, height: 46).background(palette.surface, in: Circle()).contentShape(Circle()) }.buttonStyle(Press()).foregroundStyle(palette.ink).accessibilityLabel("Close") }
+    var body: some View { Button(action: go) { Image(systemName: "xmark").font(.system(size: 17, weight: .black)).frame(width: 46, height: 46).background(palette.surface, in: Circle()).contentShape(Circle()) }.buttonStyle(Press()).foregroundStyle(palette.ink).accessibilityLabel(L("Close")) }
 }
 
 /// The season pass in one line, and the holiday pass when one is on.
@@ -277,10 +277,10 @@ struct SeasonBar: View {
     var body: some View {
         HStack(spacing: 13) {
             Text("\(s.level)").font(.a(20, 900)).foregroundStyle(.white).frame(width: 48, height: 48).background(Color(hex: s.color), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-            VStack(alignment: .leading, spacing: 7) { Text(s.name).font(.a(17, 800)).lineLimit(1); Meter(value: s.level >= 100 ? 1 : s.xp / max(1, s.need)) }
-            if let p { HStack(spacing: 5) { EventMark(id: p.id, size: 28); Text("\(p.have)/\(p.of)").font(.a(14, 800)).monospacedDigit() }.accessibilityLabel("\(p.name): \(p.have) of \(p.of)") }
+            VStack(alignment: .leading, spacing: 7) { Tx(s.name).font(.a(17, 800)).lineLimit(1); Meter(value: s.level >= 100 ? 1 : s.xp / max(1, s.need)) }
+            if let p { HStack(spacing: 5) { EventMark(id: p.id, size: 28); Text("\(p.have)/\(p.of)").font(.a(14, 800)).monospacedDigit() }.accessibilityLabel(L("\(p.name): \(p.have) of \(p.of)")) }
             Image(systemName: "chevron.right").font(.system(size: 14, weight: .black)).foregroundStyle(palette.muted)
-        }.padding(12).background(palette.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous)).contentShape(Rectangle()).accessibilityElement(children: .ignore).accessibilityLabel("Season \(s.name), level \(s.level)").accessibilityAddTraits(.isButton)
+        }.padding(12).background(palette.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous)).contentShape(Rectangle()).accessibilityElement(children: .ignore).accessibilityLabel(L("Season \(s.name), level \(s.level)")).accessibilityAddTraits(.isButton)
     }
 }
 
@@ -289,11 +289,15 @@ struct SeasonBar: View {
 struct MapView: View {
     @EnvironmentObject private var model: AppModel
     @State private var path: [Double] = []
+    @State private var hon = false
+    @State private var closed: MathUnit?
+    private var honors: Bool { model.prefs.honors == true }
     private static let sky = Color(hex: "#0c0f33"), dark = Color(hex: "#160b2e")
 
     private struct Plan { var rows: [Worlds.Row]; var total: CGFloat; var head: CGFloat }
     private func plan(_ s: CGSize) -> Plan {
-        let cur = model.home?.world ?? 1, list = model.units.reversed().map(\.n), low = s.height < 620, head: CGFloat = low ? 74 : 94
+        let up = hon && honors, mine = model.units.filter { $0.honors == up }, spot = model.home?.world ?? 1
+        let cur = (spot > 10) == up ? spot : (mine.first { $0.mastered < $0.topics.count } ?? mine.first)?.n ?? 1, list = mine.reversed().map(\.n), low = s.height < 620, head: CGFloat = low ? 74 : 94
         let parts = CGFloat(list.count) + (list.contains(cur) ? 1.9 : 0), one = max(37, (s.height - head) / max(1, parts))
         var y = head, rows: [Worlds.Row] = []
         for n in list { let h = n == cur ? one * 2.9 : one; rows.append(.init(n: n, y: y, h: h, cur: n == cur)); y += h }
@@ -308,14 +312,16 @@ struct MapView: View {
             }
             .background { Self.sky.ignoresSafeArea() }.foregroundStyle(.white).toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Double.self) { UnitView(n: $0) }
+            .onAppear { if let w = model.home?.world, honors { hon = w > 10 } }
+            .sheet(item: $closed) { u in LockedUnit(u: u) { s in path = [s.unit] }.environmentObject(model) }
             #if DEBUG
-            .onAppear { if Demo.open.hasPrefix("unit") { let n = Double(Demo.open.dropFirst(4)) ?? 4; Demo.open = ""; path = [n] } }
+            .onAppear { if Demo.open == "honors" { Demo.open = ""; hon = true }; if Demo.open == "volume" { Demo.open = ""; closed = model.unit(10) }; if Demo.open.hasPrefix("unit") { let n = Double(Demo.open.dropFirst(4)) ?? 4; Demo.open = ""; path = [n] } }
             #endif
         }
     }
 
     @ViewBuilder private var mapPill: some View {
-        if let t = model.home?.ftest, t.ready { Button(t.going ? "Finish the test" : "Practice test") { model.start("ftest") } } else { Button("Mix it all") { if model.home?.canReview == true { model.start("review") } else { model.say("Get 10 right first") } } }
+        if let t = model.home?.ftest, t.ready { Button(L(t.going ? "Finish the test" : "Practice test")) { model.practiceTest() } } else { Button(L("Mix it all")) { if model.home?.canReview == true { model.start("review") } else { model.say("Get 10 right first") } } }
     }
     private func map(_ p: Plan, _ g: GeometryProxy) -> some View {
         let e = g.safeAreaInsets, W = g.size.width + e.leading + e.trailing, H = p.total + e.top + e.bottom + 40
@@ -329,35 +335,38 @@ struct MapView: View {
                 }
             }
             VStack(spacing: 0) {
-                HStack { Text("Map").font(.big(40)); Spacer(); mapPill.buttonStyle(Pill(fill: Color(hex: "#262c70"), ink: .white)) }
+                HStack(spacing: 8) { if honors { half("Grade 8", false); half("Honors", true) } else { Tx("Map").font(.big(40)) }; Spacer(minLength: 0); mapPill.buttonStyle(Pill(fill: Color(hex: "#262c70"), ink: .white)) }
                     .pageSides().frame(height: 60).frame(height: p.head, alignment: .top)
                 ForEach(p.rows, id: \.n) { r in row(r) }
             }.frame(width: g.size.width)
         }.frame(width: g.size.width, height: p.total, alignment: .topLeading)
     }
 
+    private func half(_ name: String, _ h: Bool) -> some View {
+        Button { withAnimation(.snappy(duration: 0.25)) { hon = h } } label: { Tx(name).font(.a(15, 800)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(hon == h ? Self.dark : .white).padding(.horizontal, 14).frame(height: 44).background(hon == h ? .white : Color(hex: "#262c70"), in: Capsule()).contentShape(Capsule()) }
+            .buttonStyle(Press()).accessibilityAddTraits(hon == h ? .isSelected : [])
+    }
     @ViewBuilder private func row(_ r: Worlds.Row) -> some View {
         if let u = model.unit(r.n) {
             let w = Worlds.all[r.n] ?? Worlds.first
-            Button { path.append(r.n) } label: {
+            Button { if u.open == false { closed = u } else { path.append(r.n) } } label: {
                 Group { if r.cur { here(u, w, r.h) } else { line(u, w) } }.pageSides().frame(maxWidth: .infinity, alignment: .leading).frame(height: r.h).contentShape(Rectangle())
             }.buttonStyle(RowPress()).foregroundStyle(r.n <= 5 && !r.cur ? Self.dark : .white)
-                .accessibilityElement(children: .ignore).accessibilityLabel("\(u.label), \(w.long). \(u.passed ? "Test passed" : "\(u.mastered) of \(u.topics.count) cleared")\(r.cur ? ". You are here" : "")").accessibilityAddTraits(.isButton)
+                .accessibilityElement(children: .ignore).accessibilityLabel(L("\(u.label), \(w.long). \(u.open == false ? "Locked" : u.passed ? "Test passed" : "\(u.mastered) of \(u.topics.count) cleared")\(r.cur ? ". You are here" : "")")).accessibilityAddTraits(.isButton)
         }
     }
-    private func number(_ n: Double) -> String { n == n.rounded() ? "\(Int(n))" : "\(n)" }
     private func line(_ u: MathUnit, _ w: World) -> some View {
         HStack(spacing: 8) {
-            Text(number(u.n)).font(.a(u.n == u.n.rounded() ? 22 : 19, 900)).frame(width: 40, alignment: .leading)
-            Text(w.long).font(.a(17, 700)).lineLimit(1)
-            if u.passed { Done(size: 20, tick: u.perfect ? Tone.gold : .white, disk: Self.dark) } else if u.flags > 0 { Text("\(u.flags) to review").font(.a(14, 700)) } else if u.mastered > 0 { Text("\(u.mastered) of \(u.topics.count)").font(.a(14, 700)) }
+            Text(verbatim: u.number).font(.a(u.number.count < 3 ? 22 : 19, 900)).frame(width: 40, alignment: .leading)
+            Tx(w.long).font(.a(17, 700)).lineLimit(1)
+            if u.open == false { Image(systemName: "lock.fill").font(.system(size: 15, weight: .black)) } else if u.passed { Done(size: 20, tick: u.perfect ? Tone.gold : .white, disk: Self.dark) } else if u.flags > 0 { Tx("\(u.flags) to review").font(.a(14, 700)) } else if u.mastered > 0 { Tx("\(u.mastered) of \(u.topics.count)").font(.a(14, 700)) }
             Spacer(minLength: 0)
         }.padding(.leading, 4)
     }
     private func here(_ u: MathUnit, _ w: World, _ h: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Spacer(minLength: 0)
-            Text(number(u.n)).font(.big(h < 118 ? 32 : 46)); Text(w.name).font(.a(h < 118 ? 21 : 25, 900, 104)).lineLimit(1); Text("\(u.mastered) of \(u.topics.count) cleared").font(.a(15, 700))
+            Text(verbatim: u.number).font(.big(h < 118 ? 32 : 46)); Tx(w.name).font(.a(h < 118 ? 21 : 25, 900, 104)).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: u.n == 11 ? 134 : .infinity, alignment: .leading); Tx("\(u.mastered) of \(u.topics.count) cleared").font(.a(15, 700))
         }.padding(.leading, 4).padding(.bottom, 12).shadow(color: .black.opacity(0.25), radius: 5)
     }
     private struct RowPress: ButtonStyle { func makeBody(configuration: Configuration) -> some View { configuration.label.background(.white.opacity(configuration.isPressed ? 0.14 : 0)).animation(configuration.isPressed ? nil : .easeOut(duration: 0.25), value: configuration.isPressed) } }
@@ -394,13 +403,13 @@ struct UnitPage: View {
             }.frame(maxHeight: .infinity, alignment: .top)
         }
         .pageSides().padding(.bottom, 8)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { model.start("practice", "mix", u.n) } label: { Text("Mix them").font(.a(16, 800)).foregroundStyle(palette.ink) }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(palette.night) } }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { model.start("practice", "mix", u.n) } label: { Tx("Mix them").font(.a(16, 800)).foregroundStyle(palette.ink) }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(palette.night) } }
         .backgroundPreferenceValue(Places.self) { m in GeometryReader { g in backdrop(g, m["tops"].map { g[$0] }) }.ignoresSafeArea() }
     }
     private func top(_ f: Fit) -> some View {
         VStack(alignment: .leading, spacing: f.low ? 0 : 4) {
-            Text(place.name).font(.big(f.low ? 30 : f.big || f.wide ? 60 : 44)).lineLimit(1).minimumScaleFactor(0.5).padding(.leading, 2).padding(.trailing, f.wide ? 0 : u.n == 2 ? 130 : 90)
-            Text("\(u.label). \(u.mastered) of \(u.topics.count) cleared.").font(.a(16, 700)).padding(.leading, 3)
+            Tx(place.name).font(.big(f.low ? 30 : f.big || f.wide ? 60 : 44)).lineLimit(1).minimumScaleFactor(0.5).padding(.leading, 2).padding(.trailing, f.wide ? 0 : u.n == 2 ? 130 : 90)
+            Tx("\(u.label). \(u.mastered) of \(u.topics.count) cleared.").font(.a(16, 700)).padding(.leading, 3)
         }
     }
     private func grid(_ cols: Int, _ tall: CGFloat) -> some View {
@@ -409,27 +418,27 @@ struct UnitPage: View {
     private func tile(_ t: Topic, _ low: Bool, _ roomy: Bool) -> some View {
         let now = t.id == next && !t.flag, a: Color = t.flag || t.mastered ? palette.btnInk : now ? (palette.world == nil ? palette.bg : palette.night) : palette.ink
         let fill: Color = t.flag ? Tone.peach : t.mastered ? palette.btn : now ? palette.ink : palette.soft, b: Color = t.flag ? .white : t.mastered ? Color(hex: "#c0265c") : now ? palette.band : palette.world == nil ? palette.accent : Color(hex: "#8fe9ff")
-        let ink = t.flag ? Tone.ink : a, long = low && t.name.count > 21
+        let ink = t.flag ? Tone.ink : a, long = low && L(t.name).count > (Lang.now.es ? 19 : 21)
         return Button { model.start("practice", t.id) } label: {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .top) {
                     TopicIcon(id: t.id, a: ink, b: b, width: long ? 34 : low ? 42 : roomy ? 78 : 54); Spacer(minLength: 0)
-                    if t.flag { Text("Review").font(.a(13, 800)) } else if t.mastered { Done(size: 22, tick: palette.btn, disk: palette.btnInk) } else if now { Image(systemName: "play.fill").font(.system(size: 11, weight: .black)).foregroundStyle(.white).offset(x: 1).frame(width: 27, height: 27).background(palette.band, in: Circle()) }
+                    if t.flag { Tx("Review").font(.a(13, 800)) } else if t.mastered { Done(size: 22, tick: palette.btn, disk: palette.btnInk) } else if now { Image(systemName: "play.fill").font(.system(size: 11, weight: .black)).foregroundStyle(.white).offset(x: 1).frame(width: 27, height: 27).background(palette.band, in: Circle()) }
                 }
                 Spacer(minLength: 0)
-                Text(t.name).font(.a(long ? 13.5 : roomy ? 19 : 15.5, 800)).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: long)
+                Tx(t.name).font(.a(long ? 13.5 : roomy ? 19 : 15.5, 800)).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: long)
                 if !t.mastered, t.have > 0 { GeometryReader { g in ZStack(alignment: .leading) { Capsule().fill(ink.opacity(0.2)); Capsule().fill(ink).frame(width: max(5, g.size.width * CGFloat(t.have) / CGFloat(max(1, t.need)))) } }.frame(height: 5) }
             }.padding(.horizontal, 13).padding(.vertical, long ? 8 : 11).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading).foregroundStyle(ink).background(fill, in: RoundedRectangle(cornerRadius: 20, style: .continuous)).contentShape(Rectangle())
-        }.buttonStyle(TilePress()).contextMenu { Button { model.start("lesson", t.id) } label: { Label("Open the lesson", systemImage: "book") } }
-            .accessibilityElement(children: .ignore).accessibilityLabel("\(t.name), \(t.mastered ? "mastered" : t.flag ? "missed on the test" : "\(t.have) of \(t.need) right")").accessibilityAddTraits(.isButton)
+        }.buttonStyle(TilePress()).contextMenu { Button { model.start("lesson", t.id) } label: { Label(L("Open the lesson"), systemImage: "book") } }
+            .accessibilityElement(children: .ignore).accessibilityLabel(L("\(t.name), \(t.mastered ? "mastered" : t.flag ? "missed on the test" : "\(t.have) of \(t.need) right")")).accessibilityAddTraits(.isButton)
     }
     private var test: some View {
         let left = u.topics.count - u.mastered, open = u.ready && !u.wait || u.testing
         let text = u.testing ? "Finish it" : u.wait ? "Try again tomorrow" : u.perfect ? "100%" : u.passed ? "Passed, \(u.best)%" : u.ready ? "\(u.test) questions" : "\(left) topic\(left == 1 ? "" : "s") to go"
         return Button { if open { model.start("test", u.n) } else { model.say(u.wait ? "Practice today. Try again tomorrow." : "Master every topic to open the test") } } label: {
-            HStack { Text("Unit test").font(.big(20)); Spacer(); Text(text).font(.a(15, 800)) }.padding(.horizontal, 20).frame(height: 58).foregroundStyle(open ? palette.btnInk : palette.ink)
+            HStack { Text(Lang.now.es ? "Examen" : "Unit test").font(.big(20)).lineLimit(1); Spacer(); Tx(text).font(.a(15, 800)) }.padding(.horizontal, 20).frame(height: 58).foregroundStyle(open ? palette.btnInk : palette.ink)
                 .background { let r = RoundedRectangle(cornerRadius: 20, style: .continuous); if open { r.fill(palette.btn) } else { r.fill(palette.bg.opacity(0.5)); r.strokeBorder(palette.btn, lineWidth: 2.5) } }.contentShape(Rectangle())
-        }.buttonStyle(TilePress()).accessibilityLabel("Unit test, \(text)")
+        }.buttonStyle(TilePress()).accessibilityLabel(L("Unit test, \(text)"))
     }
     private func backdrop(_ g: GeometryProxy, _ tops: CGRect?) -> some View {
         let W = g.size.width, H = g.size.height, wide = W > 700 && W > H, gy = (tops?.minY ?? 200) - 8, s = wide ? min(W * 0.3, gy * 1.5) : max(110, W * 0.36)
@@ -450,7 +459,7 @@ struct GamesView: View {
             if let h = model.home {
                 let f = Fit(g.size), s: CGFloat = f.low && !f.wide ? 24 : 32, gap: CGFloat = f.low ? 8 : 12
                 VStack(alignment: .leading, spacing: gap) {
-                    if !(f.wide && f.low) { Text("Games").font(.big(f.low ? 32 : 40)).padding(.leading, 3).frame(height: f.low ? 46 : 58) }
+                    if !(f.wide && f.low) { Tx("Games").font(.big(f.low ? 32 : 40)).padding(.leading, 3).frame(height: f.low ? 46 : 58) }
                     let way = f.wide ? AnyLayout(HStackLayout(spacing: gap)) : AnyLayout(VStackLayout(spacing: gap))
                     way {
                         boss(h, f).frame(maxHeight: f.wide ? .infinity : f.big ? 300 : 190).layoutPriority(f.wide ? 0 : 1)
@@ -474,14 +483,14 @@ struct GamesView: View {
         let where_ = h.boss.unit.flatMap { Worlds.all[$0]?.name }
         return Button { model.start("boss") } label: {
             VStack(alignment: .leading, spacing: 5) {
-                Text(h.boss.beat ? "Beaten this week" : "Boss of the week").font(.a(16, 800))
-                Text(h.boss.name).font(.big(f.wide && !f.low || f.big ? 44 : f.low ? 26 : 34)).lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.leading)
-                Text(h.boss.beat ? "New boss Monday" : where_.map { $0 + " problems" } ?? "8 problems, 3 hearts").font(.a(16, 700))
+                Tx(h.boss.beat ? "Beaten this week" : "Boss of the week").font(.a(16, 800))
+                Tx(h.boss.name).font(.big(f.wide && !f.low || f.big ? 44 : f.low ? 26 : 34)).lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.leading)
+                Tx(h.boss.beat ? "New boss Monday" : where_.map { $0 + " problems" } ?? "8 problems, 3 hearts").font(.a(16, 700))
             }
             .padding(.leading, 20).padding(.vertical, 14).padding(.trailing, f.wide ? 20 : 150).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: f.wide && !f.low ? .topLeading : .leading)
             .background { RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Tone.coral).overlay(alignment: .bottomTrailing) { BossFace().frame(maxWidth: f.wide && !f.low ? 260 : f.big ? 230 : 150, maxHeight: f.wide && !f.low ? 260 : f.big ? 230 : 150).offset(x: -8, y: f.wide && !f.low ? 34 : 14) }.clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous)) }
             .foregroundStyle(Color(hex: "#1c0508")).contentShape(Rectangle())
-        }.buttonStyle(TilePress()).accessibilityElement(children: .ignore).accessibilityLabel("Boss of the week: \(h.boss.name)\(h.boss.beat ? ", beaten" : "")").accessibilityAddTraits(.isButton)
+        }.buttonStyle(TilePress()).accessibilityElement(children: .ignore).accessibilityLabel(L("Boss of the week: \(h.boss.name)\(h.boss.beat ? ", beaten" : "")")).accessibilityAddTraits(.isButton)
     }
 }
 
@@ -524,7 +533,7 @@ struct LockerView: View {
     }
     private func load() { items = model.engine.get([RewardItem].self, "items", cat) ?? [] }
     private var top: some View {
-        HStack { Text("Locker").font(.big(40)).lineLimit(1).minimumScaleFactor(0.7).padding(.leading, 3); Spacer(); Button("All rewards") { all = true }.buttonStyle(Pill()) }.frame(height: 60)
+        HStack { Tx("Locker").font(.big(40)).lineLimit(1).minimumScaleFactor(0.7).padding(.leading, 3); Spacer(); Button(L("All rewards")) { all = true }.buttonStyle(Pill()) }.frame(height: 60)
     }
     @ViewBuilder private var back: some View {
         if palette.picture || palette.world == nil { ThemeBackground() } else { palette.bg.ignoresSafeArea() }
@@ -545,8 +554,8 @@ struct LockerView: View {
                 AtomView(look: shown, float: true, part: .init(life: "dress", enter: "arrive")).frame(height: tall).position(x: w / 2, y: foot - tall * 0.52)
                 if let t = trying {
                     VStack(spacing: 5) {
-                        Text(t.name).font(.a(17, 900)); Text(t.need).font(.a(13.5, 700)).multilineTextAlignment(.center).lineLimit(2)
-                        if t.of > 0 { HStack(spacing: 8) { Meter(value: t.have / t.of).frame(width: 110); Text("\(Int(t.have)) of \(Int(t.of))").font(.a(12.5, 800)).monospacedDigit() } }
+                        Tx(t.name).font(.a(17, 900)); Tx(t.need).font(.a(13.5, 700)).multilineTextAlignment(.center).lineLimit(2)
+                        if t.of > 0 { HStack(spacing: 8) { Meter(value: t.have / t.of).frame(width: 110); Tx("\(Int(t.have)) of \(Int(t.of))").font(.a(12.5, 800)).monospacedDigit() } }
                     }.padding(.horizontal, 16).padding(.vertical, 9).background(palette.night, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).frame(maxWidth: 270).position(x: w / 2, y: h - 36).transition(.opacity)
                 }
             }
@@ -556,7 +565,7 @@ struct LockerView: View {
         HStack(spacing: gap) {
             ForEach(Self.cats, id: \.0) { c in
                 let on = c.0 == cat
-                Button { if !on { cat = c.0 } } label: { Text(c.1).font(.a(size, 800)).lineLimit(1).fixedSize().foregroundStyle(on ? (palette.dark ? palette.night : palette.surface) : palette.ink).padding(.horizontal, pad).frame(height: 44).background(on ? palette.ink : palette.soft, in: Capsule()).contentShape(Capsule()) }.buttonStyle(Press()).accessibilityAddTraits(on ? .isSelected : [])
+                Button { if !on { cat = c.0 } } label: { Tx(c.1).font(.a(size, 800)).lineLimit(1).fixedSize().foregroundStyle(on ? (palette.dark ? palette.night : palette.surface) : palette.ink).padding(.horizontal, pad).frame(height: 44).background(on ? palette.ink : palette.soft, in: Capsule()).contentShape(Capsule()) }.buttonStyle(Press()).accessibilityAddTraits(on ? .isSelected : [])
             }
         }.padding(.horizontal, 14)
     }
@@ -580,11 +589,11 @@ struct LockerView: View {
             VStack(alignment: .leading, spacing: 5) {
                 RewardPicture(cat: cat, id: i.id, img: i.img, colors: i.c).frame(height: 78).frame(maxWidth: .infinity).background(palette.soft.opacity(0.55)).clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous)).opacity(i.on ? 1 : 0.6)
                     .overlay(alignment: .topTrailing) { if !i.on { Image(systemName: "lock.fill").font(.system(size: 11, weight: .bold)).padding(6).background(palette.night, in: Circle()).padding(4) } }
-                Text(i.name).font(.a(13.5, 800)).lineLimit(1).minimumScaleFactor(0.75)
-                Text(i.use ? "Wearing it" : i.on ? "Yours" : i.need).font(.a(11.5, 650)).foregroundStyle(i.use ? palette.accent : palette.muted).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                Tx(i.name).font(.a(13.5, 800)).lineLimit(1).minimumScaleFactor(Lang.now.es ? 0.6 : 0.75)
+                Tx(i.use ? "Wearing it" : i.on ? "Yours" : i.need).font(.a(11.5, 650)).foregroundStyle(i.use ? palette.accent : palette.muted).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
             }.padding(8).frame(maxWidth: .infinity, alignment: .leading).background(palette.bg, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous).strokeBorder(lit ? palette.accent : .clear, lineWidth: 3)).contentShape(Rectangle())
-        }.buttonStyle(Press()).accessibilityElement(children: .ignore).accessibilityLabel("\(i.name). \(i.use ? "In use" : i.on ? "Unlocked" : "Locked. " + i.need)").accessibilityAddTraits(.isButton)
+        }.buttonStyle(Press()).accessibilityElement(children: .ignore).accessibilityLabel(L("\(i.name). \(i.use ? "In use" : i.on ? "Unlocked" : "Locked. " + i.need)")).accessibilityAddTraits(.isButton)
     }
 }
 
@@ -609,8 +618,8 @@ struct MeView: View {
         }
         .pageSides().padding(.bottom, 10).background { ThemeBackground() }.navigationBarTitleDisplayMode(.inline).toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { Button { more = true } label: { Text("More stats").font(.a(16, 800)) } }
-            ToolbarItem(placement: .topBarTrailing) { Button { settings = true } label: { Image(systemName: "gearshape.fill") }.accessibilityLabel("Settings and backup") }
+            ToolbarItem(placement: .topBarTrailing) { Button { more = true } label: { Tx("More stats").font(.a(16, 800)) } }
+            ToolbarItem(placement: .topBarTrailing) { Button { settings = true } label: { Image(systemName: "gearshape.fill") }.accessibilityLabel(L("Settings and backup")) }
         }
         .onAppear { s = Engine.math.get(StatsInfo.self, "stats") }
         .navigationDestination(isPresented: $more) { StatsView() }
@@ -625,15 +634,19 @@ struct MeView: View {
     }
     private var tests: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text("Unit tests passed").font(.a(18, 900, 104))
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 42, maximum: 60), spacing: 8)], alignment: .leading, spacing: 8) {
-                ForEach(model.units) { u in
-                    Text(verbatim: u.n == u.n.rounded() ? "\(Int(u.n))" : "\(u.n)").font(.a(u.n == u.n.rounded() ? 17 : 15, 900)).foregroundStyle(u.passed ? (u.n <= 5 ? Tone.ink : .white) : palette.muted).frame(maxWidth: .infinity, minHeight: 42)
+            Tx("Unit tests passed").font(.a(18, 900, 104)); passed(model.units.filter { !$0.honors })
+            if model.prefs.honors == true { Tx("Honors tests passed").font(.a(18, 900, 104)); passed(model.units.filter(\.honors)) }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+    private func passed(_ list: [MathUnit]) -> some View {
+        let row = model.prefs.honors == true ? Array(repeating: GridItem(.flexible(), spacing: 5), count: 11) : [GridItem(.adaptive(minimum: 42, maximum: 60), spacing: 8)]
+        return LazyVGrid(columns: row, alignment: .leading, spacing: 8) {
+                ForEach(list) { u in
+                    Text(verbatim: u.number).font(.a(u.number.count < 3 ? 17 : 14, 900)).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(u.passed ? (u.n <= 5 ? Tone.ink : .white) : palette.muted).frame(maxWidth: .infinity, minHeight: 42)
                         .background(u.passed ? Color(hex: Worlds.all[u.n]?.band ?? u.color) : palette.soft.opacity(0.8), in: RoundedRectangle(cornerRadius: 13, style: .continuous)).overlay(alignment: .topTrailing) { if u.perfect { Image(systemName: "star.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Tone.gold).offset(x: 4, y: -4) } }
-                        .accessibilityLabel("Unit \(u.n.formatted()) \(u.passed ? u.perfect ? "passed with 100 percent" : "passed" : "not yet")")
+                        .accessibilityLabel(L("\(u.label) \(u.passed ? u.perfect ? "passed with 100 percent" : "passed" : "not yet")"))
                 }
             }
-        }.frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -642,7 +655,7 @@ struct RankTop: View {
     let rank: String, img: String, value: Double, text: String, low: Bool
     var body: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 9) { Text(rank).font(.big(low ? 32 : 42)).lineLimit(2).minimumScaleFactor(0.5).multilineTextAlignment(.leading); Meter(value: value, tall: 11); Text(text).font(.a(16, 700)).lineLimit(1).minimumScaleFactor(0.7) }
+            VStack(alignment: .leading, spacing: 9) { Tx(rank).font(.big(low ? 32 : 42)).lineLimit(2).minimumScaleFactor(0.5).multilineTextAlignment(.leading); Meter(value: value, tall: 11); Tx(text).font(.a(16, 700)).lineLimit(1).minimumScaleFactor(0.7) }
             Spacer(minLength: 0); ArtImage(name: img).frame(width: low ? 92 : 132, height: low ? 92 : 132)
         }
     }
@@ -651,7 +664,7 @@ struct BigNumber: View {
     let value: String, text: String, color: Color, go: () -> Void
     var body: some View {
         Button(action: go) {
-            VStack(alignment: .leading, spacing: 1) { Text(value).font(.big(36)).lineLimit(1).minimumScaleFactor(0.5); Text(text).font(.a(15, 800)) }
+            VStack(alignment: .leading, spacing: 1) { Tx(value).font(.big(36)).lineLimit(1).minimumScaleFactor(0.5); Tx(text).font(.a(15, 800)) }
                 .padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(Tone.ink).background(color, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).contentShape(Rectangle())
         }.buttonStyle(TilePress()).accessibilityElement(children: .combine)
     }
@@ -663,15 +676,15 @@ struct WeekChart: View {
     var body: some View {
         let top = CGFloat(max(8, week.map(\.n).max() ?? 0)), sum = week.map(\.n).reduce(0, +)
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) { Text(streak > 0 ? "\(streak) day\(streak == 1 ? "" : "s") in a row" : "This week").font(.a(20, 900, 106)).lineLimit(1).minimumScaleFactor(0.7); Spacer(minLength: 6); Text("\(sum.formatted()) this week").font(.a(14.5, 800)) }
+            HStack(alignment: .firstTextBaseline) { Tx(streak > 0 ? "\(streak) day\(streak == 1 ? "" : "s") in a row" : "This week").font(.a(20, 900, 106)).lineLimit(1).minimumScaleFactor(0.7); Spacer(minLength: 6); Tx("\(sum.formatted()) this week").font(.a(14.5, 800)) }
             GeometryReader { g in
                 HStack(alignment: .bottom, spacing: 9) {
                     ForEach(Array(week.enumerated()), id: \.offset) { _, d in
                         VStack(spacing: 5) {
-                            Text(d.n > 0 ? short(d.n) : " ").font(.a(12.5, 800)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                            Tx(d.n > 0 ? short(d.n) : " ").font(.a(12.5, 800)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                             RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Tone.ink.opacity(d.n > 0 ? 1 : 0.2)).frame(height: max(5, (g.size.height - 46) * CGFloat(d.n) / top))
-                            Text(d.d).font(.a(14, 800))
-                        }.frame(maxWidth: .infinity).accessibilityElement(children: .ignore).accessibilityLabel("\(d.d): \(d.n)")
+                            Tx(d.d).font(.a(14, 800))
+                        }.frame(maxWidth: .infinity).accessibilityElement(children: .ignore).accessibilityLabel(L("\(d.d): \(d.n)"))
                     }
                 }.frame(maxHeight: .infinity, alignment: .bottom)
             }.frame(minHeight: 90)

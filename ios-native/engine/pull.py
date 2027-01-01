@@ -13,9 +13,9 @@ if 'var PageArt' not in j:      # Reading's book worlds: the math engine draws e
     import os
     k=re.search(r'(/\* =+ Book worlds.*?return \{ P: P, scene: scene, pick: pick, svg: svg \};\n\}\)\(\);)',open(sys.argv[1]+'/read/index.html',encoding='utf-8').read(),re.S)
     j+='\n;\n'+(k[1] if k else open('/home/claude/rk/kit/pages-scene.js',encoding='utf-8').read())
-for a in ('unitOpen=n=>','gated=n=>','preUnits=()=>','rankedOpen=()=>'):
+for a in ('gated=n=>','preUnits=()=>','rankedOpen=()=>'):
     assert j.count('const '+a)==1,a; j=j.replace('const '+a,'let '+a)
 
 assert j.count('if(!takeProfile()){')==1; j=j.replace('if(!takeProfile()){','globalThis.__take=takeProfile;if(!takeProfile()){')
 j=re.sub(r'data:[a-z/+]+;base64,[A-Za-z0-9+/=]{200,}','x',j)
-open(sys.argv[2] if len(sys.argv)>2 else 'site.js','w').write(j+'\n;\n'+open(sys.argv[1]+'/math/spanish.js',encoding='utf-8').read()); print(n,'->',len(j))
+open(sys.argv[2] if len(sys.argv)>2 else 'site.js','w').write(open(sys.argv[1]+'/es.js',encoding='utf-8').read().replace('typeof document!==','false&&typeof document!==')+'\n;\n'+j+'\n;\n'+open(sys.argv[1]+'/math/spanish.js',encoding='utf-8').read()); print(n,'->',len(j))

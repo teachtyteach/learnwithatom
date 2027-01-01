@@ -139,7 +139,7 @@ struct AtomView: View {
     }
 
     @ViewBuilder var body: some View {
-        if float { LiveAtom(look: look, part: part, beat: beat).aspectRatio(264 / 286, contentMode: .fit).accessibilityElement(children: .ignore).accessibilityLabel("Atom") } else { picture }
+        if float { LiveAtom(look: look, part: part, beat: beat).aspectRatio(264 / 286, contentMode: .fit).accessibilityElement(children: .ignore).accessibilityLabel(L("Atom")) } else { picture }
     }
     private var picture: some View {
         ZStack {
@@ -152,7 +152,7 @@ struct AtomView: View {
         // in a long list he shows up once, with everything on, never bare first
         .opacity(!patient || dressed || parts.allSatisfy { Art.ready($0) != nil } ? 1 : 0).animation(.easeOut(duration: 0.15), value: dressed)
         .task(id: parts) { guard patient, !dressed else { return }; let all = parts; await Task.detached(priority: .userInitiated) { for n in all { _ = Art.image(n) } }.value; dressed = true }
-        .accessibilityElement(children: .ignore).accessibilityLabel("Atom")
+        .accessibilityElement(children: .ignore).accessibilityLabel(L("Atom"))
     }
 }
 
@@ -178,7 +178,7 @@ struct OptionRow: View {
     var body: some View {
         HStack(spacing: 13) {
             Glyph(icon: icon, size: 38)
-            VStack(alignment: .leading, spacing: 1) { Text(title).font(.a(17, 700)); Text(text).font(.a(15, 550)).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.85) }
+            VStack(alignment: .leading, spacing: 1) { Tx(title).font(.a(17, 700)); Tx(text).font(.a(15, 550)).foregroundStyle(palette.muted).lineLimit(1).minimumScaleFactor(0.85) }
             Spacer(minLength: 0); Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(palette.muted.opacity(0.7))
         }.padding(.horizontal, 14).padding(.vertical, 10).contentShape(Rectangle())
     }
