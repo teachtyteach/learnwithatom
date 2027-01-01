@@ -26,7 +26,8 @@ struct RootView: View {
         }
         .themed(palette)
         .overlay(alignment: .top) { if model.session == nil, model.reader == nil, !model.takeoff { ToastView(notes: model.notes, look: model.look) } }
-        .environment(\.palette, palette)
+        .environment(\.palette, palette).environment(\.locale, Lang.now.locale)
+        .sheet(isPresented: $model.choosing, onDismiss: { if let k = model.testKind { model.testKind = nil; model.start("ftest", k) } }) { TestChoice().themed(palette).environmentObject(model) }
         .fullScreenCover(isPresented: Binding(get: { model.session != nil }, set: { if !$0 { model.leave() } })) {
             SessionScreen().themed(model.palette(scheme, at: (model.session ?? model.lastSession)?.un)).environmentObject(model)
         }
@@ -43,15 +44,15 @@ struct RootView: View {
     private var tabs: some View {
         let read = model.subject == "read"
         return TabView(selection: Binding(get: { tab }, set: { t in if t == "other" { Fade.over { model.show(read ? "math" : "read"); tab = "home" } } else { tab = t } })) {
-            HomeTab().tabItem { Label("Home", systemImage: "house.fill") }.tag("home")
-            if read { LibraryView().tabItem { Label("Books", systemImage: "books.vertical.fill") }.tag("learn")
+            HomeTab().tabItem { Label(L("Home"), systemImage: "house.fill") }.tag("home")
+            if read { LibraryView().tabItem { Label(L("Books"), systemImage: "books.vertical.fill") }.tag("learn")
             } else {
-                MapView().tabItem { Label("Map", systemImage: "mountain.2.fill") }.tag("learn")
-                GamesView().tabItem { Label("Games", systemImage: "bolt.fill") }.tag("games")
+                MapView().tabItem { Label(L("Map"), systemImage: "mountain.2.fill") }.tag("learn")
+                GamesView().tabItem { Label(L("Games"), systemImage: "bolt.fill") }.tag("games")
             }
-            LockerView().tabItem { Label("Locker", systemImage: "tshirt.fill") }.tag("rewards")
-            Color.clear.tabItem { Label(read ? "Math" : "Reading", systemImage: read ? "function" : "book.fill") }.tag("other")
-        }.id(model.subject)
+            LockerView().tabItem { Label(L("Locker"), systemImage: "tshirt.fill") }.tag("rewards")
+            Color.clear.tabItem { Label(L(read ? "Math" : "Reading"), systemImage: read ? "function" : "book.fill") }.tag("other")
+        }.id(model.subject + Lang.now.code)
     }
 }
 
@@ -66,8 +67,8 @@ struct ToastView: View {
             if let n = notes.now {
                 HStack(spacing: 9) {
                     AtomView(look: look).frame(width: 26, height: 28)
-                    Text(n.text).font(.a(15, 700)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    if n.more > 0 { Text("+\(n.more)").font(.a(12.5, 800).monospacedDigit()).foregroundStyle(palette.onAccent).padding(.horizontal, 7).padding(.vertical, 3).background(palette.accent, in: Capsule()).accessibilityLabel("and \(n.more) more") }
+                    Tx(n.text).font(.a(15, 700)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    if n.more > 0 { Text("+\(n.more)").font(.a(12.5, 800).monospacedDigit()).foregroundStyle(palette.onAccent).padding(.horizontal, 7).padding(.vertical, 3).background(palette.accent, in: Capsule()).accessibilityLabel(L("and \(n.more) more")) }
                 }
                 .padding(.leading, 12).padding(.trailing, n.more > 0 ? 10 : 16).padding(.vertical, 8).foregroundStyle(palette.ink)
                 .background(palette.surface, in: Capsule()).overlay(Capsule().strokeBorder(palette.ink.opacity(0.08))).shadow(color: .black.opacity(palette.dark ? 0.4 : 0.14), radius: 12, y: 4)
@@ -93,14 +94,15 @@ struct WelcomeView: View {
                 Spacer(minLength: 0)
                 AtomView(look: model.look, float: true, part: .init(enter: "arrive", then: "wave")).frame(maxWidth: 190, maxHeight: 200)
                 VStack(spacing: 8) {
-                    Text("Hi, I’m Atom!").font(.a(34, 900, 108))
-                    Text("Let’s get better at math and reading together.").font(.a(20, 550)).fixedSize(horizontal: false, vertical: true).foregroundStyle(palette.muted).multilineTextAlignment(.center)
+                    Tx("Hi, I’m Atom!").font(.a(34, 900, 108))
+                    Tx("Let’s get better at math and reading together.").font(.a(20, 550)).fixedSize(horizontal: false, vertical: true).foregroundStyle(palette.muted).multilineTextAlignment(.center)
                 }
-                TextField("Your first name (optional)", text: $name).textContentType(.givenName).submitLabel(.done).focused($typing)
+                TextField(L("Your first name (optional)"), text: $name).textContentType(.givenName).submitLabel(.done).focused($typing)
                     .font(.a(20, 550)).padding(.horizontal, 18).frame(height: 54).background(palette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).padding(.top, 8)
-                Button("Start with Math") { finish("math") }.buttonStyle(PrimaryButton())
-                Button("Start with Reading") { finish("read") }.buttonStyle(QuietButton())
-                Text("No account. No ads. Everything stays on this device.").font(.a(13, 550)).foregroundStyle(palette.muted).multilineTextAlignment(.center)
+                Button(L("Start with Math")) { finish("math") }.buttonStyle(PrimaryButton())
+                Button(L("Start with Reading")) { finish("read") }.buttonStyle(QuietButton())
+                Button(Lang.now.es ? "English" : "Español") { model.speakSpanish(!Lang.now.es) }.buttonStyle(Pill())
+                Tx("No account. No ads. Everything stays on this device.").font(.a(13, 550)).foregroundStyle(palette.muted).multilineTextAlignment(.center)
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: 420).padding(24)
@@ -117,6 +119,7 @@ struct WelcomeView: View {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "-shot"), i + 1 < a.count else { return }
         let shot = a[i + 1]; if shot == "welcome" { return }; keep = shot == "takeoff"
+        if a.contains("-es") { m.speakSpanish(true) } else { m.speakSpanish(false) }
         welcomed(); if !shot.hasPrefix("r-") { m.show("math") }
         Engine.math.debug("S.name='Maya';UNITS.slice(0,4).forEach(function(u){u.topics.forEach(function(x,i){var t=T(x[0]);t.c=12;t.t=14;t.recent=Array(u.n<4||i<3?10:5).fill(true);t.rp=60})});for(var i=0;i<9;i++){var d=new Date();d.setDate(d.getDate()-i);S.days[dayKey(d)]=6+(i*5)%13;if(i)S.warmDays[dayKey(d)]=1}S.rp=computeRP();S.peak=S.rp;S.last={unit:4,topic:'writeEq'};S.look.atomc='ac_ice';" + (a.contains("-dress") ? "reqMet=function(){return true};S.look.hat='sh1';S.look.face='r_shades';S.look.atomc='ac_s3';S.look.theme='m_slope';" : "") + "save()")
         m.refresh(); m.notes.clear()
@@ -179,7 +182,16 @@ struct WelcomeView: View {
             await step("to read") { Fade.over { m.show("read") } }; reading(m, "playing", false, tab); try? await Task.sleep(for: .seconds(3)); Trace.add("MARK playing"); try? await Task.sleep(for: .seconds(8)); await step("closed") { m.closeBook() }; Trace.add("MARK end") }
         case "right0": Engine.math.debug("S.pref.lnOff=true"); for _ in 0..<40 { m.start("practice", "twoStep"); if m.session?.q?.type == "num" { break } }
         case "right": m.start("practice", "twoStep"); Engine.math.debug("st.p=gen('twoStep');while(st.p.type!=='num')st.p=gen('twoStep')"); m.call("answer", Engine.math.eval("String(st.p.a)"))
-        case "lesson": m.start("lesson", "bothSides"); m.call("step", true)
+        case "lesson": m.start("lesson", "bothSides")
+        case _ where shot.hasPrefix("mv,"): let p = shot.split(separator: ",").map(String.init); Engine.math.debug("S.pref.honors=true"); m.refresh(); Demo.open = "mv" + (p.count > 2 ? p[2] : "0"); m.start("lesson", p[1])
+        case "calc", "pad": Engine.math.debug("S.pref.lnOff=true"); Demo.open = shot; for _ in 0..<80 { m.start("practice", "hyp"); if m.session?.q?.type == "num" { break } }
+        case "parta", "partb": for _ in 0..<400 { m.start("practice", "linWord"); if m.session?.q?.ask.contains("Part A") == true { break } }
+            if shot == "partb" { m.call("choose", m.session?.q?.right ?? 0); m.call("next") }
+        case "choosetest": m.choosing = true
+        case "honors": Engine.math.debug("S.pref.honors=true;save()"); m.refresh(); Demo.open = "honors"; tab("learn")
+        case "hme": Engine.math.debug("S.pref.honors=true;save()"); m.refresh(); Demo.open = "me"; tab("home")
+        case "volume": Demo.open = "volume"; tab("learn")
+        case _ where shot.hasPrefix("hq,"): let p = shot.split(separator: ",").map(String.init); Engine.math.debug("S.pref.honors=true;S.pref.lnOff=true"); m.refresh(); for _ in 0..<80 { m.start("practice", p[1]); if p.count < 3 || m.session?.q?.ask.contains(p[2].replacingOccurrences(of: "_", with: " ")) == true { break } }
         case "boss": m.start("boss")
         case "test": m.start("test", 1.0)
         case "multi", "multi2": for _ in 0..<400 { m.start("practice", shot == "multi" ? "checkSol" : "zeroNeg"); if m.session?.q?.type == "multi" { break } }; if shot == "multi2" { m.call("multi", "[0,1]"); m.call("multi", "[0,2]") }

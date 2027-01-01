@@ -148,7 +148,7 @@ struct SceneAtom: View {
     var part = AtomActor.Part(enter: "arrive")
     var body: some View {
         LiveAtom(look: look, part: { var p = part; if p.grow == 0 { p.grow = 1.06 }; return p }()).frame(width: size, height: size * 0.95).rotationEffect(.degrees(turn))
-            .accessibilityElement(children: .ignore).accessibilityLabel("Atom")
+            .accessibilityElement(children: .ignore).accessibilityLabel(L("Atom"))
     }
 }
 
@@ -189,7 +189,7 @@ enum Tone {
 struct Done: View {
     var size: CGFloat = 22
     var tick = Tone.gold, disk = Tone.ink
-    var body: some View { ZStack { Circle().fill(disk); Image(systemName: "checkmark").font(.system(size: size * 0.5, weight: .black)).foregroundStyle(tick) }.frame(width: size, height: size).accessibilityLabel("Done") }
+    var body: some View { ZStack { Circle().fill(disk); Image(systemName: "checkmark").font(.system(size: size * 0.5, weight: .black)).foregroundStyle(tick) }.frame(width: size, height: size).accessibilityLabel(L("Done")) }
 }
 
 /// The boss's mask.

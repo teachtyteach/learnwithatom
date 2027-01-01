@@ -19,7 +19,7 @@ final class Notes: ObservableObject {
         if after > 0 { try? await Task.sleep(for: .seconds(after)) }
         while !line.isEmpty, !Task.isCancelled {
             let n = line.removeFirst(); withAnimation(.spring(duration: 0.35, bounce: 0.18)) { now = n }
-            UIAccessibility.post(notification: .announcement, argument: n.text)
+            UIAccessibility.post(notification: .announcement, argument: L(n.text))
             try? await Task.sleep(for: .seconds(line.isEmpty ? 2.4 : 1.7))
             if now == n { withAnimation(.easeOut(duration: 0.25)) { now = nil } }
             try? await Task.sleep(for: .seconds(0.3))
@@ -85,13 +85,15 @@ final class AppModel: ObservableObject {
 
     @Published var ready = false        // the problem makers are loaded
     @Published var takeoff = true       // Atom's take-off is on screen
+    @Published var choosing = false     // picking the 10 or the 30 question test
+    var testKind: Int?
 
     init() { load(); voice.rest = { [sound] done in sound.rest(done) } }
 
     func load() {
         ready = false; Fonts.register(); Haptic.warm(); sound.warm()
         loading = 2
-        let done: @MainActor () -> Void = { [weak self] in self?.loading -= 1; if self?.loading == 0 { Engine.read.raw("wake"); self?.refresh(); self?.ready = true } }
+        let done: @MainActor () -> Void = { [weak self] in self?.loading -= 1; if self?.loading == 0 { self?.sameLanguage(); Engine.read.raw("wake"); self?.refresh(); self?.ready = true } }
         Engine.math.load(done); Engine.read.load(done)
     }
 
@@ -109,6 +111,18 @@ final class AppModel: ObservableObject {
         if subject == "math" || units.isEmpty { units = Engine.math.get([MathUnit].self, "units") ?? [] }
         sound.style = look.sound; sound.win = look.win ?? []; sound.on = prefs.sound
     }
+
+    // MARK: Language
+
+    /// The problem makers and the screens always speak the same language.
+    private func sameLanguage() {
+        let l = Engine.math.get(Prefs.self, "settings")?.lang
+        if l != Lang.now.code { Engine.math.raw("set", ["lang", "\"\(Lang.now.code)\""]) }
+    }
+    func speakSpanish(_ on: Bool) { guard on != Lang.now.es else { return }; Lang.now.pick(on); sameLanguage(); notes.clear(); refresh() }
+
+    /// A paused practice test goes on. Otherwise he picks 10 questions or 30.
+    func practiceTest() { if home?.ftest.going == true { start("ftest") } else { choosing = true } }
 
     /// The colors of the whole app. In the Worlds theme they are the colors of the unit he is in, or of unit n.
     func palette(_ scheme: ColorScheme, at n: Double? = nil) -> Palette {
@@ -237,7 +251,7 @@ final class AppModel: ObservableObject {
         let parts = Calendar.current.dateComponents([.hour, .minute], from: time)
         Task {
             guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { set("reminder", ""); say("Turn on notifications in Settings first"); return }
-            let c = UNMutableNotificationContent(); c.title = "Atom is ready"; c.body = "A few minutes keeps your streak going."; c.sound = .default
+            let c = UNMutableNotificationContent(); c.title = L("Atom is ready"); c.body = L("A few minutes keeps your streak going."); c.sound = .default
             try? await center.add(UNNotificationRequest(identifier: "daily", content: c, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: true)))
             set("reminder", String(format: "%02d:%02d", parts.hour ?? 16, parts.minute ?? 0))
         }

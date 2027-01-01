@@ -170,9 +170,9 @@ struct InlineMath: View {
                     }
                 }
             }
-            .accessibilityElement(children: .ignore).accessibilityLabel(nodes.map(\.plain).joined())
+            .accessibilityElement(children: .ignore).accessibilityLabel(L(nodes.map(\.plain).joined()))
         } else {
-            Text(words ? Glossary.link(whole(nodes), ink: palette.ink, dots: palette.accent) : whole(nodes)).lineSpacing(3).multilineTextAlignment(center ? .center : .leading).fixedSize(horizontal: false, vertical: true)
+            Tx(words ? Glossary.link(whole(nodes), ink: palette.ink, dots: palette.accent) : whole(nodes)).lineSpacing(3).multilineTextAlignment(center ? .center : .leading).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -332,12 +332,12 @@ struct WorkView: View {
                         side(cells[0]).gridColumnAlignment(.trailing)
                         Text(cells[1].plain).font(.a(size, 700))
                         side(cells[2]).gridColumnAlignment(.leading)
-                        if labels { Text(cells.count > 3 ? cells[3].plain : "").font(.caption.weight(.bold)).foregroundStyle(palette.muted).fixedSize() }
+                        if labels { Tx(cells.count > 3 ? cells[3].plain : "").font(.caption.weight(.bold)).foregroundStyle(palette.muted).fixedSize() }
                     }
                 }
             }
         }
-        .fixedSize().frame(maxWidth: .infinity).accessibilityElement(children: .ignore).accessibilityLabel(list.filter { $0.cls.isEmpty }.map(\.plain).joined(separator: ". Then "))
+        .fixedSize().frame(maxWidth: .infinity).accessibilityElement(children: .ignore).accessibilityLabel(L(list.filter { $0.cls.isEmpty }.map(\.plain).joined(separator: ". Then ")))
     }
 }
 
@@ -396,7 +396,7 @@ struct Drawing: View {
             for n in svg.kids { draw(n, ctx, clips) }
         }
         .frame(width: width, height: width * box.height / box.width)
-        .accessibilityLabel(svg.attr("aria-label") ?? "Picture for this problem")
+        .accessibilityLabel(L(svg.attr("aria-label") ?? "Picture for this problem"))
     }
 
     private func num(_ n: Node, _ k: String) -> CGFloat { CGFloat(Double(n.attr(k) ?? "") ?? 0) }

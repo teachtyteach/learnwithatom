@@ -120,17 +120,17 @@ struct ArticleSheet: View {
         NavigationStack {
             VStack(spacing: 12) {
                 HStack(spacing: 10) {
-                    HStack { Image(systemName: "magnifyingglass").foregroundStyle(palette.muted); TextField("A topic or a web link", text: $text).focused($typing).submitLabel(.go).autocorrectionDisabled().textInputAutocapitalization(.never).onSubmit(go); if !text.isEmpty { Button { text = ""; list = []; note = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(palette.muted) }.accessibilityLabel("Clear") } }
+                    HStack { Image(systemName: "magnifyingglass").foregroundStyle(palette.muted); TextField(L("A topic or a web link"), text: $text).focused($typing).submitLabel(.go).autocorrectionDisabled().textInputAutocapitalization(.never).onSubmit(go); if !text.isEmpty { Button { text = ""; list = []; note = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(palette.muted) }.accessibilityLabel(L("Clear")) } }
                         .padding(.horizontal, 14).frame(height: 48).background(palette.surface, in: Capsule())
-                    if text.isEmpty { PasteButton(payloadType: String.self) { s in Task { @MainActor in text = s.first ?? ""; if WebArticle.link(text) != nil { go() } } }.labelStyle(.iconOnly).buttonBorderShape(.capsule) } else { Button("Go", action: go).font(.a(17, 700)).disabled(trimmed.isEmpty || busy) }
+                    if text.isEmpty { PasteButton(payloadType: String.self) { s in Task { @MainActor in text = s.first ?? ""; if WebArticle.link(text) != nil { go() } } }.labelStyle(.iconOnly).buttonBorderShape(.capsule) } else { Button(L("Go"), action: go).font(.a(17, 700)).disabled(trimmed.isEmpty || busy) }
                 }.pageSides()
-                Picker("Reading level", selection: $easy) { Text("Easier words").tag(true); Text("Regular").tag(false) }.pickerStyle(.segmented)
+                Picker(L("Reading level"), selection: $easy) { Tx("Easier words").tag(true); Tx("Regular").tag(false) }.pickerStyle(.segmented)
                     .pageSides()
                 if list.isEmpty { blank } else { results }
             }
             .padding(.top, 8).frame(maxWidth: 700).frame(maxWidth: .infinity, maxHeight: .infinity).background(palette.bg.ignoresSafeArea())
-            .navigationTitle("Topics and articles").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .navigationTitle(L("Topics and articles")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } } }
             .onChange(of: easy) { if !list.isEmpty { go() } }
             #if DEBUG
             .task { if Demo.open.hasPrefix("web:") { text = String(Demo.open.dropFirst(4)); Demo.open = ""; go() } }
@@ -141,11 +141,11 @@ struct ArticleSheet: View {
         VStack(spacing: 14) {
             Spacer()
             if busy { ProgressView(WebArticle.link(text) == nil ? "Looking…" : "Getting the article…")
-            } else if !note.isEmpty { Text(note).multilineTextAlignment(.center).foregroundStyle(palette.muted).padding(.horizontal, 20)
+            } else if !note.isEmpty { Tx(note).multilineTextAlignment(.center).foregroundStyle(palette.muted).padding(.horizontal, 20)
             } else {
-                Text("Read about anything").font(.a(22, 900, 108))
-                Text("Type a topic to read about it on Wikipedia. Or paste a link to an article.").multilineTextAlignment(.center).foregroundStyle(palette.muted).padding(.horizontal, 20)
-                HStack(spacing: 8) { ForEach(["Black holes", "Sharks", "Pizza"], id: \.self) { t in Button(t) { text = t; go() }.font(.a(15, 700)).padding(.horizontal, 14).padding(.vertical, 9).background(palette.surface, in: Capsule()).buttonStyle(Press()) } }
+                Tx("Read about anything").font(.a(22, 900, 108))
+                Tx("Type a topic to read about it on Wikipedia. Or paste a link to an article.").multilineTextAlignment(.center).foregroundStyle(palette.muted).padding(.horizontal, 20)
+                HStack(spacing: 8) { ForEach(["Black holes", "Sharks", "Pizza"], id: \.self) { t in Button(L(t)) { text = t; go() }.font(.a(15, 700)).padding(.horizontal, 14).padding(.vertical, 9).background(palette.surface, in: Capsule()).buttonStyle(Press()) } }
             }
             Spacer(); Spacer()
         }
@@ -154,8 +154,8 @@ struct ArticleSheet: View {
         List(list) { t in
             Button { open(t) } label: {
                 HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) { Text(t.title).font(.a(17, 800)).lineLimit(2); if let d = t.description, !d.isEmpty { Text(d).font(.a(15, 550)).foregroundStyle(palette.muted).lineLimit(2) } }
-                    Spacer(minLength: 0); if getting == t.id { ProgressView() } else { Text("Read").font(.a(15, 800)).foregroundStyle(palette.accent) }
+                    VStack(alignment: .leading, spacing: 2) { Tx(t.title).font(.a(17, 800)).lineLimit(2); if let d = t.description, !d.isEmpty { Tx(d).font(.a(15, 550)).foregroundStyle(palette.muted).lineLimit(2) } }
+                    Spacer(minLength: 0); if getting == t.id { ProgressView() } else { Tx("Read").font(.a(15, 800)).foregroundStyle(palette.accent) }
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain).disabled(getting != nil).listRowBackground(palette.surface)
         }.scrollContentBackground(.hidden).contentMargins(.top, 2, for: .scrollContent).modifier(ListSides())

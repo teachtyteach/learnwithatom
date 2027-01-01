@@ -23,9 +23,15 @@ struct HomeInfo: Decodable {
 struct Topic: Decodable, Identifiable, Hashable { var id: String; var name: String; var mastered: Bool; var have: Int; var need: Int; var flag: Bool; var right: Int; var lesson: Bool }
 
 struct MathUnit: Decodable, Identifiable, Hashable {
+    /// Something that has to be done before the unit opens.
+    struct Need: Decodable, Hashable { var text: String; var done: Bool; var unit: Double }
+    var open: Bool?; var steps: [Need]?
     var n: Double; var label: String; var name: String; var color: String; var glyph: String; var mastered: Int
     var passed: Bool; var perfect: Bool; var best: Int; var ready: Bool; var testing: Bool; var test: Int; var wait: Bool; var flags: Int; var topics: [Topic]
     var id: Double { n }
+    var honors: Bool { n > 10 }
+    /// Honors units count from 1 again.
+    var number: String { let k = honors ? n - 10 : n; return k == k.rounded() ? "\(Int(k))" : "\(k)" }
 }
 
 struct Question: Decodable, Equatable {
@@ -37,7 +43,7 @@ struct Formula: Decodable, Identifiable { var name: String; var text: String; va
 struct Solution: Decodable, Equatable { var lead: String; var steps: [String]; var work: String }
 struct Feedback: Decodable, Equatable { var kind: String; var title: String; var note: String; var rp: String; var sol: Solution?; var why: String; var final: Bool; var answer: String? }
 
-struct LessonInfo: Decodable { var id: String; var name: String; var unit: String; var idea: String; var ideaES: String; var keys: [String]; var q: Question; var sol: Solution; var shown: Int; var total: Int; var answer: String }
+struct LessonInfo: Decodable { var mv: Moving?; var id: String; var name: String; var unit: String; var idea: String; var ideaES: String; var keys: [String]; var q: Question; var sol: Solution; var shown: Int; var total: Int; var answer: String }
 
 struct ResultInfo: Decodable {
     struct Row: Decodable, Identifiable { var id: String; var name: String; var ok: Bool; var text: String }
@@ -52,7 +58,7 @@ struct SessionView: Decodable {
     var q: Question?; var done: Bool?; var tries: Int?; var hint: String?; var hintES: String?; var hintSteps: [String]?; var hintWork: String?
     var canHint: Bool?; var hintLabel: String?; var skip: Bool?; var lives: Int?; var hp: Double?; var boss: String?; var until: Double?
     var score: Int?; var correct: Int?; var total: Int?; var streak: Int?; var rp: Double?; var mastered: Bool?; var need: Int?; var have: Int?; var warmStart: Bool?
-    var fb: Feedback?; var next: String?; var lnKind: String?; var ln: LineInfo?; var drag: DragInfo?; var gapOffer: String?; var skipLabel: String?; var track: [Bool]?; var ms: [Int]?; var fm: Bool?
+    var fb: Feedback?; var next: String?; var lnKind: String?; var ln: LineInfo?; var drag: DragInfo?; var gapOffer: String?; var skipLabel: String?; var track: [Bool]?; var ms: [Int]?; var fm: Bool?; var calc: Bool?; var pad: Bool?
     var lesson: LessonInfo?; var result: ResultInfo?
     var toasts: [[String]]?; var sounds: [String]?; var celeb: Celebration?
 }
@@ -81,6 +87,6 @@ struct StatsInfo: Decodable {
     var right: Int; var streak: Int; var dayBest: Int; var row: Int; var mastered: Int; var topics: Int; var tests: Int; var units: Int; var quick: Int; var mystery: Int; var week: [Day]; var days: [String: Int]
 }
 struct Badge: Decodable, Identifiable { var id: String; var name: String; var how: String; var mark: String; var color: String; var on: Bool }
-struct Prefs: Decodable, Equatable { var name = ""; var spanish = false; var ramp = true; var sound = true; var haptics = true; var simple = false; var reminder = "" }
+struct Prefs: Decodable, Equatable { var name = ""; var spanish = false; var ramp = true; var sound = true; var haptics = true; var simple = false; var reminder = ""; var lang: String? = nil; var honors: Bool? = nil }
 struct WordInfo: Decodable, Identifiable { var def: String; var es: String; var esDef: String; var word: String?; var id: String { (word ?? "") + def } }
 struct UnitName: Decodable, Identifiable { var n: Double; var label: String; var name: String; var id: Double { n } }
