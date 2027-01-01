@@ -1,0 +1,13 @@
+Xcode 27.1
+Build version 27A9275
+SIM OK 23:00:54
+  13 slow math.home
+  13 atom ready in
+  10 atom a frame
+   7 slow read.wake
+   4 slow read.add
+   2 atom long frame
+   1 slow read.set
+   1 slow math.settings
+   1 slow math.go
+shots iPhone Duo 23:06:56 after 362 s

@@ -1,0 +1,65 @@
+1798844735.14 atom ready in 124.1 ms
+1798844735.81 slow read.wake 20.2 ms
+1798844735.89 slow math.home 62.3 ms
+1798844735.91 still 750 ms
+1798844735.94 slow math.home 14.7 ms
+1798844737.11 atom ready in 15.2 ms
+1798844738.03 still 2113 ms
+1798844742.06 atom 0.69 ms a frame
+1798844749.36 atom ready in 92.6 ms
+1798844750.12 still 752 ms
+1798844750.14 slow read.wake 10.8 ms
+1798844750.18 slow math.home 17.4 ms
+1798844750.68 atom ready in 0.6 ms
+1798844750.84 still 717 ms
+1798844754.84 atom 0.89 ms a frame
+1798844758.84 atom 0.79 ms a frame
+1798844762.47 atom long frame 27 ms
+1798844762.88 atom 1.02 ms a frame
+1798844766.87 atom 0.84 ms a frame
+1798844770.88 atom 0.83 ms a frame
+1798844772.93 atom long frame 76 ms
+1798844774.94 atom 1.49 ms a frame
+1798844778.94 atom 0.82 ms a frame
+1798844784.10 atom ready in 85.7 ms
+1798844784.71 slow read.wake 8.8 ms
+1798844784.74 slow math.home 15.1 ms
+1798844784.80 slow math.home 10.0 ms
+1798844784.84 slow math.home 30.8 ms
+1798844784.85 slow math.go 6.2 ms
+1798844786.17 atom ready in 1.2 ms
+1798844786.47 still 2357 ms
+1798844787.37 still 907 ms
+1798844792.48 atom ready in 60.4 ms
+1798844793.01 still 515 ms
+1798844793.04 slow read.wake 10.1 ms
+1798844793.07 slow math.home 15.4 ms
+1798844793.12 slow math.home 20.8 ms
+1798844793.35 atom ready in 0.5 ms
+1798844793.96 still 949 ms
+1798844801.04 atom ready in 77.9 ms
+1798844801.29 slow read.wake 11.5 ms
+1798844801.33 slow math.home 25.5 ms
+1798844801.36 still 309 ms
+1798844801.41 slow math.home 36.7 ms
+1798844801.78 atom ready in 0.6 ms
+1798844801.88 atom ready in 0.4 ms
+1798844802.01 still 645 ms
+1798844806.01 atom 0.76 ms a frame
+1798844810.89 atom ready in 71.1 ms
+1798844811.26 slow math.settings 7.3 ms
+1798844811.28 slow read.wake 20.5 ms
+1798844811.32 slow math.home 20.9 ms
+1798844811.36 still 462 ms
+1798844811.39 slow math.home 6.2 ms
+1798844811.59 slow math.home 196.2 ms
+1798844812.10 atom ready in 6.1 ms
+1798844812.26 still 895 ms
+1798844812.29 slow read.add 8.3 ms
+1798844812.31 slow read.add 13.7 ms
+1798844812.38 slow read.add 58.6 ms
+1798844812.43 slow read.add 39.7 ms
+1798844812.46 slow read.wake 10.0 ms
+1798844812.48 slow read.set 19.8 ms
+1798844812.57 still 292 ms
+1798844816.54 atom 0.67 ms a frame
