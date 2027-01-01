@@ -46,10 +46,15 @@ var AtomUI=(function(){
     var L=s.split(/(?<=[.!?])\s+/);if(L.length>1){var R=[],i2=0,good=true;while(i2<L.length){var hit=null,j2=L.length;if(i2===0)j2--;for(;j2>i2;j2--){hit=core(L.slice(i2,j2).join(' '),5);if(hit==null&&j2-i2===1)hit=out[L[i2]]?L[i2]:core(L[i2],d+1);if(hit!=null)break}if(hit==null){good=false;break}R.push(hit);i2=j2}if(good)return R.join(' ')}
     if(/^[A-Z][A-Z !']+$/.test(s)&&s.length>3){var low=s[0]+s.slice(1).toLowerCase(),lw=core(low,d+1);if(lw!=null)return lw.toUpperCase()}
     return null}
+  /* 1 correctas -> 1 correcta */
+  var ONE={veces:'vez',niveles:'nivel',misiones:'misión',lecciones:'lección',artículos:'artículo',meses:'mes',jugadores:'jugador',errores:'error'},PL='correctas|palabras|d[ií]as|minutos|preguntas|temas|libros|p[aá]ginas|puntos|problemas|semanas|cap[ií]tulos|respuestas|intentos|premios|insignias|estrellas|horas|cuentos|unidades|partes|vidas|fichas|rondas|segundos|lugares|art[ií]culos|veces|niveles|misiones|lecciones|meses|errores|juegos|motores|cajas|protectores|seguidas|min|h';
+  var R1=new RegExp('(^|[^\\d.,/:−-])([Qq]uedan |[Ff]altan |[Uu]nos |[Uu]nas )?1 ('+PL+')(?![a-záéíóúñ])( (?:correctas|seguid[oa]s|list[oa]s|nuev[oa]s|terminad[oa]s|dominad[oa]s|distint[oa]s|fallad[oa]s|difíciles|fáciles|gratis))?','g');
+  function sing(w){return ONE[w]||(w==='unidades'?'unidad':w==='lugares'?'lugar':w==='motores'?'motor':w==='protectores'?'protector':w.replace(/s$/,''))}
+  function single(r){return r.indexOf('1 ')<0?r:r.replace(R1,function(m,a,v,w,x){return a+(v?/^.nos|^.nas/.test(v)?'':v.replace('n ',' '):'')+'1 '+sing(w)+(x?/gratis/.test(x)?x:x.replace(/iles$/,'il').replace(/s$/,''):'')})}
   /* English in, Spanish out. The same text comes back when it is not in the list */
   function ui(s){if(s==null)return s;s=String(s);if(Object.prototype.hasOwnProperty.call(memo,s))return memo[s];var k=s.replace(/’/g,"'").replace(/\s+/g,' ').trim(),r=null;if(k&&/[A-Za-z]/.test(k)&&k.length<700){try{r=core(k,0)}catch(e){r=null}}
     if(r==null&&k&&typeof AtomES!=='undefined'&&/[A-Za-z]{3}/.test(k)){try{r=AtomES.tr(k.replace(/&/g,'&amp;').replace(/</g,'&lt;'));if(r!=null)r=r.replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')}catch(e){}}
-    if(r==null){if(k&&!out[k])miss[k.replace(NUM,'#')]=1;r=s}else r=(/^\s/.test(s)?' ':'')+r+(/\s$/.test(s)?' ':'');out[r.trim()]=1;memo[s]=r;return r}
+    if(r!=null)r=single(r);if(r==null){if(k&&!out[k])miss[k.replace(NUM,'#')]=1;r=s}else r=(/^\s/.test(s)?' ':'')+r+(/\s$/.test(s)?' ':'');out[r.trim()]=1;memo[s]=r;return r}
   function has(s){return ui(s)!==s}
   /* dates in Spanish: "3 ene" */
   function dates(){var P=Date.prototype,f=P.toLocaleDateString;if(f.es)return;P.toLocaleDateString=function(l,o){return f.call(this,!l||l==='en-US'?'es-MX':l,o)};P.toLocaleDateString.es=1}

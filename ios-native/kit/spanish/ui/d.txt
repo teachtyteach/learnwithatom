@@ -1675,3 +1675,6 @@ Most points are below your line. Move it down.=>La mayoría de los puntos está 
 Most points are above your line. Move it up.=>La mayoría de los puntos está encima de tu recta. Muévela hacia arriba.
 You are close. Match the steepness of the points.=>Estás cerca. Iguala la inclinación de los puntos.
 That line goes straight up. Spread the two points apart.=>Esa recta sube derecho. Separa más los dos puntos.
+# h # min left=>quedan # h # min
+# h left=>quedan # h
+reading=>de lectura
