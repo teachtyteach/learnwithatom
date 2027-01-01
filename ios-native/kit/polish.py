@@ -341,7 +341,7 @@ def worlds(app, t):   # every unit is a place built out of its math (worlds-scen
     t = re.sub(r'<!--ATOM-WORLDS-->.*?<!--/ATOM-WORLDS-->\n?', '', t, flags=re.S)
     if app != 'math': return t
     t = rep(t, 'window.__rw={openSheet,closeSheet};', 'window.__rw={openSheet,closeSheet,gridHTML,tryOn,endTry,seenAdd,newIn,GROUPS};', 'locker doors') if 'gridHTML,tryOn,endTry' not in t else t
-    t = re.sub(r"const WHATS_VER='2026-12-2\d[a-z]'", "const WHATS_VER='2026-12-28b'", t)
+    t = re.sub(r"const WHATS_VER='20\d\d-\d\d-\d\d[a-z]?'", "const WHATS_VER='2027-01-01a'", t)
     t = t.replace("'Passed '+Math.round(t.best||0)+'%'", "'Passed '+Math.round((t.best||0)*100)+'%'")   # the report said 1% for a perfect test
     k = t.rindex('</body>')
     return t[:k] + '<!--ATOM-WORLDS--><style>' + R(f'{KIT}/worlds.css') + R(f'{KIT}/worlds-rest.css') + '</style><script>' + R(f'{KIT}/worlds-scene.js') + R(f'{KIT}/worlds-icons.js') + '</script><script>' + R(f'{KIT}/worlds.js') + '</script><!--/ATOM-WORLDS-->\n' + t[k:]
@@ -365,15 +365,17 @@ def std8(app, t):
     if app != 'math': return t
     a = t.find('/*STD8*/')
     if a >= 0:
-        e = '/*END-SOUND8*/\n' if '/*END-SOUND8*/' in t else '/*END-STD8*/\n'; b = t.index(e, a) + len(e); t = t[:a] + t[b:]
+        e = next(x for x in ('/*END-MOVE9*/\n', '/*END-HONORS9*/\n', '/*END-PLUS9*/\n', '/*END-SOUND8*/\n', '/*END-STD8*/\n') if x in t); b = t.index(e, a) + len(e); t = t[:a] + t[b:]
     k = t.index('/*END-LINES*/\n') + len('/*END-LINES*/\n')
-    return t[:k] + '/*STD8*/\n' + R(f'{KIT}/std8.js') + R(f'{KIT}/sound8.js') + t[k:]   # sound8: one sound at a time, and reading out loud done right
+    return t[:k] + '/*STD8*/\n' + R(f'{KIT}/std8.js') + R(f'{KIT}/sound8.js') + R(f'{KIT}/plus9.js') + ''.join(R(f'{KIT}/{f}') for f in ('honors9.js', 'move9.js') if os.path.exists(f'{KIT}/{f}')) + t[k:]   # sound8: one sound at a time, and reading out loud done right
 
 
 def pages(app, t):   # Reading: every book is a place (pages-scene.js draws them, pages.js has the screens, inside Reading's own code)
     if app != 'read': return t
     t = re.sub(r'/\*PAGES\*/.*?/\*END-PAGES\*/\n?', '', t, flags=re.S); t = re.sub(r'<!--ATOM-PAGES-->.*?<!--/ATOM-PAGES-->\n?', '', t, flags=re.S)
     t = t.replace('+".atom5"', '+".atom6"')
+    t = re.sub(r'const WHATS_VER = "20\d\d-\d\d-\d\d"', 'const WHATS_VER = "2027-01-01"', t)
+    if 'Atom en español' not in t: t = t.replace(', WHATS = [\n', ', WHATS = [\n  ["Atom en español", "Every button and message can be in Spanish. Pick it in Settings, under Profile."],\n', 1)
     if 'Every book is a world' not in t: t = t.replace(', WHATS = [\n', ', WHATS = [\n  ["Every book is a world", "Atom Reading has a whole new look. Each book opens onto its own place, with one big button to keep reading."],\n  ["Your own locker", "Try on boosters, hats, glasses and scenes, and see them on Atom right away. Everything else is under All rewards."],\n  ["Tap the flame", "Your goal, missions, season and mystery box are all in one spot now."],\n', 1)
     k = t.rindex('/* updates: compare this page'); t = t[:k] + R(f'{KIT}/pages.js').strip() + '\n' + t[k:]
     k = t.index('</head>'); t = t[:k] + '<!--ATOM-PAGES--><script>' + R(f'{KIT}/pages-scene.js') + '</script><!--/ATOM-PAGES-->\n' + t[k:]
@@ -390,7 +392,15 @@ def sw(what, cache, prefix, page, files, skip=''):
     for a, b in (('__WHAT__', what), ('__CACHE__', cache), ('__PREFIX__', prefix), ('__PAGE__', page), ('__FILES__', json.dumps(files)), ('__SKIP__', skip)): s = s.replace(a, b)
     return s
 
+HEADES = '<!--ATOM-ES--><script>try{if(localStorage.getItem("atom:lang")==="es")document.write(\'<script src="/es.js?v=@U"><\\/script>@M\')}catch(e){}\n@J</script><style>@C</style><!--/ATOM-ES-->'
+def spanish(app, t, vu, vm):   # the whole app in Spanish: the word list loads before anything is drawn
+    t = re.sub(r'<!--ATOM-ES-->.*?<!--/ATOM-ES-->', '', t, flags=re.S); k = t.index('<meta name="viewport"')
+    h = HEADES.replace('@J', R(f'{KIT}/lang-head.js')).replace('@C', R(f'{KIT}/lang.css').strip()).replace('@U', vu).replace('@M', '<script src="/math/spanish.js?v=%s"><\\/script>' % vm if app == 'math' else '')
+    t = t[:k] + h + t[k:]
+    return re.sub(r"s\.src='spanish\.js\?v=\w+'", "s.src='spanish.js?v=%s'" % vm, t) if app == 'math' else t
+
 def main(site):
+    vu, vm = (hashlib.sha1(open(f'{site}/{f}', 'rb').read()).hexdigest()[:8] for f in ('es.js', 'math/spanish.js'))
     shutil.copy(f'{KIT}/archivo.woff2', f'{site}/archivo.woff2')
     for f in FLIGHT:
         if os.path.exists(f'{KIT}/{f}'): shutil.copy(f'{KIT}/{f}', f'{site}/{f}')
@@ -401,6 +411,7 @@ def main(site):
         p = f'{site}/{f}'; old = R(p); t = gear2.patch(app, fn(common(gear2.before(old), app, gear, locker)), BAD)
         t = std8(app, t)
         t = doors(app, pages(app, worlds(app, scenes(boost(app, alive(app, tidy(app, wow(app, loader(app, t)))))))))
+        t = spanish(app, t, vu, vm)
         # the app layout: only wakes up inside the iPhone/iPad app
         t = t.replace('Quick Play', 'Speed Run')   # one name for the 60 second game, the one on the home screen
         t = re.sub(r'<!--ATOM-SHELL-->.*?<!--/ATOM-SHELL-->\n?', '', t, flags=re.S); k = t.rindex('</body>')
@@ -412,9 +423,11 @@ def main(site):
         t = t[:m.start(1)] + new + t[m.end(1):]; V[app] = new
         if t != old: W(p, t); print(app, m[1], '->', new)
     W(f'{site}/version.json', json.dumps(V) + '\n')
-    W(f'{site}/sw.js', sw('learnwithatom.org main page', 'atom-home-fast1', 'atom-home-', '/', ['/archivo.woff2', '/atom-rocket.png', '/atom-rocket.webp', '/atom-rocket-body.webp', '/atom-head-c.webp', '/atom-head-b.webp', '/manifest.json'], r' || /^\/(read|math)(\/|$)/.test(u.pathname)'))
-    W(f'{site}/math/launch-pad-sw.js', sw('Atom Math', 'lpm-fast1', 'lpm-', '/math/', ['spanish.js?v=4', 'launch-pad-manifest.json', 'lpm-icon-192.png', '/atom-rocket.webp', '/archivo.woff2', '/space-bg.webp', '/atom-head-c.webp', '/atom-head-b.webp']))
+    W(f'{site}/sw.js', sw('learnwithatom.org main page', 'atom-home-fast1', 'atom-home-', '/', [f'/es.js?v={vu}', '/archivo.woff2', '/atom-rocket.png', '/atom-rocket.webp', '/atom-rocket-body.webp', '/atom-head-c.webp', '/atom-head-b.webp', '/manifest.json'], r' || /^\/(read|math)(\/|$)/.test(u.pathname)'))
+    W(f'{site}/math/launch-pad-sw.js', sw('Atom Math', 'lpm-fast1', 'lpm-', '/math/', [f'spanish.js?v={vm}', f'/es.js?v={vu}', 'launch-pad-manifest.json', 'lpm-icon-192.png', '/atom-rocket.webp', '/archivo.woff2', '/space-bg.webp', '/atom-head-c.webp', '/atom-head-b.webp']))
     s = R(f'{site}/read/sw.js'); s = re.sub(r'const CACHE = "[^"]*"', f'const CACHE = "{V["read"]}"', s)
+    s = re.sub(r'const ASSETS = \[("/es\.js\?v=\w+", )?', f'const ASSETS = ["/es.js?v={vu}", ', s, count=1)
+    if 'searchParams.has("v")' not in s: s = s.replace('e.respondWith(caches.match(req, { ignoreSearch: true }).then(', 'e.respondWith(caches.match(req, { ignoreSearch: !url.searchParams.has("v") }).then(')
     s = s.replace('"atom-head.webp", ', '"/atom-head-c.webp", "/atom-head-b.webp", ')
     if '/archivo.woff2' not in s: s = s.replace('const ASSETS = [', 'const ASSETS = ["/archivo.woff2", ', 1)
     s = s.replace('"/atom-takeoff.webp", ', '')

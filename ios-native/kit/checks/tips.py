@@ -1,0 +1,5 @@
+import sys; src=open('/tmp/wd.py').read().split("if __name__")[0]; exec(src)
+with sync_playwright() as p:
+    b=p.chromium.launch(); c=b.new_context(service_workers='block',viewport={'width':390,'height':844}); g=c.new_page(); g.goto('http://localhost:8202/math/'); g.wait_for_timeout(900); g.evaluate(SEED); g.evaluate("()=>{S.tut={};localStorage.setItem('atom:lang','es');save()}"); g.reload(); g.wait_for_timeout(2500)
+    r=g.evaluate("""()=>{const out={};let tot=0;for(const id of Object.keys(DG.GN))for(let i=0;i<80;i++){const q=DG.make(id);if(!q||!q.tip)continue;for(let k=0;k<14;k++){const src=[].concat(q.drag.ans||[]);const hs=(q.drag.h||[]).map((h,x)=>{const a=(src[x]&&src[x].length)?src[x]:h;return k%3?[a[0]+Math.round(Math.random()*4-2)*(k%2),a[1]+Math.round(Math.random()*4-2)]:[Math.round(Math.random()*10-5),Math.round(Math.random()*10-5)]});let s;try{s=q.tip(hs)}catch(e){continue}if(!s)continue;tot++;const z=AtomES.tr(s),y=z&&z!==s?z:AtomUI.ui(s);const key=id+': '+s.replace(/<[^>]+>/g,'').replace(/[\\d.,−-]+/g,'#');if(y===s)out[key]=s}}return [tot,out]}""")
+    print(r[0]); [print(k,' | ',v[:200]) for k,v in r[1].items()]

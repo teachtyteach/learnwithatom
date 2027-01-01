@@ -366,7 +366,7 @@ struct MapView: View {
     private func here(_ u: MathUnit, _ w: World, _ h: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Spacer(minLength: 0)
-            Text(verbatim: u.number).font(.big(h < 118 ? 32 : 46)); Tx(w.name).font(.a(h < 118 ? 21 : 25, 900, 104)).lineLimit(1); Tx("\(u.mastered) of \(u.topics.count) cleared").font(.a(15, 700))
+            Text(verbatim: u.number).font(.big(h < 118 ? 32 : 46)); Tx(w.name).font(.a(h < 118 ? 21 : 25, 900, 104)).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: u.n == 11 ? 134 : .infinity, alignment: .leading); Tx("\(u.mastered) of \(u.topics.count) cleared").font(.a(15, 700))
         }.padding(.leading, 4).padding(.bottom, 12).shadow(color: .black.opacity(0.25), radius: 5)
     }
     private struct RowPress: ButtonStyle { func makeBody(configuration: Configuration) -> some View { configuration.label.background(.white.opacity(configuration.isPressed ? 0.14 : 0)).animation(configuration.isPressed ? nil : .easeOut(duration: 0.25), value: configuration.isPressed) } }
@@ -418,7 +418,7 @@ struct UnitPage: View {
     private func tile(_ t: Topic, _ low: Bool, _ roomy: Bool) -> some View {
         let now = t.id == next && !t.flag, a: Color = t.flag || t.mastered ? palette.btnInk : now ? (palette.world == nil ? palette.bg : palette.night) : palette.ink
         let fill: Color = t.flag ? Tone.peach : t.mastered ? palette.btn : now ? palette.ink : palette.soft, b: Color = t.flag ? .white : t.mastered ? Color(hex: "#c0265c") : now ? palette.band : palette.world == nil ? palette.accent : Color(hex: "#8fe9ff")
-        let ink = t.flag ? Tone.ink : a, long = low && t.name.count > 21
+        let ink = t.flag ? Tone.ink : a, long = low && L(t.name).count > (Lang.now.es ? 19 : 21)
         return Button { model.start("practice", t.id) } label: {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .top) {
@@ -589,7 +589,7 @@ struct LockerView: View {
             VStack(alignment: .leading, spacing: 5) {
                 RewardPicture(cat: cat, id: i.id, img: i.img, colors: i.c).frame(height: 78).frame(maxWidth: .infinity).background(palette.soft.opacity(0.55)).clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous)).opacity(i.on ? 1 : 0.6)
                     .overlay(alignment: .topTrailing) { if !i.on { Image(systemName: "lock.fill").font(.system(size: 11, weight: .bold)).padding(6).background(palette.night, in: Circle()).padding(4) } }
-                Tx(i.name).font(.a(13.5, 800)).lineLimit(1).minimumScaleFactor(0.75)
+                Tx(i.name).font(.a(13.5, 800)).lineLimit(1).minimumScaleFactor(Lang.now.es ? 0.6 : 0.75)
                 Tx(i.use ? "Wearing it" : i.on ? "Yours" : i.need).font(.a(11.5, 650)).foregroundStyle(i.use ? palette.accent : palette.muted).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
             }.padding(8).frame(maxWidth: .infinity, alignment: .leading).background(palette.bg, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous).strokeBorder(lit ? palette.accent : .clear, lineWidth: 3)).contentShape(Rectangle())

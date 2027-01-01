@@ -751,3 +751,6 @@ write #³ two times.=>escribe #³ dos veces.
 △ABC and △DEF are identical.=>△ABC y △DEF son idénticos.
 # is true.=># es verdadero.
 # is false.=># es falso.
+
+Fix line # first.=>Primero arregla la recta #.
+The tree’s triangle is much bigger.=>El triángulo del árbol es mucho más grande.

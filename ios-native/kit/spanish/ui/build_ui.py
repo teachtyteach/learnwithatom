@@ -21,6 +21,8 @@ var AtomUI=(function(){
   var NUM=/\d[\d,.]*\d|\d/g,P=null,memo={},miss={},out={};
   function pats(){P=Object.keys(T).filter(function(k){return k.indexOf('{')>=0}).map(function(k){var n=[],r=k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{(\w)\}/g,function(m,c){n.push(c);return '(.+?)'});return{r:new RegExp('^'+r+'$'),n:n,t:T[k],w:k.replace(/\{\w\}/g,'').length}}).sort(function(a,b){return b.w-a.w})}
   function fill(t,v){var i=0;return t.replace(/#(\d?)/g,function(m,d){return d?v[d-1]:i<v.length?v[i++]:''})}
+  /* a plain English phrase, not a name or a title: then the whole sentence stays in English, never half and half */
+  function half(t){if(!/ /.test(t)||/^[\d.,]+ \S+$/.test(t))return false;return t.split(/\s+/).some(function(w){return /^[a-z]{3,}/.test(w)&&!/^(the|and|for|with|from|ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\b/.test(w)&&!/[áéíóúñ]/.test(w)&&!out[t]})}
   function core(s,d){
     if(!/[A-Za-z]/.test(s))return s;var q=T[s];if(q!=null&&q.indexOf('{')<0&&s.indexOf('#')<0)return q;
     var m=/^(Copper|Bronze|Silver|Gold|Platinum|Emerald|Diamond|Champion) (I|II|III|IV|V)$/.exec(s);if(m)return RK[m[1]]+' '+m[2];if(RK[s]&&q==null)return RK[s];m=/^Champion (\d+)$/.exec(s);if(m)return RK.Champion+' '+m[1];
@@ -34,7 +36,7 @@ var AtomUI=(function(){
       /* give each piece its own numbers back */
       var ok=true,o={},vi=0,own=[],all=n,pos=0;var parts=[],rest=p.t;
       var src=s,re=new RegExp(p.r.source.replace(/#/g,'(?:\\d[\\d,.]*\\d|\\d)'));var mm=re.exec(src);if(!mm)continue;
-      var tn=src;for(var j=0;j<p.n.length;j++){var c=p.n[j],raw=mm[j+1],z=core(raw,d+1);if(z==null){if(/[ab]/.test(c)){ok=false;break}z=raw}o[c]=z}
+      var tn=src;for(var j=0;j<p.n.length;j++){var c=p.n[j],raw=mm[j+1],z=core(raw,d+1);if(z==null){if(/[ab]/.test(c)||half(raw)&&!/["“]\{/.test(p.t)){ok=false;break}z=raw}o[c]=z}
       if(!ok)continue;
       /* the numbers outside the pieces, in order */
       var g=p.r.source.replace(/\(\.\+\?\)/g,'(?:.+?)').replace(/#/g,'(\\d[\\d,.]*\\d|\\d)');var gm=new RegExp(g).exec(src);own=gm?gm.slice(1):[];

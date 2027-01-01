@@ -17,7 +17,12 @@ var WorldArt = (function () {
     7.5: { name: 'Angles', band: '#86207f', sky: ['#26072a', '#3f0e44', '#5f1762', '#86207f', '#b845ae', '#e68bdc', '#fbdcf7'], hill: ['#521359', '#19041c'], a: '#ffd34d', b: '#7df0d0' },
     8: { name: 'Exponents', band: '#5b2391', sky: ['#17063a', '#260d58', '#3a177a', '#54239a', '#8248cc', '#bb8ff0', '#ecdcff'], hill: ['#35157a', '#0f0428'], a: '#ff9a4d', b: '#fff6d8' },
     9: { name: 'Pythagoras', band: '#36288a', sky: ['#0d0a36', '#161152', '#211b74', '#31299a', '#5148cc', '#968ff5', '#dfdcff'], hill: ['#2a2180', '#090726'], a: '#ffb45e', b: '#ffffff' },
-    10: { name: 'Volume', band: '#1d2463', sky: ['#070a20', '#0b1030', '#111944', '#192560', '#273a8a', '#5670c8', '#c9d6ff'], hill: ['#172055', '#060818'], a: '#ffd34d', b: '#6fe3ff' }
+    10: { name: 'Volume', band: '#1d2463', sky: ['#070a20', '#0b1030', '#111944', '#192560', '#273a8a', '#5670c8', '#c9d6ff'], hill: ['#172055', '#060818'], a: '#ffd34d', b: '#6fe3ff' },
+    11: { name: 'Inequalities', band: '#0f9a8c', sky: ['#031f1e', '#06302e', '#0a4a46', '#0f6f67', '#17a294', '#6fdccb', '#d9fbf4'], hill: ['#0a423e', '#021514'], a: '#ffd34d', b: '#ffffff' },
+    12: { name: 'Functions+', band: '#c4562a', sky: ['#26100a', '#3d1a0f', '#612a18', '#913f22', '#c95f34', '#f3a27c', '#ffe6d8'], hill: ['#542413', '#180905'], a: '#7df0d0', b: '#fff6d8' },
+    13: { name: 'Systems+', band: '#2f6fd6', sky: ['#07142e', '#0c2149', '#12346f', '#1c51a6', '#3a7ee0', '#8fbcff', '#deebff'], hill: ['#102c5e', '#040c1d'], a: '#ffd34d', b: '#ff9ed2' },
+    14: { name: 'Exponentials', band: '#b8357f', sky: ['#260620', '#3f0c36', '#651653', '#972678', '#d1459f', '#ff94cf', '#ffe0f2'], hill: ['#54114a', '#170312'], a: '#ffd34d', b: '#6fe3ff' },
+    15: { name: 'Logic & Proofs', band: '#8a7a35', sky: ['#17150a', '#262210', '#3f3919', '#645b28', '#93873d', '#d8cc82', '#faf5d8'], hill: ['#383216', '#0f0d05'], a: '#ff7a5c', b: '#fff6d8' }
   };
   var R = Math.round, r1 = function (v) { return R(v * 10) / 10; }, sin = Math.sin, cos = Math.cos, PI = Math.PI;
   function poly(p) { var o = []; p.forEach(function (q, i) { o.push(i ? 'L' : 'M', r1(q[0]), r1(q[1])); }); o.push('Z'); return o; }
@@ -28,7 +33,7 @@ var WorldArt = (function () {
   function half(x, y, a, b, up) { var k = .5523, s = up ? -1 : 1; return ['M', r1(x - a), r1(y), 'C', r1(x - a), r1(y + s * b * k), r1(x - a * k), r1(y + s * b), r1(x), r1(y + s * b), 'C', r1(x + a * k), r1(y + s * b), r1(x + a), r1(y + s * b * k), r1(x + a), r1(y)]; }
   function rnd(seed) { return function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }
 
-  var MID = { 0: .5, 1: .5, 2: .5, 5: .5, 7.5: .46, 8: .4, 9: .47, 10: .5 };   // on a phone the wide pictures sit in the middle
+  var MID = { 0: .5, 1: .5, 2: .5, 5: .5, 7.5: .46, 8: .4, 9: .47, 10: .5, 11: .5, 12: .5, 13: .5, 14: .5, 15: .5 };   // on a phone the wide pictures sit in the middle
   function scene(n, B) {
     n = +n; var p = P[n] || P[0], w = B.w, h = B.h, S = B.s, x = B.ph && MID[n] ? w * MID[n] : B.fx, y = B.fy, G = B.ground, L = [], far = Math.max(w, h) * 1.1, at = null, k, i, q;
     var rings = function (cx, cy, m) { var f = [2.36, 1.74, 1.28, .9, .59, .34]; p.sky.slice(1).forEach(function (c, j) { L.push(['c', r1(cx), r1(cy), r1(f[j] * S * (m || 1)), c]); }); };
@@ -110,6 +115,30 @@ var WorldArt = (function () {
       var cx1 = x + .42 * S, cy1 = y + .52 * S, cr = .2 * S, ch = .42 * S; L.push(['f', poly([[cx1, cy1 - ch], [cx1 + cr, cy1], [cx1 - cr, cy1]]), p.a], ['f', half(cx1, cy1 - 1, cr, cr * .28, false).concat(['Z']), p.a], ['f', ['M', r1(cx1), r1(cy1 - ch), 'L', r1(cx1 + cr), r1(cy1 - 1), 'Q', r1(cx1 + cr * .95), r1(cy1 + cr * .24), r1(cx1 + cr * .3), r1(cy1 + cr * .26), 'Z'], '#e0a01c']);
       var qx = x - .34 * S, qy = y + .5 * S, qr = .19 * S, qh = .36 * S; L.push(['f', box4(qx - qr, qy - qh, qr * 2, qh), p.b], ['f', half(qx, qy, qr, qr * .28, false).concat(['Z']), p.b], ['f', box4(qx + qr * .3, qy - qh, qr * .7, qh), '#33b3d4'], ['f', ell(qx, qy - qh, qr, qr * .28), '#c4f5ff']);
       hills(); at = [x - .36 * S, y - .3 * S, .56, 40];
+    } else if (n === 11) {
+      var ax1 = x - .92 * S, fx1 = w + far; [64, 50, 37, 25, 14].forEach(function (g, j) { var t = Math.tan(g * PI / 180), x1 = ax1 + j * .2 * S; L.push(['f', poly([[x1, y], [fx1, y - t * (fx1 - x1)], [fx1, y + t * (fx1 - x1)]]), p.sky[j + 1]]); }); stars(G);
+      var oy = y + .34 * S, ox = x - .4 * S; L.push(['l', line([[B.ph ? -10 : x - .72 * S, oy], [w + 10, oy]]), '#ffffff', r1(lw * .8)]); for (k = B.ph ? -4 : -1; k < 9; k++) L.push(['l', line([[ox + k * .24 * S, oy - S * .05], [ox + k * .24 * S, oy + S * .05]]), '#ffffff', r1(lw * .6)]);
+      q = Math.min(w - .16 * S, x + .98 * S); L.push(['l', line([[ox, oy], [q - .1 * S, oy]]), p.a, r1(lw * 2.3)], ['f', poly([[q + .12 * S, oy], [q - .12 * S, oy - .15 * S], [q - .12 * S, oy + .15 * S]]), p.a], ['c', r1(ox), r1(oy), r1(S * .1), p.a], ['c', r1(ox), r1(oy), r1(S * .057), p.sky[1]]);
+      hills(); at = [x + .2 * S, y - .14 * S, .54, 72];
+    } else if (n === 12) {
+      var u12 = [cos(-.62), sin(-.62)], v12 = [-u12[1], u12[0]], at12 = function (a, b) { return [x + (a * u12[0] + b * v12[0]) * S, y + (a * u12[1] + b * v12[1]) * S]; }, fr12 = far / S * 1.6;
+      [1.75, 1.18, .74, .4].forEach(function (f, j) { L.push(['f', poly([at12(-fr12, -f), at12(fr12, -f), at12(fr12, f), at12(-fr12, f)]), p.sky[j + 1]]); }); stars(G);
+      L.push(['l', line([at12(-fr12, -.4), at12(fr12, -.4)]), p.b, r1(lw * 1.05)], ['l', line([at12(-fr12, .4), at12(fr12, .4)]), p.b, r1(lw * 1.05)], ['l', line([at12(.34, -1.5), at12(.34, 1.3)]), p.a, r1(lw * .85), 1, [r1(S * .01), r1(S * .072)]], ['l', line([at12(.34, .26), at12(.2, .26), at12(.2, .4)]), p.a, r1(lw * .6)], ['l', line([at12(.34, -.54), at12(.2, -.54), at12(.2, -.4)]), p.a, r1(lw * .6)]);
+      hills(); q = at12(-.14, -.02); at = [q[0], q[1], .56, 54];
+    } else if (n === 13) {
+      L.push(['f', box4(-10, -10, w + 20, h + 20), p.sky[1]]); var m1 = -.5, m2 = .82, f13 = function (m, c, xx) { return y + c * S + m * (xx - x); };
+      L.push(['f', poly([[-10, f13(m1, .42, -10)], [w + 10, f13(m1, .42, w + 10)], [w + 10, -far], [-10, -far]]), p.sky[3]], ['f', poly([[-10, f13(m2, .42, -10)], [w + 10, f13(m2, .42, w + 10)], [w + 10, -far], [-10, -far]]), p.sky[4], .62]); stars(G * .9);
+      L.push(['l', line([[-10, f13(m1, .42, -10)], [w + 10, f13(m1, .42, w + 10)]]), p.a, r1(lw)], ['l', line([[-10, f13(m2, .42, -10)], [w + 10, f13(m2, .42, w + 10)]]), p.b, r1(lw * .8), 1, [r1(S * .01), r1(S * .075)]]); spot(x, y + .42 * S); hills(); at = [x + .04 * S, y - .2 * S, .58, 20];
+    } else if (n === 14) {
+      rings(x + .46 * S, y - (B.ph ? 0 : .4) * S, B.ph ? .96 : 1.06); stars(G); var u14 = S * .05, w14 = S * .2, x14 = x - .74 * S, b14 = G + S * .03, c14 = [p.sky[5], '#6fe3ff', '#ff9a4d', '#ff7a5c', p.a], top14 = function (e) { return b14 - u14 * Math.pow(2, e); }, p14 = [];
+      for (k = 0; k < 5; k++) L.push(['f', round(x14 + k * w14 * 1.16, top14(k), w14, u14 * Math.pow(2, k) + S * .06, S * .022), c14[k]]);
+      for (k = -1.2; k <= 4.28; k += .16) p14.push([x14 + w14 * .5 + k * w14 * 1.16, top14(k) - S * .075]); L.push(['l', line(p14), '#ffffff', r1(lw * .8)]); q = p14[p14.length - 1]; hills(); at = [q[0] + .04 * S, Math.max((B.ph || B.flat ? B.top : 0) + (B.ph ? .3 : .2) * S, q[1] - .17 * S), .54, 16];
+    } else if (n === 15) {
+      rings(x - .1 * S, y + .1 * S); stars(G); var b15 = G + S * .03, h15 = S * .5, w15 = S * .13;
+      hills([.02, -.02, .01, -.01, .02, -.01]);
+      [[-.86, 62], [-.58, 47], [-.3, 31], [-.02, 15], [.24, 0], [.48, 0], [.72, 0]].forEach(function (c, j) { if (!B.ph && !B.flat && x - S < w * .55 && j < 2) return; var g = c[1] * PI / 180, ux = [cos(g), sin(g)], uy = [sin(g), -cos(g)], o = [x + c[0] * S, b15], z = function (i, t) { return [o[0] + ux[0] * i - (i < 0 ? 0 : 0) + uy[0] * t, o[1] + (g ? ux[1] * i : 0) + uy[1] * t]; }, c0 = j === 3 ? p.a : p.b, m = h15 * .5;
+        L.push(['f', poly([z(-w15, 0), z(0, 0), z(0, h15), z(-w15, h15)]), c0], ['l', line([z(-w15 * .82, m), z(-w15 * .18, m)]), p.hill[1], r1(S * .014)]); [[.25], [.75]].forEach(function (d, i) { (i === (j % 2) ? [-.68, -.32] : [-.5]).forEach(function (e) { var t = z(w15 * e, h15 * d[0]); L.push(['c', r1(t[0]), r1(t[1]), r1(S * .016), p.hill[1]]); }); }); });
+      at = [x - .5 * S, y - .22 * S, .54, 62];
     } else {
       rings(x, G, 1.0); stars(G); hills();
       var ny = G + S * .02, st0 = S * .24, x0 = x - st0 * 3; for (k = 0; k < 7; k++) L.push(['l', line([[x0 + k * st0, ny - S * .05], [x0 + k * st0, ny + S * .05]]), '#ffffff', r1(lw * .8)]); L.push(['l', line([[-10, ny], [w + 10, ny]]), '#ffffff', r1(lw)]);

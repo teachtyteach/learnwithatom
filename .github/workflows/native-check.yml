@@ -24,7 +24,7 @@ jobs:
           [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
           xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in calc r-home+es r-books+es r-reader+es r-stats+es r-settings+es r-break+es season+es badges+es; do
+          for K in calc r-home+es r-stats+es season+es; do
             [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
             V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
             A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+es*) A="$A -es";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac
@@ -73,7 +73,7 @@ jobs:
           [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
           xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in home+es learn+es unit+es games+es rewards+es calc pad mv,rotate,1 mv,bothSides,2+es honors hme choosetest partb parta+es hq,iComp,graph hq,jGraph volume today+es; do
+          for K in home unit+es rewards+es calc pad mv,bothSides,2+es honors; do
             [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
             V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
             A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+es*) A="$A -es";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac
@@ -113,7 +113,7 @@ jobs:
           [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
           xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in home+es learn honors unit+es calc pad mv,rotate,1 mv,bothSides,3+es hme choosetest partb hq,iComp,graph settings; do
+          for K in home calc unit+es honors r-home+es; do
             [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
             V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
             A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+es*) A="$A -es";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac
@@ -153,7 +153,7 @@ jobs:
           [ -z "$U" ] && { echo "no $NAME" >> $L; xcrun simctl list devicetypes | grep -E "iPhone|iPad" >> $L; exit 0; }; echo $U > /tmp/udid
           xcrun simctl boot "$U"; perl -e "alarm 300; exec @ARGV" xcrun simctl bootstatus "$U" -b > /dev/null; xcrun simctl status_bar "$U" override --time 9:41 --batteryState charged --batteryLevel 100
           xcrun simctl install "$U" $APP; xcrun simctl launch "$U" com.teachtyteach.atom -shot home > /dev/null 2>&1; sleep 9
-          for K in home learn+es honors calc pad mv,rotate,1 mv,slopeTable,2+es hme choosetest partb hq,iComp,graph settings+es; do
+          for K in home+es calc pad season+es r-home+es r-stats+es; do
             [ $SECONDS -gt 1350 ] && { echo "out of time at $K" >> $L; break; }
             V=0; case "$K" in v:*) V=1; K=${K#v:};; esac
             A="-shot ${K%%+*}"; [ "$K" = welcome ] && A="$A -welcomed NO"; case "$K" in *+dress*) A="$A -dress";; esac; case "$K" in *+es*) A="$A -es";; esac; case "$K" in *+dark*) xcrun simctl ui "$U" appearance dark;; *) xcrun simctl ui "$U" appearance light;; esac

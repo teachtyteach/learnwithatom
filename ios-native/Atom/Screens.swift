@@ -307,7 +307,7 @@ struct SeasonView: View {
                         HStack(spacing: 13) {
                             Text("\(i.lvl)").font(.a(15, 800).monospacedDigit()).foregroundStyle(i.got ? .white : palette.ink).frame(width: 36, height: 30).background(i.got ? c : palette.ink.opacity(0.09), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                             Group { if i.cat == "title" { Image(systemName: "textformat").font(.title2).foregroundStyle(palette.muted) } else if i.cat == "sound" || i.cat == "chime" { Image(systemName: "music.note").font(.title2).foregroundStyle(palette.muted) } else { RewardPicture(cat: i.cat, id: i.id, img: i.img, colors: i.c ?? []) } }.frame(width: 52, height: 46).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                            VStack(alignment: .leading, spacing: 0) { Tx(i.name).lineLimit(1).minimumScaleFactor(0.8); Tx(i.label).font(.a(12.5, 550)).foregroundStyle(palette.muted) }
+                            VStack(alignment: .leading, spacing: 0) { Tx(i.name).lineLimit(1).minimumScaleFactor(0.65); Tx(i.label).font(.a(12.5, 550)).foregroundStyle(palette.muted) }
                             Spacer(minLength: 0); Image(systemName: i.got ? "checkmark.circle.fill" : "lock.fill").foregroundStyle(i.got ? palette.good : palette.muted.opacity(0.6))
                         }
                     }
@@ -474,7 +474,7 @@ struct WeekCard: View {
         let top = max(5, week.map(\.n).max() ?? 0)
         return Card(padding: 14) {
             VStack(alignment: .leading, spacing: 10) {
-                HStack { Tx("Last 7 days").font(.a(15, 800)); Spacer(); Tx("\(week.map(\.n).reduce(0, +)) \(unit)").font(.a(13, 550)).foregroundStyle(palette.muted) }
+                HStack { Tx("Last 7 days").font(.a(15, 800)); Spacer(); Tx("\(week.map(\.n).reduce(0, +).formatted()) \(unit)").font(.a(13, 550)).foregroundStyle(palette.muted) }
                 HStack(alignment: .bottom, spacing: 8) {
                     ForEach(Array(week.enumerated()), id: \.offset) { _, d in
                         VStack(spacing: 4) { Tx(d.n > 0 ? short(d.n) : " ").font(.a(11.5, 550).monospacedDigit()).foregroundStyle(palette.muted); RoundedRectangle(cornerRadius: 6, style: .continuous).fill(d.today ? palette.accent : palette.accent.opacity(0.4)).frame(height: max(4, bars * CGFloat(d.n) / CGFloat(top))); Tx(d.d).font(.a(11.5, 550).weight(d.today ? .bold : .regular)) }.frame(maxWidth: .infinity)

@@ -98,7 +98,7 @@ struct QuestionScreen: View {
                     CalcPanel(canUse: typed && s.drag == nil && !done, keyHeight: wide ? min(50, max(33, (g.size.height - 150) / 6)) : min(42, max(33, (g.size.height * 0.55 - 120) / 6)), use: fillIn, close: shut)
                         .frame(maxWidth: wide ? min(430, g.size.width * 0.46) : 520).padding(.horizontal, 12).padding(.bottom, 6).transition(.move(edge: .bottom).combined(with: .opacity))
                 } else if tool == "pad" {
-                    PadPanel(box: paper, from: g.size.height * (wide ? 0.3 : snug ? 0.4 : 0.42), close: shut).transition(.move(edge: .bottom).combined(with: .opacity))
+                    PadPanel(box: paper, from: g.size.height * (wide ? 0.3 : large ? 0.54 : snug ? 0.4 : 0.42), close: shut).transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
         }
@@ -368,7 +368,7 @@ struct QuestionScreen: View {
                 }
                 if s.skip == true || s.canHint == true || s.fm == true || s.pad == true || s.calc == true { HStack(spacing: 8) { extras.buttonStyle(Pill()); Spacer(minLength: 0); tray } }
             }
-        }.animation(.snappy(duration: 0.25), value: done).accessibilityHidden(!tool.isEmpty)
+        }.animation(.snappy(duration: 0.25), value: done).accessibilityHidden(!tool.isEmpty).opacity(tool == "calc" && typed && s.drag == nil ? 0 : 1)
     }
 
     @ViewBuilder private var extras: some View {
@@ -714,7 +714,7 @@ struct LessonScreen: View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
                 Button { model.leave() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).frame(width: 44, height: 44).background(palette.night, in: Circle()) }.buttonStyle(Press()).accessibilityLabel(L("Close"))
-                VStack(alignment: .leading, spacing: 1) { Tx("Lesson · " + lesson.unit).font(.a(12.5, 700)).foregroundStyle(palette.muted); Tx(lesson.name).font(.a(21, 900, 106)).lineLimit(1).minimumScaleFactor(0.7) }
+                VStack(alignment: .leading, spacing: 1) { Tx("Lesson · " + lesson.unit).font(.a(12.5, 700)).foregroundStyle(palette.muted); Tx(lesson.name).font(.a(21, 900, 106)).lineLimit(1).minimumScaleFactor(0.55) }
                 Spacer()
                 Button { model.speak(idea + " " + lesson.keys.joined(separator: " "), spanish: Lang.now.es) } label: { Image(systemName: "speaker.wave.2.fill").frame(width: 44, height: 44).background(palette.night, in: Circle()) }.buttonStyle(Press()).accessibilityLabel(L("Read it to me"))
             }

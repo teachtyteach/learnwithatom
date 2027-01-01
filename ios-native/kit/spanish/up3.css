@@ -1,0 +1,9 @@
+.card.precard{display:grid;gap:3px;width:100%;text-align:left;margin:0 0 10px;padding:14px 16px;cursor:pointer;color:var(--ink);font:inherit;border:1.5px solid color-mix(in srgb,var(--accent) 45%,var(--line))}.precard b{font-size:17px}
+.card.prehero,.card.pregrow{display:grid;gap:8px}.prehero>b,.pregrow>b{display:block;font:700 22px var(--serif,Georgia,serif)}
+.prebar{display:flex;gap:3px;height:14px}.prebar i{border-radius:5px}.prebar .k{background:#2f9e63}.prebar .a{background:#e0a100}.prebar .s{background:#8b8fa3}
+.prel .plres{flex:none}.prehero .fine b{color:var(--ink)}
+.prehero>.clab,.pregrow>.clab,.precard>.clab{display:block}
+.precard>.fine{display:block}.prel .lrow{display:flex;align-items:center}.prel .lbody{flex:1;min-width:0}.prel .plres{width:auto;margin-left:auto}
+
+/* pop-ups sit above the number pad, so their buttons can always be tapped */
+html #overlay{z-index:62}
