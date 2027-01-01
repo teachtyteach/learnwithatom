@@ -186,7 +186,7 @@ globalThis.NATR = (function () {
 
     stats: function () {
       var m = metrics(), si = streakInfo(), pr = store.get("pace:pr", {}) || {}, o = {}; Object.keys(stats.days).forEach(function (k) { var p = k.split("-").map(Number); o[p[0] + "-" + p[1] + "-" + p[2]] = Math.round(stats.days[k].w); });
-      return JSON.stringify({ words: m.w, minutes: Math.round(m.ms / 60000), streak: si.cur, longest: si.longest, books: m.books, wpm: wpmOf(m.w, m.ms) || 0, best: m.best, sitting: pr.sess || 0, longestMin: pr.long || 0, fastest: pr.wpm || 0, goal: goalTarget(), week: days(7).map(function (d, i) { return { d: "SMTWTFS"[d.getDay()], n: Math.round(dayW(todayKey(d))), today: i === 6 }; }), days: o });
+      return JSON.stringify({ words: m.w, minutes: Math.round(m.ms / 60000), streak: si.cur, longest: si.longest, books: m.books, wpm: wpmOf(m.w, m.ms) || 0, best: m.best, sitting: pr.sess || 0, longestMin: pr.long || 0, fastest: pr.wpm || 0, goal: goalTarget(), week: days(7).map(function (d, i) { return { d: (localStorage.getItem("atom:lang") === "es" ? "DLMMJVS" : "SMTWTFS")[d.getDay()], n: Math.round(dayW(todayKey(d))), today: i === 6 }; }), days: o });
     },
     badges: function () {
       var got = store.get("pace:badges", {}), sec = store.get("pace:sec", {}), L = BADGES.map(function (b) { var g = b.goal >= 1e6 ? b.goal / 1e6 + "M" : b.goal >= 1000 ? b.goal / 1000 + "k" : String(b.goal); return { id: b.id, name: b.name, how: b.desc, mark: /^str|days/.test(b.id + (b.unit || "")) ? g + "d" : /^hour/.test(b.id) ? g + "h" : g, color: /^str|steady|journal/.test(b.id) ? "#f08a24" : /^book/.test(b.id) ? "#2f8cf5" : /^hour/.test(b.id) ? "#7c4fe0" : "#1f8a4c", on: !!got[b.id] }; });

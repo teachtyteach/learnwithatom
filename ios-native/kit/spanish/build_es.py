@@ -1,11 +1,13 @@
 import json,re
 T={}
-for f in('es_a.txt','es_b.txt','es_c.txt','es_d.txt','es_e.txt'):
+for f in('es_a.txt','es_b.txt','es_c.txt','es_d.txt','es_e.txt','es_f.txt','es_g1.txt','es_g2.txt','es_h.txt'):
+    import os
+    if not os.path.exists(f): continue
     for l in open(f,encoding='utf-8'):
         l=l.rstrip('\n')
         if '=>' in l:
             a,b=l.split('=>',1); T[a]=b
-js=open('norm.js',encoding='utf-8').read()+open('es_rx.js',encoding='utf-8').read()+open('es_rx2.js',encoding='utf-8').read()+open('es_rx3.js',encoding='utf-8').read()+open('es_rx4.js',encoding='utf-8').read()
+js=open('norm.js',encoding='utf-8').read()+open('es_rx.js',encoding='utf-8').read()+open('es_rx2.js',encoding='utf-8').read()+open('es_rx3.js',encoding='utf-8').read()+open('es_rx4.js',encoding='utf-8').read()+open('es_rx5.js',encoding='utf-8').read()
 out='''/* Atom Math in Spanish. Loaded only when a student turns on Spanish.
    Each sentence has its numbers and names taken out (# and @), is looked up here, and gets them put back.
    A sentence that is not in the list stays in English, so nothing is ever half translated or made up. */
@@ -29,4 +31,4 @@ function tr(html,miss){const c=esClean(html);if(!c||!word(esNorm(c).t))return nu
 window.AtomES={tr,one,clean:esClean};
 })();
 '''
-open(__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../../../math/spanish.js','w',encoding='utf-8').write(out); print(len(T),len(out)//1024,'KB')
+open('/home/claude/learnwithatom/math/spanish.js','w',encoding='utf-8').write(out); print(len(T),len(out)//1024,'KB')
