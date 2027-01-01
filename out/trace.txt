@@ -1,0 +1,105 @@
+1798844070.17 atom ready in 134.4 ms
+1798844071.30 still 1087 ms
+1798844071.33 slow read.wake 17.8 ms
+1798844071.36 slow math.home 14.3 ms
+1798844071.39 slow math.home 7.4 ms
+1798844072.13 atom ready in 5.4 ms
+1798844074.09 still 2784 ms
+1798844078.14 atom 0.67 ms a frame
+1798844082.14 atom 0.62 ms a frame
+1798844086.14 atom 0.61 ms a frame
+1798844090.15 atom 0.75 ms a frame
+1798844094.04 atom long frame 25 ms
+1798844094.17 atom 0.78 ms a frame
+1798844098.17 atom 1.16 ms a frame
+1798844102.17 atom 0.78 ms a frame
+1798844106.17 atom 0.79 ms a frame
+1798844110.17 atom 0.68 ms a frame
+1798844114.18 atom 0.77 ms a frame
+1798844118.18 atom 0.68 ms a frame
+1798844122.18 atom 0.69 ms a frame
+1798844126.18 atom 0.66 ms a frame
+1798844132.69 atom ready in 117.8 ms
+1798844133.25 still 541 ms
+1798844133.46 slow math.settings 10.6 ms
+1798844133.48 slow read.wake 20.1 ms
+1798844133.52 slow math.home 23.4 ms
+1798844133.54 still 101 ms
+1798844133.61 slow math.home 45.9 ms
+1798844134.09 atom ready in 1.4 ms
+1798844134.43 still 890 ms
+1798844138.49 atom 0.81 ms a frame
+1798844142.49 atom 0.89 ms a frame
+1798844146.51 atom 0.58 ms a frame
+1798844150.51 atom 0.66 ms a frame
+1798844154.51 atom 0.67 ms a frame
+1798844160.23 atom ready in 118.3 ms
+1798844160.56 slow read.wake 7.5 ms
+1798844160.59 slow math.home 15.0 ms
+1798844160.61 slow math.home 7.3 ms
+1798844160.65 slow math.home 28.9 ms
+1798844161.84 atom ready in 1.1 ms
+1798844162.92 still 2673 ms
+1798844163.53 still 116 ms
+1798844167.10 atom 0.79 ms a frame
+1798844171.10 atom 0.59 ms a frame
+1798844175.21 atom 0.83 ms a frame
+1798844180.89 atom ready in 102.2 ms
+1798844181.68 slow read.wake 9.2 ms
+1798844181.69 slow math.icons 9.2 ms
+1798844181.71 slow math.home 17.3 ms
+1798844181.72 still 824 ms
+1798844182.56 atom ready in 1.6 ms
+1798844184.26 still 2541 ms
+1798844184.36 still 98 ms
+1798844184.96 still 217 ms
+1798844190.96 atom ready in 82.4 ms
+1798844191.41 still 433 ms
+1798844191.52 slow read.wake 6.9 ms
+1798844191.55 slow math.home 17.6 ms
+1798844191.62 slow math.home 24.8 ms
+1798844191.93 atom ready in 0.8 ms
+1798844192.06 atom ready in 0.4 ms
+1798844192.08 atom ready in 0.4 ms
+1798844192.40 slow math.season 14.3 ms
+1798844194.10 still 2603 ms
+1798844194.50 still 396 ms
+1798844220.59 atom ready in 88.2 ms
+1798844220.94 still 338 ms
+1798844221.00 slow read.wake 7.0 ms
+1798844221.05 slow math.home 27.6 ms
+1798844221.07 still 111 ms
+1798844221.09 slow math.home 14.6 ms
+1798844221.14 slow read.wake 21.6 ms
+1798844221.68 atom ready in 10.8 ms
+1798844222.11 still 1040 ms
+1798844222.18 slow read.add 21.5 ms
+1798844222.19 slow read.add 6.4 ms
+1798844222.28 slow read.add 80.4 ms
+1798844222.37 slow read.add 59.6 ms
+1798844222.39 slow read.wake 8.9 ms
+1798844222.41 slow read.set 16.3 ms
+1798844222.50 still 388 ms
+1798844222.63 still 128 ms
+1798844226.60 atom 0.79 ms a frame
+1798844230.62 atom 0.82 ms a frame
+1798844234.64 atom 0.82 ms a frame
+1798844258.47 atom ready in 169.9 ms
+1798844259.38 still 894 ms
+1798844259.76 slow math.settings 8.3 ms
+1798844259.80 slow read.wake 30.8 ms
+1798844259.81 slow math.icons 13.9 ms
+1798844259.85 still 100 ms
+1798844260.50 atom ready in 0.7 ms
+1798844260.92 still 1074 ms
+1798844260.97 slow read.add 8.5 ms
+1798844260.99 slow read.add 6.7 ms
+1798844261.05 slow read.add 60.9 ms
+1798844261.11 slow read.add 33.0 ms
+1798844261.12 slow read.wake 7.8 ms
+1798844261.25 atom ready in 0.5 ms
+1798844261.57 still 644 ms
+1798844262.04 still 470 ms
+1798844262.62 still 579 ms
+1798844262.97 still 123 ms
+1798844263.57 still 111 ms

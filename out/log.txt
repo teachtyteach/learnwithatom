@@ -1,0 +1,14 @@
+Xcode 27.1
+Build version 27A9275
+SIM OK 22:50:50
+  24 atom a frame
+  17 atom ready in
+  12 slow math.home
+  10 slow read.wake
+   8 slow read.add
+   2 slow math.settings
+   2 slow math.icons
+   1 slow read.set
+   1 slow math.season
+   1 atom long frame
+shots iPad Pro 11-inch (M5) 22:57:55 after 424 s
