@@ -1,0 +1,73 @@
+1798845289.74 atom ready in 178.9 ms
+1798845290.11 slow read.wake 12.8 ms
+1798845290.13 slow math.icons 7.6 ms
+1798845290.18 slow math.home 35.3 ms
+1798845290.21 still 439 ms
+1798845290.24 slow math.home 14.9 ms
+1798845291.30 atom ready in 11.8 ms
+1798845292.35 still 2142 ms
+1798845296.37 atom 0.70 ms a frame
+1798845300.38 atom 0.75 ms a frame
+1798845303.62 atom ready in 61.9 ms
+1798845304.08 still 449 ms
+1798845304.10 slow read.wake 14.5 ms
+1798845304.14 slow math.home 21.6 ms
+1798845304.17 slow math.units 9.7 ms
+1798845304.19 slow math.home 8.1 ms
+1798845304.60 atom ready in 0.6 ms
+1798845304.78 still 705 ms
+1798845308.80 atom 0.73 ms a frame
+1798845312.80 atom 0.65 ms a frame
+1798845316.80 atom 0.59 ms a frame
+1798845320.80 atom 0.68 ms a frame
+1798845324.99 atom ready in 84.7 ms
+1798845325.30 slow read.wake 21.5 ms
+1798845325.33 slow math.home 19.6 ms
+1798845325.39 slow math.home 10.0 ms
+1798845325.41 slow math.home 15.3 ms
+1798845325.91 atom ready in 0.6 ms
+1798845326.54 still 1530 ms
+1798845337.29 atom ready in 98.6 ms
+1798845337.65 slow read.wake 19.3 ms
+1798845337.68 slow math.home 20.2 ms
+1798845338.04 atom ready in 0.9 ms
+1798845338.30 still 988 ms
+1798845342.38 atom 0.78 ms a frame
+1798845346.38 atom 0.73 ms a frame
+1798845349.33 atom ready in 56.1 ms
+1798845349.62 slow read.wake 11.4 ms
+1798845349.65 slow math.home 17.9 ms
+1798845349.72 slow math.home 27.0 ms
+1798845350.79 atom ready in 0.7 ms
+1798845351.72 still 2381 ms
+1798845355.79 atom 0.84 ms a frame
+1798845360.43 atom ready in 73.9 ms
+1798845360.95 slow read.wake 15.0 ms
+1798845360.97 slow math.home 8.4 ms
+1798845361.00 still 546 ms
+1798845361.04 slow math.home 22.1 ms
+1798845362.16 atom ready in 1.0 ms
+1798845363.81 still 2810 ms
+1798845370.04 atom ready in 56.3 ms
+1798845370.61 slow read.wake 18.1 ms
+1798845370.62 slow math.icons 8.3 ms
+1798845370.65 slow math.home 12.7 ms
+1798845370.66 still 604 ms
+1798845370.67 slow math.home 7.1 ms
+1798845370.69 slow math.home 10.5 ms
+1798845370.72 slow math.go 11.8 ms
+1798845371.35 atom ready in 1.4 ms
+1798845372.21 still 1546 ms
+1798845376.33 atom 0.84 ms a frame
+1798845381.09 atom ready in 69.9 ms
+1798845381.87 still 755 ms
+1798845382.03 slow read.wake 21.4 ms
+1798845382.06 slow math.home 17.9 ms
+1798845382.07 still 93 ms
+1798845382.09 slow math.home 8.2 ms
+1798845382.13 slow math.home 23.9 ms
+1798845382.14 slow math.home 6.8 ms
+1798845382.49 atom ready in 0.6 ms
+1798845382.57 atom ready in 0.4 ms
+1798845382.66 still 586 ms
+1798845386.65 atom 0.71 ms a frame
