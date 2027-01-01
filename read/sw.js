@@ -1,6 +1,6 @@
-const CACHE = "atom-v252-kf96006", STATIC = "atom-static-2";
+const CACHE = "atom-v261-k084713", STATIC = "atom-static-2";
 const DATA = ["manifest.json", "classlib.json", "storylib.json"];
-const ASSETS = ["/archivo.woff2", "icon-atom-192.png", "icon-atom-512.png", "Lexend-Regular.woff2", "Lexend-Bold.woff2", "OpenDyslexic-Regular.woff2", "OpenDyslexic-Bold.woff2", "pdf_min.js", "pdf_worker_min.js", "dictionary.json", "atom-rocket.png", "/atom-head-c.webp", "/space-bg.webp", "/atom-head-b.webp", "ico-atom.png",
+const ASSETS = ["/es.js?v=9dd4495d", "/archivo.woff2", "icon-atom-192.png", "icon-atom-512.png", "Lexend-Regular.woff2", "Lexend-Bold.woff2", "OpenDyslexic-Regular.woff2", "OpenDyslexic-Bold.woff2", "pdf_min.js", "pdf_worker_min.js", "dictionary.json", "atom-rocket.png", "/atom-head-c.webp", "/space-bg.webp", "/atom-head-b.webp", "ico-atom.png",
   "ico-cream.png", "ico-coral.png", "ico-atom-light.png", "ico-gold.png", "ico-diamond.png", "ico-a-blue.png", "ico-a-green.png", "ico-a-orange.png", "ico-a-purple.png", "ico-a-pink.png", "ico-a-teal.png", "ico-fern.png", "ico-hat.png", "ico-moth.png", "ico-stag.png", "ico-flame.png", "ico-owl.png", "ico-ghost.png"];
 const SHELL = "index.html";
 
@@ -119,7 +119,7 @@ self.addEventListener("fetch", e => {
     return;
   }
 
-  e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
+  e.respondWith(caches.match(req, { ignoreSearch: !url.searchParams.has("v") }).then(hit => hit || fetch(req).then(res => {
     if (plain(res)) { const copy = res.clone(); caches.open(STATIC).then(c => c.put(req, copy)).catch(() => {}); }
     return res;
   })));

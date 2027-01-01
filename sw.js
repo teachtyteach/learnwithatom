@@ -2,7 +2,7 @@
    Opens the saved page right away (fast on slow Wi-Fi), then checks quietly for a newer one.
    When there is one, the page shows "Atom has an update". Unchanged pages cost almost nothing to check. */
 const CACHE = "atom-home-fast1", OLD = "atom-home-", PAGE = "/";
-const FILES = ["/archivo.woff2", "/atom-rocket.png", "/atom-rocket.webp", "/atom-rocket-body.webp", "/atom-head-c.webp", "/atom-head-b.webp", "/manifest.json"];
+const FILES = ["/es.js?v=9dd4495d", "/archivo.woff2", "/atom-rocket.png", "/atom-rocket.webp", "/atom-rocket-body.webp", "/atom-head-c.webp", "/atom-head-b.webp", "/manifest.json"];
 // a school filter can answer with its own "blocked" page: only keep pages that are really Atom
 const real = async r => { if (!r || !r.ok || r.redirected || r.type !== "basic") return false; try { return (await r.clone().text()).includes('name="atom-build"'); } catch (e) { return false; } };
 const getPage = () => fetch(PAGE, { cache: "no-cache" });
@@ -33,7 +33,9 @@ self.addEventListener("fetch", e => {
   }
   // pictures and other files: saved copy first
   e.respondWith((async () => {
-    const c = await caches.open(CACHE), hit = await c.match(r, { ignoreSearch: true }); if (hit) return hit;
-    const res = await fetch(r); if (res && res.ok && res.type === "basic") c.put(r, res.clone()).catch(() => {}); return res;
+    const c = await caches.open(CACHE), v = u.searchParams.has("v"), hit = await c.match(r, { ignoreSearch: !v }); if (hit) return hit;
+    // "?v=" files: a new version replaces the old one. With no internet, the old one still works.
+    try { const res = await fetch(r); if (res && res.ok && res.type === "basic") { if (v) await c.delete(r, { ignoreSearch: true }); c.put(r, res.clone()).catch(() => {}); } return res; }
+    catch (x) { const old = await c.match(r, { ignoreSearch: true }); if (old) return old; throw x; }
   })());
 });
